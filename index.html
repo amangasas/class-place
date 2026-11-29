@@ -344,41 +344,45 @@ function render() {
       }
     }
   }
-}
-for (const [coord, color] of draftPixels.entries()) {
-  const [px, py] = coord.split(',').map(Number);
-  const sx = (px - camX) * zoom + halfW;
-  const sy = (py - camY) * zoom + halfH;
-  ctx.fillStyle = color;
-  ctx.fillRect(sx, sy, zoom, zoom);
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(sx + 0.5, sy + 0.5, zoom - 1, zoom - 1);
-}
-if (zoom >= 8) {
-  ctx.strokeStyle = 'rgba(0,0,0,0.08)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let x = minX; x <= maxX + 1; x++) {
-    const sx = (x - camX) * zoom + halfW;
-    ctx.moveTo(sx, boardTop);
-    ctx.lineTo(sx, boardBottom);
+
+  for (const [coord, color] of draftPixels.entries()) {
+    const [px, py] = coord.split(',').map(Number);
+    const sx = (px - camX) * zoom + halfW;
+    const sy = (py - camY) * zoom + halfH;
+    ctx.fillStyle = color;
+    ctx.fillRect(sx, sy, zoom, zoom);
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(sx + 0.5, sy + 0.5, zoom - 1, zoom - 1);
   }
-  for (let y = minY; y <= maxY + 1; y++) {
-    const sy = (y - camY) * zoom + halfH;
-    ctx.moveTo(boardLeft, sy);
-    ctx.lineTo(boardRight, sy);
+
+  if (zoom >= 8) {
+    ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = minX; x <= maxX + 1; x++) {
+      const sx = (x - camX) * zoom + halfW;
+      ctx.moveTo(sx, boardTop);
+      ctx.lineTo(sx, boardBottom);
+    }
+    for (let y = minY; y <= maxY + 1; y++) {
+      const sy = (y - camY) * zoom + halfH;
+      ctx.moveTo(boardLeft, sy);
+      ctx.lineTo(boardRight, sy);
+    }
+    ctx.stroke();
   }
-  ctx.stroke();
+
+  if (hoverX >= 0 && hoverX < CANVAS_SIZE && hoverY >= 0 && hoverY < CANVAS_SIZE) {
+    const hx = (hoverX - camX) * zoom + halfW;
+    const hy = (hoverY - camY) * zoom + halfH;
+    ctx.strokeStyle = eraserMode ? '#f59e0b' : '#2563eb';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(hx, hy, zoom, zoom);
+  }
+
+  requestAnimationFrame(render);
 }
-if (hoverX >= 0 && hoverX < CANVAS_SIZE && hoverY >= 0 && hoverY < CANVAS_SIZE) {
-  const hx = (hoverX - camX) * zoom + halfW;
-  const hy = (hoverY - camY) * zoom + halfH;
-  ctx.strokeStyle = eraserMode ? '#f59e0b' : '#2563eb';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(hx, hy, zoom, zoom);
-}
-requestAnimationFrame(render);
 // ================= INPUT & CONTROLS =================
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('mousedown', e => {
