@@ -9,7 +9,6 @@
     body, html { width: 100%; height: 100%; overflow: hidden; background: #121212; color: #fff; }
     canvas { display: block; cursor: crosshair; }
 
-    /* HUD OVERLAY */
     #hud { transition: opacity 0.15s; }
     #hud.hidden { opacity: 0; pointer-events: none; }
 
@@ -18,14 +17,12 @@
       border: 1px solid #333; border-radius: 10px; padding: 12px 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
     }
 
-    /* Top Left: Coords & Controls Hint */
     #top-left { top: 14px; left: 14px; font-size: 13px; line-height: 1.5; }
     .coords-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
     #coords { font-weight: 700; font-size: 15px; color: #4ade80; cursor: pointer; }
     #coords:hover { text-decoration: underline; }
     .hint { color: #aaa; font-size: 11px; }
 
-    /* Top Right: Account & Pixel Tank */
     #top-right { top: 14px; right: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
     #tank-bar { font-size: 15px; font-weight: 700; }
     #regen-timer { font-size: 12px; color: #fbbf24; }
@@ -43,14 +40,12 @@
     button.danger { background: #dc2626; }
     button.active-tool { background: #f59e0b; color: #000; }
 
-    /* Confirm Draft Bar */
     #draft-controls {
       position: fixed; bottom: 115px; left: 50%; transform: translateX(-50%);
       display: none; gap: 8px; align-items: center;
     }
     #draft-controls.active { display: flex; }
 
-    /* Bottom Palette */
     #palette-panel {
       bottom: 14px; left: 50%; transform: translateX(-50%);
       display: flex; flex-direction: column; gap: 6px; align-items: center;
@@ -65,7 +60,6 @@
     .swatch.selected { border-color: #fff; transform: scale(1.15); box-shadow: 0 0 10px rgba(255,255,255,0.6); z-index: 2; }
     .row-active { outline: 1px dashed #60a5fa; outline-offset: 3px; border-radius: 6px; }
 
-    /* Modals */
     .modal-bg {
       position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none;
       align-items: center; justify-content: center; z-index: 50;
@@ -125,7 +119,6 @@
 
 <input type="color" id="hidden-picker" style="display:none;" />
 
-<!-- Auth Modal -->
 <div id="auth-modal" class="modal-bg">
   <div class="modal">
     <h2>Class Account</h2>
@@ -141,7 +134,6 @@
   </div>
 </div>
 
-<!-- BLIK Top-Up Modal -->
 <div id="blik-modal" class="modal-bg">
   <div class="modal">
     <h2>Top Up Pixels via BLIK</h2>
@@ -158,7 +150,7 @@
 
 <script>
 // ================= CONFIGURATION =================
-const API_URL = "https://corporation-boom-ant-magazine.trycloudflare.com"; // <-- REPLACE WITH YOUR CLOUDFLARE TUNNEL HTTPS URL
+const API_URL = "PASTE_YOUR_CLOUDFLARE_URL_HERE"; // e.g. https://trycloudflare.com
 const CANVAS_SIZE = 10000;
 const CHUNK_SIZE = 256;
 
@@ -167,10 +159,14 @@ const BUILTIN_COLORS = [
   "#E5D900", "#94E044", "#02BE01", "#00D3DD", "#0083C7", "#0000EA", "#CF6EE4", "#820080"
 ];
 
-let customColors = JSON.parse(localStorage.getItem('customColors')) || [
+let customColors = [
   "#FF5733", "#33FF57", "#3357FF", "#F3FF33", "#FF33F6", "#33FFF6", "#FF8C33", "#8C33FF",
   "#1ABC9C", "#2ECC71", "#3498DB", "#9B59B6", "#34495E", "#F1C40F", "#E67E22", "#E74C3C"
 ];
+try {
+  const saved = JSON.parse(localStorage.getItem('customColors'));
+  if (Array.isArray(saved) && saved.length === 16) customColors = saved;
+} catch (e) {}
 
 // ================= STATE & URL HASH =================
 const canvas = document.getElementById('canvas');
@@ -180,7 +176,7 @@ let camX = 5000, camY = 5000, zoom = 12;
 let isPanning = false, isDrawing = false, lastMouseX = 0, lastMouseY = 0;
 let hoverX = 5000, hoverY = 5000;
 
-let activeRow = 0; // 0 = builtin, 1 = custom
+let activeRow = 0;
 let selectedSlot = 5;
 let editingCustomIndex = -1;
 let eraserMode = false;
@@ -206,7 +202,7 @@ function readUrlHash() {
 }
 
 function updateUrlHash() {
-  const newHash = `#x=${Math.round(camX)}&y=${Math.round(camY)}&z=${zoom.toFixed(1)}`;
+  const newHash = '#x=' + Math.round(camX) + '&y=' + Math.round(camY) + '&z=' + zoom.toFixed(1);
   history.replaceState(null, '', newHash);
 }
 
@@ -221,7 +217,7 @@ function copyShareLink() {
 }
 
 function promptJump() {
-  const input = prompt("Enter coordinates (X, Y):", `${Math.round(camX)}, ${Math.round(camY)}`);
+  const input = prompt("Enter coordinates (X, Y):", Math.round(camX) + ", " + Math.round(camY));
   if (!input) return;
   const parts = input.split(/[,\s]+/).map(Number);
   if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
@@ -230,20 +226,23 @@ function promptJump() {
     updateUrlHash();
   }
 }
+
 window.addEventListener('hashchange', readUrlHash);
 readUrlHash();
+
 // ================= PALETTE & ERASER =================
 function toggleEraser(forceState) {
   eraserMode = typeof forceState === 'boolean' ? forceState : !eraserMode;
   const btn = document.getElementById('btn-eraser');
-  btn.textContent = Eraser (E): ${eraserMode ? 'ON' : 'OFF'};
+  btn.textContent = 'Eraser (E): ' + (eraserMode ? 'ON' : 'OFF');
   btn.className = eraserMode ? 'active-tool' : 'secondary';
   renderPalette();
 }
 function renderPalette() {
   const r0 = document.getElementById('row-builtin');
   const r1 = document.getElementById('row-custom');
-  r0.innerHTML = ''; r1.innerHTML = '';
+  r0.innerHTML = '';
+  r1.innerHTML = '';
   r0.className = 'swatch-row' + (!eraserMode && activeRow === 0 ? ' row-active' : '');
   r1.className = 'swatch-row' + (!eraserMode && activeRow === 1 ? ' row-active' : '');
   document.getElementById('active-row-label').textContent = eraserMode ? 'Eraser Active' : (activeRow === 0 ? 'Built-in' : 'Custom');
@@ -277,7 +276,8 @@ document.getElementById('hidden-picker').onchange = (e) => {
   if (editingCustomIndex >= 0) {
     customColors[editingCustomIndex] = e.target.value.toUpperCase();
     localStorage.setItem('customColors', JSON.stringify(customColors));
-    activeRow = 1; selectedSlot = editingCustomIndex;
+    activeRow = 1;
+    selectedSlot = editingCustomIndex;
     toggleEraser(false);
   }
 };
@@ -292,15 +292,15 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 async function fetchChunk(cx, cy) {
-  const key = ${cx}_${cy};
+  const key = cx + '_' + cy;
   if (loadedChunks.has(key) || pendingChunks.has(key)) return;
   if (cx < 0 || cy < 0 || cx >= Math.ceil(CANVAS_SIZE / CHUNK_SIZE) || cy >= Math.ceil(CANVAS_SIZE / CHUNK_SIZE)) return;
   pendingChunks.add(key);
   try {
-    const res = await fetch(${API_URL}/api/chunk/${cx}/${cy});
+    const res = await fetch(API_URL + '/api/chunk/' + cx + '/' + cy);
     const data = await res.json();
     const map = new Map();
-    for (const p of data.pixels) map.set(${p.x},${p.y}, p.color);
+    for (const p of data.pixels) map.set(p.x + ',' + p.y, p.color);
     loadedChunks.set(key, map);
   } catch (e) {
   } finally {
@@ -316,17 +316,21 @@ function render() {
   const maxX = Math.min(CANVAS_SIZE - 1, Math.ceil(camX + halfW / zoom));
   const minY = Math.max(0, Math.floor(camY - halfH / zoom));
   const maxY = Math.min(CANVAS_SIZE - 1, Math.ceil(camY + halfH / zoom));
-  const boardLeft = (0 - camX) * zoom + halfW;
-  const boardTop = (0 - camY) * zoom + halfH;
+  const boardLeft = Math.max(0, (0 - camX) * zoom + halfW);
+  const boardTop = Math.max(0, (0 - camY) * zoom + halfH);
+  const boardRight = Math.min(canvas.width, (CANVAS_SIZE - camX) * zoom + halfW);
+  const boardBottom = Math.min(canvas.height, (CANVAS_SIZE - camY) * zoom + halfH);
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(boardLeft, boardTop, CANVAS_SIZE * zoom, CANVAS_SIZE * zoom);
+  if (boardRight > boardLeft && boardBottom > boardTop) {
+    ctx.fillRect(boardLeft, boardTop, boardRight - boardLeft, boardBottom - boardTop);
+  }
   const minCx = Math.floor(minX / CHUNK_SIZE);
   const maxCx = Math.floor(maxX / CHUNK_SIZE);
   const minCy = Math.floor(minY / CHUNK_SIZE);
   const maxCy = Math.floor(maxY / CHUNK_SIZE);
   for (let cx = minCx; cx <= maxCx; cx++) {
     for (let cy = minCy; cy <= maxCy; cy++) {
-      const key = ${cx}_${cy};
+      const key = cx + '_' + cy;
       if (!loadedChunks.has(key)) {
         fetchChunk(cx, cy);
         continue;
@@ -341,7 +345,6 @@ function render() {
     }
   }
 }
-// Draw Draft Pixels
 for (const [coord, color] of draftPixels.entries()) {
   const [px, py] = coord.split(',').map(Number);
   const sx = (px - camX) * zoom + halfW;
@@ -352,7 +355,6 @@ for (const [coord, color] of draftPixels.entries()) {
   ctx.lineWidth = 1;
   ctx.strokeRect(sx + 0.5, sy + 0.5, zoom - 1, zoom - 1);
 }
-// Grid lines when zoomed in closely
 if (zoom >= 8) {
   ctx.strokeStyle = 'rgba(0,0,0,0.08)';
   ctx.lineWidth = 1;
@@ -360,16 +362,15 @@ if (zoom >= 8) {
   for (let x = minX; x <= maxX + 1; x++) {
     const sx = (x - camX) * zoom + halfW;
     ctx.moveTo(sx, boardTop);
-    ctx.lineTo(sx, boardTop + CANVAS_SIZE * zoom);
+    ctx.lineTo(sx, boardBottom);
   }
   for (let y = minY; y <= maxY + 1; y++) {
     const sy = (y - camY) * zoom + halfH;
     ctx.moveTo(boardLeft, sy);
-    ctx.lineTo(boardLeft + CANVAS_SIZE * zoom, sy);
+    ctx.lineTo(boardRight, sy);
   }
   ctx.stroke();
 }
-// Hover Reticle
 if (hoverX >= 0 && hoverX < CANVAS_SIZE && hoverY >= 0 && hoverY < CANVAS_SIZE) {
   const hx = (hoverX - camX) * zoom + halfW;
   const hy = (hoverY - camY) * zoom + halfH;
@@ -395,7 +396,7 @@ window.addEventListener('mousemove', e => {
   const halfH = canvas.height / 2;
   hoverX = Math.floor((e.clientX - halfW) / zoom + camX);
   hoverY = Math.floor((e.clientY - halfH) / zoom + camY);
-  document.getElementById('coords').textContent = X: ${hoverX}, Y: ${hoverY} (${zoom.toFixed(1)}x);
+  document.getElementById('coords').textContent = 'X: ' + hoverX + ', Y: ' + hoverY + ' (' + zoom.toFixed(1) + 'x)';
   if (isPanning) {
     camX -= (e.clientX - lastMouseX) / zoom;
     camY -= (e.clientY - lastMouseY) / zoom;
@@ -421,13 +422,13 @@ canvas.addEventListener('wheel', e => {
   zoom = newZoom;
   camX = worldX - (e.clientX - halfW) / zoom;
   camY = worldY - (e.clientY - halfH) / zoom;
-  document.getElementById('coords').textContent = X: ${hoverX}, Y: ${hoverY} (${zoom.toFixed(1)}x);
+  document.getElementById('coords').textContent = 'X: ' + hoverX + ', Y: ' + hoverY + ' (' + zoom.toFixed(1) + 'x)';
   updateUrlHash();
 }, { passive: false });
 function applyToolAtMouse() {
   if (!currentUser) return openModal('auth-modal');
   if (hoverX < 0 || hoverX >= CANVAS_SIZE || hoverY < 0 || hoverY >= CANVAS_SIZE) return;
-  const key = ${hoverX},${hoverY};
+  const key = hoverX + ',' + hoverY;
   if (eraserMode) {
     if (draftPixels.delete(key)) updateDraftUI();
   } else {
@@ -440,7 +441,7 @@ function updateDraftUI() {
   const bar = document.getElementById('draft-controls');
   if (draftPixels.size > 0) {
     bar.classList.add('active');
-    document.getElementById('draft-label').textContent = Draft: ${draftPixels.size} pixel(s);
+    document.getElementById('draft-label').textContent = 'Draft: ' + draftPixels.size + ' pixel(s)';
   } else {
     bar.classList.remove('active');
     if (eraserMode) toggleEraser(false);
@@ -485,7 +486,7 @@ async function submitAuth(type) {
   const errEl = document.getElementById('auth-error');
   errEl.textContent = '';
   try {
-    const res = await fetch(${API_URL}/api/${type}, {
+    const res = await fetch(API_URL + '/api/' + type, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password })
@@ -502,8 +503,8 @@ async function submitAuth(type) {
 }
 function setUser(user) {
   currentUser = user;
-  document.getElementById('user-info').textContent = Logged in as: ${user.username} (#${user.id});
-  document.getElementById('blik-code').textContent = USER${user.id};
+  document.getElementById('user-info').textContent = 'Logged in as: ' + user.username + ' (#' + user.id + ')';
+  document.getElementById('blik-code').textContent = 'USER' + user.id;
   document.getElementById('btn-auth').style.display = 'none';
   document.getElementById('btn-blik').style.display = 'inline-block';
   updateDraftUI();
@@ -511,20 +512,21 @@ function setUser(user) {
 async function initSession() {
   if (!token) return;
   try {
-    const res = await fetch(${API_URL}/api/me, { headers: { Authorization: Bearer ${token} } });
+    const res = await fetch(API_URL + '/api/me', { headers: { Authorization: 'Bearer ' + token } });
     if (res.ok) setUser(await res.json());
   } catch (e) {}
 }
 function connectWS() {
+  if (!API_URL.startsWith('http')) return;
   const wsUrl = API_URL.replace(/^http/, 'ws');
   ws = new WebSocket(wsUrl);
   ws.onmessage = (e) => {
     const msg = JSON.parse(e.data);
     if (msg.type === 'PIXELS_PLACED') {
       for (const p of msg.pixels) {
-        const key = ${Math.floor(p.x / CHUNK_SIZE)}_${Math.floor(p.y / CHUNK_SIZE)};
+        const key = Math.floor(p.x / CHUNK_SIZE) + '_' + Math.floor(p.y / CHUNK_SIZE);
         if (!loadedChunks.has(key)) loadedChunks.set(key, new Map());
-        loadedChunks.get(key).set(${p.x},${p.y}, p.color);
+        loadedChunks.get(key).set(p.x + ',' + p.y, p.color);
       }
     } else if (msg.type === 'BALANCE_UPDATE' && currentUser) {
       currentUser.pixels = msg.pixels;
@@ -548,11 +550,12 @@ setInterval(() => {
       currentUser.nextRegenIn = currentUser.pixels < 100 ? 30 : 0;
       updateDraftUI();
     }
-    timerEl.textContent = currentUser.pixels < 100 ? Next pixel in ${currentUser.nextRegenIn}s : 'Tank Full';
+    timerEl.textContent = currentUser.pixels < 100 ? 'Next pixel in ' + currentUser.nextRegenIn + 's' : 'Tank Full';
   }
 }, 1000);
 renderPalette();
 initSession();
 connectWS();
 requestAnimationFrame(render);
+
 </script>
