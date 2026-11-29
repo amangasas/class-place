@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Class Place (10,000 x 10,000)</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #121212; color: #fff; }
+    canvas { display: block; cursor: crosshair; }
+
+    /* HUD OVERLAY */
+    #hud { transition: opacity 0.15s; }
+    #hud.hidden { opacity: 0; pointer-events: none; }
+
+    .panel {
+      position: fixed; background: rgba(24, 24, 28, 0.92); backdrop-filter: blur(8px);
+      border: 1px solid #333; border-radius: 10px; padding: 12px 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+
+    /* Top Left: Coords & Controls Hint */
+    #top-left { top: 14px; left: 14px; font-size: 13px; line-height: 1.5; }
+    .coords-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+    #coords { font-weight: 700; font-size: 15px; color: #4ade80; cursor: pointer; }
+    #coords:hover { text-decoration: underline; }
+    .hint { color: #aaa; font-size: 11px; }
+
+    /* Top Right: Account & Pixel Tank */
+    #top-right { top: 14px; right: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    #tank-bar { font-size: 15px; font-weight: 700; }
+    #regen-timer { font-size: 12px; color: #fbbf24; }
+
+    button {
+      background: #2563eb; color: white; border: none; padding: 6px 12px; border-radius: 6px;
+      font-weight: 600; cursor: pointer; font-size: 13px; transition: 0.1s;
+    }
+    button:hover { background: #1d4ed8; }
+    button.small { padding: 3px 8px; font-size: 11px; }
+    button.secondary { background: #374151; }
+    button.secondary:hover { background: #4b5563; }
+    button.success { background: #16a34a; }
+    button.success:hover { background: #15803d; }
+    button.danger { background: #dc2626; }
+    button.active-tool { background: #f59e0b; color: #000; }
+
+    /* Confirm Draft Bar */
+    #draft-controls {
+      position: fixed; bottom: 115px; left: 50%; transform: translateX(-50%);
+      display: none; gap: 8px; align-items: center;
+    }
+    #draft-controls.active { display: flex; }
+
+    /* Bottom Palette */
+    #palette-panel {
+      bottom: 14px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; gap: 6px; align-items: center;
+    }
+    .palette-header { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #ccc; gap: 12px; }
+    .swatch-row { display: flex; gap: 5px; }
+    .swatch {
+      width: 28px; height: 28px; border-radius: 6px; border: 2px solid #333; cursor: pointer;
+      position: relative; display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: bold; text-shadow: 0 1px 2px #000;
+    }
+    .swatch.selected { border-color: #fff; transform: scale(1.15); box-shadow: 0 0 10px rgba(255,255,255,0.6); z-index: 2; }
+    .row-active { outline: 1px dashed #60a5fa; outline-offset: 3px; border-radius: 6px; }
+
+    /* Modals */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none;
+      align-items: center; justify-content: center; z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal { background: #1f2937; padding: 24px; border-radius: 12px; width: 340px; border: 1px solid #374151; }
+    .modal h2 { margin-bottom: 12px; font-size: 18px; }
+    .modal input {
+      width: 100%; padding: 8px 10px; margin-bottom: 10px; border-radius: 6px;
+      border: 1px solid #4b5563; background: #111827; color: #fff;
+    }
+    .blik-box { background: #111827; padding: 12px; border-radius: 8px; border: 1px dashed #fbbf24; margin: 12px 0; font-size: 13px; line-height: 1.6; }
+    .code-highlight { color: #fbbf24; font-weight: bold; font-size: 16px; }
+  </style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div id="hud">
+  <div id="top-left" class="panel">
+    <div class="coords-row">
+      <div id="coords" title="Click to jump to coordinates" onclick="promptJump()">X: 5000, Y: 5000 (12.0x)</div>
+      <button class="secondary small" id="btn-share" onclick="copyShareLink()">Copy Link</button>
+    </div>
+    <div class="hint">Right-Drag: Pan | Scroll: Zoom | Left-Click: Draw/Erase Draft</div>
+    <div class="hint">Enter: Place | E: Draft Eraser | 1-0: Colors | Q: Switch Row | Tab: Hide UI</div>
+  </div>
+
+  <div id="top-right" class="panel">
+    <div id="user-info">Not logged in</div>
+    <div id="tank-bar">Pixels: <span id="pixel-count">0</span> / 100</div>
+    <div id="regen-timer"></div>
+    <div style="display:flex; gap:6px;">
+      <button id="btn-auth" onclick="openModal('auth-modal')">Login / Register</button>
+      <button id="btn-blik" class="success" style="display:none;" onclick="openModal('blik-modal')">+ Buy Pixels (BLIK)</button>
+      <button class="secondary" onclick="toggleHud()">Hide UI (Tab)</button>
+    </div>
+  </div>
+
+  <div id="draft-controls" class="panel">
+    <span id="draft-label">Draft: 0 pixels</span>
+    <button id="btn-eraser" class="secondary" onclick="toggleEraser()">Eraser (E): OFF</button>
+    <button class="success" onclick="confirmDraft()">Place Pixels (Enter)</button>
+    <button class="danger" onclick="clearDraft()">Clear All (Esc)</button>
+  </div>
+
+  <div id="palette-panel" class="panel">
+    <div class="palette-header">
+      <span>Row: <strong id="active-row-label">Built-in</strong> (Q to switch)</span>
+      <span>Right-click custom color to edit</span>
+    </div>
+    <div id="row-builtin" class="swatch-row row-active"></div>
+    <div id="row-custom" class="swatch-row"></div>
+  </div>
+</div>
+
+<input type="color" id="hidden-picker" style="display:none;" />
+
+<!-- Auth Modal -->
+<div id="auth-modal" class="modal-bg">
+  <div class="modal">
+    <h2>Class Account</h2>
+    <p style="font-size:12px; color:#9ca3af; margin-bottom:10px;">No email required. Pick a username & password.</p>
+    <input type="text" id="auth-user" placeholder="Username (letters, numbers, _)" />
+    <input type="password" id="auth-pass" placeholder="Password" />
+    <div id="auth-error" style="color:#f87171; font-size:12px; margin-bottom:8px;"></div>
+    <div style="display:flex; gap:8px;">
+      <button onclick="submitAuth('login')" style="flex:1;">Login</button>
+      <button class="success" onclick="submitAuth('register')" style="flex:1;">Register</button>
+      <button class="secondary" onclick="closeModals()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- BLIK Top-Up Modal -->
+<div id="blik-modal" class="modal-bg">
+  <div class="modal">
+    <h2>Top Up Pixels via BLIK</h2>
+    <p style="font-size:13px; color:#d1d5db;">Rate: <strong>1.00 PLN = 10 Pixels</strong> (stacks above 100 limit!)</p>
+    <div class="blik-box">
+      1. Send <strong>BLIK na telefon</strong> to: <br><span class="code-highlight">578 554 897</span><br>
+      2. Set transfer title (Tytuł) to: <br><span class="code-highlight" id="blik-code">USER0</span><br>
+      3. Amount: e.g. <strong>1.50 PLN = 15 pixels</strong>
+    </div>
+    <p style="font-size:11px; color:#9ca3af; margin-bottom:12px;">Pixels are credited automatically within seconds of payment.</p>
+    <button class="secondary" style="width:100%;" onclick="closeModals()">Close</button>
+  </div>
+</div>
+
+<script>
+// ================= CONFIGURATION =================
+const API_URL = "https://corporation-boom-ant-magazine.trycloudflare.com"; // <-- REPLACE WITH YOUR CLOUDFLARE TUNNEL HTTPS URL
+const CANVAS_SIZE = 10000;
+const CHUNK_SIZE = 256;
+
+const BUILTIN_COLORS = [
+  "#FFFFFF", "#E4E4E4", "#888888", "#222222", "#FFA7D1", "#E50000", "#E59500", "#A06A42",
+  "#E5D900", "#94E044", "#02BE01", "#00D3DD", "#0083C7", "#0000EA", "#CF6EE4", "#820080"
+];
+
+let customColors = JSON.parse(localStorage.getItem('customColors')) || [
+  "#FF5733", "#33FF57", "#3357FF", "#F3FF33", "#FF33F6", "#33FFF6", "#FF8C33", "#8C33FF",
+  "#1ABC9C", "#2ECC71", "#3498DB", "#9B59B6", "#34495E", "#F1C40F", "#E67E22", "#E74C3C"
+];
+
+// ================= STATE & URL HASH =================
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+let camX = 5000, camY = 5000, zoom = 12;
+let isPanning = false, isDrawing = false, lastMouseX = 0, lastMouseY = 0;
+let hoverX = 5000, hoverY = 5000;
+
+let activeRow = 0; // 0 = builtin, 1 = custom
+let selectedSlot = 5;
+let editingCustomIndex = -1;
+let eraserMode = false;
+
+const loadedChunks = new Map();
+const pendingChunks = new Set();
+const draftPixels = new Map();
+
+let token = localStorage.getItem('place_token');
+let currentUser = null;
+let ws = null;
+
+function readUrlHash() {
+  const hash = window.location.hash.replace('#', '');
+  if (!hash) return;
+  const params = new URLSearchParams(hash);
+  const x = parseFloat(params.get('x'));
+  const y = parseFloat(params.get('y'));
+  const z = parseFloat(params.get('z'));
+  if (!isNaN(x) && x >= 0 && x < CANVAS_SIZE) camX = x;
+  if (!isNaN(y) && y >= 0 && y < CANVAS_SIZE) camY = y;
+  if (!isNaN(z) && z >= 0.2 && z <= 60) zoom = z;
+}
+
+function updateUrlHash() {
+  const newHash = `#x=${Math.round(camX)}&y=${Math.round(camY)}&z=${zoom.toFixed(1)}`;
+  history.replaceState(null, '', newHash);
+}
+
+function copyShareLink() {
+  updateUrlHash();
+  navigator.clipboard.writeText(window.location.href).then(() => {
+    const btn = document.getElementById('btn-share');
+    btn.textContent = 'Copied!';
+    btn.classList.add('success');
+    setTimeout(() => { btn.textContent = 'Copy Link'; btn.classList.remove('success'); }, 1500);
+  });
+}
+
+function promptJump() {
+  const input = prompt("Enter coordinates (X, Y):", `${Math.round(camX)}, ${Math.round(camY)}`);
+  if (!input) return;
+  const parts = input.split(/[,\s]+/).map(Number);
+  if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+    camX = Math.max(0, Math.min(CANVAS_SIZE - 1, parts[0]));
+    camY = Math.max(0, Math.min(CANVAS_SIZE - 1, parts[1]));
+    updateUrlHash();
+  }
+}
+window.addEventListener('hashchange', readUrlHash);
+readUrlHash();
+// ================= PALETTE & ERASER =================
+function toggleEraser(forceState) {
+  eraserMode = typeof forceState === 'boolean' ? forceState : !eraserMode;
+  const btn = document.getElementById('btn-eraser');
+  btn.textContent = Eraser (E): ${eraserMode ? 'ON' : 'OFF'};
+  btn.className = eraserMode ? 'active-tool' : 'secondary';
+  renderPalette();
+}
+function renderPalette() {
+  const r0 = document.getElementById('row-builtin');
+  const r1 = document.getElementById('row-custom');
+  r0.innerHTML = ''; r1.innerHTML = '';
+  r0.className = 'swatch-row' + (!eraserMode && activeRow === 0 ? ' row-active' : '');
+  r1.className = 'swatch-row' + (!eraserMode && activeRow === 1 ? ' row-active' : '');
+  document.getElementById('active-row-label').textContent = eraserMode ? 'Eraser Active' : (activeRow === 0 ? 'Built-in' : 'Custom');
+  BUILTIN_COLORS.forEach((col, i) => r0.appendChild(createSwatch(col, i, 0)));
+  customColors.forEach((col, i) => {
+    const el = createSwatch(col, i, 1);
+    el.oncontextmenu = (e) => {
+      e.preventDefault();
+      editingCustomIndex = i;
+      const picker = document.getElementById('hidden-picker');
+      picker.value = col;
+      picker.click();
+    };
+    r1.appendChild(el);
+  });
+}
+function createSwatch(color, index, row) {
+  const div = document.createElement('div');
+  div.className = 'swatch' + (!eraserMode && activeRow === row && selectedSlot === index ? ' selected' : '');
+  div.style.backgroundColor = color;
+  if (index < 10) div.textContent = (index + 1) % 10;
+  div.onclick = () => {
+    activeRow = row;
+    selectedSlot = index;
+    if (eraserMode) toggleEraser(false);
+    else renderPalette();
+  };
+  return div;
+}
+document.getElementById('hidden-picker').onchange = (e) => {
+  if (editingCustomIndex >= 0) {
+    customColors[editingCustomIndex] = e.target.value.toUpperCase();
+    localStorage.setItem('customColors', JSON.stringify(customColors));
+    activeRow = 1; selectedSlot = editingCustomIndex;
+    toggleEraser(false);
+  }
+};
+function getSelectedColor() {
+  return activeRow === 0 ? BUILTIN_COLORS[selectedSlot] : customColors[selectedSlot];
+}
+// ================= CHUNK & CANVAS RENDERING =================
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+async function fetchChunk(cx, cy) {
+  const key = ${cx}_${cy};
+  if (loadedChunks.has(key) || pendingChunks.has(key)) return;
+  if (cx < 0 || cy < 0 || cx >= Math.ceil(CANVAS_SIZE / CHUNK_SIZE) || cy >= Math.ceil(CANVAS_SIZE / CHUNK_SIZE)) return;
+  pendingChunks.add(key);
+  try {
+    const res = await fetch(${API_URL}/api/chunk/${cx}/${cy});
+    const data = await res.json();
+    const map = new Map();
+    for (const p of data.pixels) map.set(${p.x},${p.y}, p.color);
+    loadedChunks.set(key, map);
+  } catch (e) {
+  } finally {
+    pendingChunks.delete(key);
+  }
+}
+function render() {
+  ctx.fillStyle = '#18181b';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const halfW = canvas.width / 2;
+  const halfH = canvas.height / 2;
+  const minX = Math.max(0, Math.floor(camX - halfW / zoom));
+  const maxX = Math.min(CANVAS_SIZE - 1, Math.ceil(camX + halfW / zoom));
+  const minY = Math.max(0, Math.floor(camY - halfH / zoom));
+  const maxY = Math.min(CANVAS_SIZE - 1, Math.ceil(camY + halfH / zoom));
+  const boardLeft = (0 - camX) * zoom + halfW;
+  const boardTop = (0 - camY) * zoom + halfH;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(boardLeft, boardTop, CANVAS_SIZE * zoom, CANVAS_SIZE * zoom);
+  const minCx = Math.floor(minX / CHUNK_SIZE);
+  const maxCx = Math.floor(maxX / CHUNK_SIZE);
+  const minCy = Math.floor(minY / CHUNK_SIZE);
+  const maxCy = Math.floor(maxY / CHUNK_SIZE);
+  for (let cx = minCx; cx <= maxCx; cx++) {
+    for (let cy = minCy; cy <= maxCy; cy++) {
+      const key = ${cx}_${cy};
+      if (!loadedChunks.has(key)) {
+        fetchChunk(cx, cy);
+        continue;
+      }
+      const chunk = loadedChunks.get(key);
+      for (const [coord, color] of chunk.entries()) {
+        const [px, py] = coord.split(',').map(Number);
+        if (px < minX || px > maxX || py < minY || py > maxY) continue;
+        ctx.fillStyle = color;
+        ctx.fillRect((px - camX) * zoom + halfW, (py - camY) * zoom + halfH, Math.ceil(zoom), Math.ceil(zoom));
+      }
+    }
+  }
+}
+// Draw Draft Pixels
+for (const [coord, color] of draftPixels.entries()) {
+  const [px, py] = coord.split(',').map(Number);
+  const sx = (px - camX) * zoom + halfW;
+  const sy = (py - camY) * zoom + halfH;
+  ctx.fillStyle = color;
+  ctx.fillRect(sx, sy, zoom, zoom);
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(sx + 0.5, sy + 0.5, zoom - 1, zoom - 1);
+}
+// Grid lines when zoomed in closely
+if (zoom >= 8) {
+  ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = minX; x <= maxX + 1; x++) {
+    const sx = (x - camX) * zoom + halfW;
+    ctx.moveTo(sx, boardTop);
+    ctx.lineTo(sx, boardTop + CANVAS_SIZE * zoom);
+  }
+  for (let y = minY; y <= maxY + 1; y++) {
+    const sy = (y - camY) * zoom + halfH;
+    ctx.moveTo(boardLeft, sy);
+    ctx.lineTo(boardLeft + CANVAS_SIZE * zoom, sy);
+  }
+  ctx.stroke();
+}
+// Hover Reticle
+if (hoverX >= 0 && hoverX < CANVAS_SIZE && hoverY >= 0 && hoverY < CANVAS_SIZE) {
+  const hx = (hoverX - camX) * zoom + halfW;
+  const hy = (hoverY - camY) * zoom + halfH;
+  ctx.strokeStyle = eraserMode ? '#f59e0b' : '#2563eb';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(hx, hy, zoom, zoom);
+}
+requestAnimationFrame(render);
+// ================= INPUT & CONTROLS =================
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('mousedown', e => {
+  if (e.button === 2) {
+    isPanning = true;
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+  } else if (e.button === 0) {
+    isDrawing = true;
+    applyToolAtMouse();
+  }
+});
+window.addEventListener('mousemove', e => {
+  const halfW = canvas.width / 2;
+  const halfH = canvas.height / 2;
+  hoverX = Math.floor((e.clientX - halfW) / zoom + camX);
+  hoverY = Math.floor((e.clientY - halfH) / zoom + camY);
+  document.getElementById('coords').textContent = X: ${hoverX}, Y: ${hoverY} (${zoom.toFixed(1)}x);
+  if (isPanning) {
+    camX -= (e.clientX - lastMouseX) / zoom;
+    camY -= (e.clientY - lastMouseY) / zoom;
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+  } else if (isDrawing) {
+    applyToolAtMouse();
+  }
+});
+window.addEventListener('mouseup', () => {
+  if (isPanning) updateUrlHash();
+  isPanning = false;
+  isDrawing = false;
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const zoomFactor = e.deltaY < 0 ? 1.2 : 0.83;
+  const newZoom = Math.min(60, Math.max(0.2, zoom * zoomFactor));
+  const halfW = canvas.width / 2;
+  const halfH = canvas.height / 2;
+  const worldX = (e.clientX - halfW) / zoom + camX;
+  const worldY = (e.clientY - halfH) / zoom + camY;
+  zoom = newZoom;
+  camX = worldX - (e.clientX - halfW) / zoom;
+  camY = worldY - (e.clientY - halfH) / zoom;
+  document.getElementById('coords').textContent = X: ${hoverX}, Y: ${hoverY} (${zoom.toFixed(1)}x);
+  updateUrlHash();
+}, { passive: false });
+function applyToolAtMouse() {
+  if (!currentUser) return openModal('auth-modal');
+  if (hoverX < 0 || hoverX >= CANVAS_SIZE || hoverY < 0 || hoverY >= CANVAS_SIZE) return;
+  const key = ${hoverX},${hoverY};
+  if (eraserMode) {
+    if (draftPixels.delete(key)) updateDraftUI();
+  } else {
+    if (!draftPixels.has(key) && draftPixels.size >= currentUser.pixels) return;
+    draftPixels.set(key, getSelectedColor());
+    updateDraftUI();
+  }
+}
+function updateDraftUI() {
+  const bar = document.getElementById('draft-controls');
+  if (draftPixels.size > 0) {
+    bar.classList.add('active');
+    document.getElementById('draft-label').textContent = Draft: ${draftPixels.size} pixel(s);
+  } else {
+    bar.classList.remove('active');
+    if (eraserMode) toggleEraser(false);
+  }
+  if (currentUser) {
+    document.getElementById('pixel-count').textContent = Math.max(0, currentUser.pixels - draftPixels.size);
+  }
+}
+function clearDraft() {
+  draftPixels.clear();
+  updateDraftUI();
+}
+function confirmDraft() {
+  if (!ws || ws.readyState !== WebSocket.OPEN || draftPixels.size === 0) return;
+  const pixels = Array.from(draftPixels.entries()).map(([coord, color]) => {
+    const [x, y] = coord.split(',').map(Number);
+    return { x, y, color };
+  });
+  ws.send(JSON.stringify({ type: 'PLACE_BATCH', token, pixels }));
+  clearDraft();
+}
+window.addEventListener('keydown', e => {
+  if (document.querySelector('.modal-bg.open')) {
+    if (e.key === 'Escape') closeModals();
+    return;
+  }
+  if (e.key === 'Tab') { e.preventDefault(); toggleHud(); }
+  else if (e.key === 'Enter') { e.preventDefault(); confirmDraft(); }
+  else if (e.key === 'Escape') { clearDraft(); }
+  else if (e.key.toLowerCase() === 'e') { toggleEraser(); }
+  else if (e.key.toLowerCase() === 'q') { activeRow = activeRow === 0 ? 1 : 0; toggleEraser(false); }
+  else if (e.key >= '1' && e.key <= '9') { selectedSlot = parseInt(e.key) - 1; toggleEraser(false); }
+  else if (e.key === '0') { selectedSlot = 9; toggleEraser(false); }
+});
+function toggleHud() { document.getElementById('hud').classList.toggle('hidden'); }
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open')); }
+// ================= AUTH & WEBSOCKETS =================
+async function submitAuth(type) {
+  const username = document.getElementById('auth-user').value.trim();
+  const password = document.getElementById('auth-pass').value;
+  const errEl = document.getElementById('auth-error');
+  errEl.textContent = '';
+  try {
+    const res = await fetch(${API_URL}/api/${type}, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (!res.ok) return errEl.textContent = data.error;
+    token = data.token;
+    localStorage.setItem('place_token', token);
+    setUser(data.user);
+    closeModals();
+  } catch (e) {
+    errEl.textContent = 'Cannot reach server!';
+  }
+}
+function setUser(user) {
+  currentUser = user;
+  document.getElementById('user-info').textContent = Logged in as: ${user.username} (#${user.id});
+  document.getElementById('blik-code').textContent = USER${user.id};
+  document.getElementById('btn-auth').style.display = 'none';
+  document.getElementById('btn-blik').style.display = 'inline-block';
+  updateDraftUI();
+}
+async function initSession() {
+  if (!token) return;
+  try {
+    const res = await fetch(${API_URL}/api/me, { headers: { Authorization: Bearer ${token} } });
+    if (res.ok) setUser(await res.json());
+  } catch (e) {}
+}
+function connectWS() {
+  const wsUrl = API_URL.replace(/^http/, 'ws');
+  ws = new WebSocket(wsUrl);
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'PIXELS_PLACED') {
+      for (const p of msg.pixels) {
+        const key = ${Math.floor(p.x / CHUNK_SIZE)}_${Math.floor(p.y / CHUNK_SIZE)};
+        if (!loadedChunks.has(key)) loadedChunks.set(key, new Map());
+        loadedChunks.get(key).set(${p.x},${p.y}, p.color);
+      }
+    } else if (msg.type === 'BALANCE_UPDATE' && currentUser) {
+      currentUser.pixels = msg.pixels;
+      currentUser.nextRegenIn = msg.nextRegenIn;
+      updateDraftUI();
+    } else if (msg.type === 'ERROR') {
+      alert(msg.error);
+    }
+  };
+  ws.onclose = () => setTimeout(connectWS, 3000);
+}
+setInterval(() => {
+  if (!currentUser) return;
+  const timerEl = document.getElementById('regen-timer');
+  if (currentUser.pixels >= 100) {
+    timerEl.textContent = currentUser.pixels > 100 ? 'Bonus BLIK Pixels Active!' : 'Tank Full';
+  } else {
+    if (currentUser.nextRegenIn > 0) currentUser.nextRegenIn--;
+    if (currentUser.nextRegenIn <= 0) {
+      currentUser.pixels++;
+      currentUser.nextRegenIn = currentUser.pixels < 100 ? 30 : 0;
+      updateDraftUI();
+    }
+    timerEl.textContent = currentUser.pixels < 100 ? Next pixel in ${currentUser.nextRegenIn}s : 'Tank Full';
+  }
+}, 1000);
+renderPalette();
+initSession();
+connectWS();
+requestAnimationFrame(render);
+</script>
