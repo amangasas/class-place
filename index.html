@@ -61,6 +61,17 @@
       z-index: 40;
     }
 
+    /* Mobile D-pad */
+    #mobile-dpad {
+      position: fixed; bottom: 14px; left: 14px; margin-top: 4px;
+      display: none; align-items: center; gap: 2px;
+      background: rgba(24,24,28,0.92); border: 1px solid #333; border-radius: 10px; padding: 6px;
+      z-index: 40;
+    }
+    .dpad-btn { width: 32px; height: 32px; font-size: 16px; border-radius: 6px; background: #374151; color: #fff; border: none; cursor: pointer; display:flex; align-items:center; justify-content:center; }
+    .dpad-btn:hover { background: #4b5563; }
+    .dpad-btn:active { background: #2563eb; }
+
     #draft-controls {
       position: fixed; bottom: 165px; left: 50%; transform: translateX(-50%);
       display: none; gap: 8px; align-items: center;
@@ -270,6 +281,18 @@
     <button class="tool-btn" id="tool-fill" onclick="setTool('fill')" title="Fill (G)">Fill</button>
     <label style="font-size:11px;color:#94a3b8;margin-left:8px;">Filled:</label>
     <input type="checkbox" id="box-filled-cb" onclick="boxFilled=this.checked" style="margin-left:4px;"/>
+  </div>
+
+  <!-- Mobile move controls (D-pad for panning on touch devices) -->
+  <div id="mobile-dpad" class="panel">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:2px;">
+      <button class="dpad-btn" onclick="panCamera(0, -1)">▲</button>
+      <div style="display:flex;gap:2px;">
+        <button class="dpad-btn" onclick="panCamera(-1, 0)">◀</button>
+        <button class="dpad-btn" onclick="panCamera(1, 0)">▶</button>
+      </div>
+      <button class="dpad-btn" onclick="panCamera(0, 1)">▼</button>
+    </div>
   </div>
 
   <div id="draft-controls" class="panel">
@@ -609,6 +632,21 @@ function setMode(m) {
   }
 }
 
+// Pan camera by screen-relative amount (used by mobile D-pad buttons)
+function panCamera(dx, dy) {
+  const panAmount = 150 / zoom;
+  camX -= dx * panAmount;
+  camY -= dy * panAmount;
+  updateUrlHash();
+}
+
+// Show mobile D-pad on touch-capable devices
+function detectMobile() {
+  const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  const dpad = document.getElementById('mobile-dpad');
+  if (isTouch && dpad) dpad.style.display = 'flex';
+}
+
 function setTool(tool) {
   activeTool = tool;
   // Update button states
@@ -781,22 +819,17 @@ function updateShapePreview() {
       const dy = endY - shapeStart.y;
       const adx = Math.abs(dx);
       const ady = Math.abs(dy);
-      if (adx >= ady) {
-        if (adx > ady * 0.5) {
-          const abs = Math.max(adx, ady);
-          endX = shapeStart.x + (dx >= 0 ? abs : -abs);
-          endY = shapeStart.y + (dy >= 0 ? abs : -abs);
-        } else {
-          endY = shapeStart.y;
-        }
+      if (adx >= ady * 2) {
+        // Snap to horizontal
+        endY = shapeStart.y;
+      } else if (ady >= adx * 2) {
+        // Snap to vertical
+        endX = shapeStart.x;
       } else {
-        if (ady > adx * 0.5) {
-          const abs = Math.max(adx, ady);
-          endX = shapeStart.x + (dx >= 0 ? abs : -abs);
-          endY = shapeStart.y + (dy >= 0 ? abs : -abs);
-        } else {
-          endX = shapeStart.x;
-        }
+        // Snap to 45-degree diagonal
+        const abs = Math.max(adx, ady);
+        endX = shapeStart.x + (dx >= 0 ? abs : -abs);
+        endY = shapeStart.y + (dy >= 0 ? abs : -abs);
       }
     }
   }
@@ -2213,6 +2246,7 @@ function initApp() {
   try { startHealthPolling(); } catch (e) { console.error('startHealthPolling error:', e); }
   try { renderStencilList(); } catch (e) { console.error('renderStencilList error:', e); }
   try { loadLeaderboard(); } catch (e) { console.error('loadLeaderboard error:', e); }
+  try { detectMobile(); } catch (e) { console.error('detectMobile error:', e); }
 
   setInterval(() => {
     try {
