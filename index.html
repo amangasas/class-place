@@ -210,6 +210,9 @@
   <button id="stencil-btn-delete" class="danger small" style="margin-left:6px; pointer-events:auto;">Delete</button>
 </div>
 
+<!-- Stencil live dimension label (floating, follows resize handle) -->
+<div id="stencil-dim-label" style="position:fixed; z-index:200; display:none; background:#06b6d4; color:#000; padding:2px 8px; border-radius:4px; font-size:11px; font-weight:700; pointer-events:none; white-space:nowrap;"></div>
+
 <div id="inspect-tooltip"></div>
 <div id="stencil-badge">Clan Stencil Visible</div>
 
@@ -611,9 +614,22 @@ function render() {
     ctx.fillRect(boardLeft, boardTop, boardRight - boardLeft, boardBottom - boardTop);
   }
 
-  // Draw stencil overlay first (behind pixels)
-  if (stencilVisible && activeStencil) {
-    drawStencil();
+  // Grid lines (drawn directly on white background, beneath pixels)
+  if (zoom >= 8) {
+    ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = minX; x <= maxX + 1; x++) {
+      const sx = (x - camX) * zoom + halfW;
+      ctx.moveTo(sx, boardTop);
+      ctx.lineTo(sx, boardBottom);
+    }
+    for (let y = minY; y <= maxY + 1; y++) {
+      const sy = (y - camY) * zoom + halfH;
+      ctx.moveTo(boardLeft, sy);
+      ctx.lineTo(boardRight, sy);
+    }
+    ctx.stroke();
   }
 
   const minCx = Math.floor(minX / CHUNK_SIZE);
@@ -651,22 +667,9 @@ function render() {
     ctx.strokeRect(sx + 0.5, sy + 0.5, size - 1, size - 1);
   }
 
-  // Grid lines
-  if (zoom >= 8) {
-    ctx.strokeStyle = 'rgba(0,0,0,0.08)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let x = minX; x <= maxX + 1; x++) {
-      const sx = (x - camX) * zoom + halfW;
-      ctx.moveTo(sx, boardTop);
-      ctx.lineTo(sx, boardBottom);
-    }
-    for (let y = minY; y <= maxY + 1; y++) {
-      const sy = (y - camY) * zoom + halfH;
-      ctx.moveTo(boardLeft, sy);
-      ctx.lineTo(boardRight, sy);
-    }
-    ctx.stroke();
+  // Active Stencil overlay (half-transparent centered dots + edit box/handle)
+  if (stencilVisible && activeStencil) {
+    drawStencil();
   }
 
   // Hover rect
@@ -723,6 +726,17 @@ function drawStencil() {
     ctx.setLineDash([]);
     ctx.fillStyle = '#06b6d4';
     ctx.fillRect(sx + w - handle / 2, sy + h - handle / 2, handle, handle);
+
+    // Live dimension label next to the resize handle
+    const dimLabel = document.getElementById('stencil-dim-label');
+    if (dimLabel) {
+      dimLabel.textContent = activeStencil.width + ' x ' + activeStencil.height + ' px' + (activeStencil.naturalWidth ? ' (Hold Shift: Lock Ratio)' : '');
+      dimLabel.style.display = 'block';
+      dimLabel.style.left = (sx + w + 12) + 'px';
+      dimLabel.style.top = (sy + h - 14) + 'px';
+    }
+  } else {
+    document.getElementById('stencil-dim-label')?.style.display = 'none';
   }
 }
 
@@ -782,9 +796,8 @@ window.addEventListener('mousemove', e => {
       if (newW < 4) newW = 4;
       if (newH < 4) newH = 4;
       if (e.shiftKey) {
-        const scale = Math.min(newW / activeStencil.width, newH / activeStencil.height);
-        newW = activeStencil.width * scale;
-        newH = activeStencil.height * scale;
+        const aspect = (activeStencil.naturalWidth || activeStencil.width) / (activeStencil.naturalHeight || activeStencil.height);
+        newH = Math.max(1, Math.round(newW / aspect));
       }
       activeStencil.width = Math.round(newW);
       activeStencil.height = Math.round(newH);
@@ -1208,30 +1221,45 @@ function loadClans() {
     .then(r => r.json()).then(d => renderClans(d.clans || []));
 }
 function renderClansModal() {
-  loadClans();
-  openModal('clans-modal');
+  const modal = document.getElementById('clans-modal');
+  modal.classList.add('open');
+  try {
+    loadClans();
+  } catch (e) {
+    console.error('loadClans error:', e);
+    const cont = document.getElementById('clans-view');
+    cont.innerHTML = '<div style="color:#f87171;">Error loading clans.</div>';
+  }
 }
 function renderClans(clans) {
   const cont = document.getElementById('clans-view');
+  if (!cont) return;
   const inClan = currentUser && currentUser.clanId;
   let html = '';
-  if (inClan) {
+  if (!currentUser) {
+    html += '<div style="margin-bottom:8px;color:#f87171;">Please log in to create or join a clan.</div>';
+  } else if (inClan) {
     const c = clans.find(x => x.id === currentUser.clanId);
-    const isOwner = c && c.ownerId === currentUser.id;
-    html += `<div style="margin-bottom:10px;"><strong>Your Clan:</strong> ${c.name} [${c.tag}] <span class="vip-badge">Members ${c.members.length}/${c.maxMembers}</span></div>`;
-    if (isOwner) {
-      html += `<button class="success" onclick="upgradeClan()" style="width:100%;margin-bottom:6px;">Upgrade Max Members (+2) (${CFG.CLAN_SLOT_UPGRADE_COST || 30} coins)</button>`;
+    if (!c) {
+      html += '<div style="margin-bottom:8px;color:#f87171;">Your clan was not found.</div>';
+      html += `<button class="secondary" style="width:100%;margin-bottom:10px;" onclick="leaveClan()">Leave Clan</button>`;
+    } else {
+      const isOwner = c.ownerId === currentUser.id;
+      html += `<div style="margin-bottom:10px;"><strong>Your Clan:</strong> ${c.name} [${c.tag}] <span class="vip-badge">Members ${c.members.length}/${c.maxMembers}</span></div>`;
+      if (isOwner) {
+        html += `<button class="success" onclick="upgradeClan()" style="width:100%;margin-bottom:6px;">Upgrade Max Members (+2) (${CFG.CLAN_SLOT_UPGRADE_COST || 30} coins)</button>`;
+      }
+      html += `<button class="success" onclick="openStencilPanel()" style="width:100%;margin-bottom:6px;">Clan Stencil</button>`;
+      html += `<button class="secondary" style="margin-top:6px;width:100%;" onclick="leaveClan()">Leave Clan</button>`;
     }
-    html += `<button class="success" onclick="openStencilPanel()" style="width:100%;margin-bottom:6px;">Clan Stencil</button>`;
-    html += `<button class="secondary" style="margin-top:6px;width:100%;" onclick="leaveClan()">Leave Clan</button>`;
   } else {
     html += `<div style="margin-bottom:8px;"><strong>Create Clan</strong> (${CFG.CLAN_CREATE_COST || 100} coins)</div>`;
     html += `<input type="text" id="clan-name" placeholder="Clan name" style="width:100%;margin-bottom:6px;"/>`;
-    html += `<input type="text" id="clan-tag" placeholder="Tag (2-5 chars)" style="width:100%;margin-bottom:8px;"/>`;
+    html += `<input type="text" id="clan-tag" placeholder="Secret Tag" style="width:100%;margin-bottom:8px;"/>`;
     html += `<button class="success" onclick="createClan()" style="width:100%;margin-bottom:10px;">Create Clan</button>`;
     html += `<div style="margin-bottom:8px;"><strong>Join Clan</strong></div>`;
     html += `<input type="text" id="join-name" placeholder="Clan name" style="width:100%;margin-bottom:6px;"/>`;
-    html += `<input type="text" id="join-tag" placeholder="Clan tag / invite code" style="width:100%;margin-bottom:8px;"/>`;
+    html += `<input type="text" id="join-tag" placeholder="Secret Tag" style="width:100%;margin-bottom:8px;"/>`;
     html += `<button class="secondary" onclick="joinClan()" style="width:100%;margin-bottom:10px;">Join Clan</button>`;
     html += `<div style="margin-bottom:8px;"><strong>Available Clans</strong></div>`;
     if (clans.length === 0) html += `<div style="font-size:11px;color:#64748b;">No clans yet.</div>`;
@@ -1381,7 +1409,11 @@ function renderStencilList() {
   });
 }
 function selectStencil(idx) {
-  activeStencil = { ...savedStencils[idx], id: idx, isEditing: true };
+  const src = savedStencils[idx];
+  activeStencil = { ...src, id: src.id, isEditing: true };
+  // Carry over natural resolution for aspect-ratio lock
+  activeStencil.naturalWidth = src.naturalWidth || activeStencil.width;
+  activeStencil.naturalHeight = src.naturalHeight || activeStencil.height;
   stencilVisible = true;
   stencilPlacing = true;
   document.getElementById('stencil-badge').style.display = 'block';
@@ -1430,20 +1462,29 @@ function importStencilImage() {
     const imageData = e.target.result;
     const img = new Image();
     img.onload = () => {
-      const defaultW = Math.min(img.width, 64);
-      const defaultH = Math.min(img.height, 64);
+      // Use original natural resolution, clamped to 512 max
+      const defaultW = Math.min(img.naturalWidth, 512);
+      const defaultH = Math.min(img.naturalHeight, 512);
       fetch(API_URL + '/api/stencils/upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-        body: JSON.stringify({ imageData, name: file.name.replace(/\.[^/.]+$/, ''), shareWithClan })
+        body: JSON.stringify({
+          imageData,
+          name: file.name.replace(/\.[^/.]+$/, ''),
+          x: Math.floor(camX),
+          y: Math.floor(camY),
+          width: defaultW,
+          height: defaultH,
+          shareWithClan
+        })
       }).then(r => r.json()).then(d => {
         if (d.error) { alert(d.error); return; }
         const st = d.stencil;
-        st.width = defaultW; st.height = defaultH;
-        st.x = Math.floor(camX); st.y = Math.floor(camY);
+        st.naturalWidth = img.naturalWidth;
+        st.naturalHeight = img.naturalHeight;
         st.isEditing = true;
         st.img = img;
-        // sample pixels immediately
+        // sample pixels immediately at default resolution
         const off = document.createElement('canvas');
         off.width = defaultW; off.height = defaultH;
         const octx = off.getContext('2d', { willReadFrequently: true });
@@ -1493,7 +1534,40 @@ function updateStencilTopHUD() {
   hud.style.display = 'block';
 }
 function lockStencil() {
-  if (!activeStencil || !activeStencil.id) { stencilPlacing = false; return; }
+  if (!activeStencil) { stencilPlacing = false; return; }
+  // If not yet uploaded to server, auto-upload now with final x/y/width/height
+  if (!activeStencil.fileName) {
+    const imgData = activeStencil.img ? canvasToDataURL(activeStencil.img, activeStencil.width, activeStencil.height) : null;
+    if (!imgData) { alert('Stencil image not available.'); return; }
+    fetch(API_URL + '/api/stencils/upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({
+        imageData: imgData,
+        name: activeStencil.name || 'Stencil',
+        x: activeStencil.x,
+        y: activeStencil.y,
+        width: activeStencil.width,
+        height: activeStencil.height,
+        shareWithClan: false
+      })
+    }).then(r => r.json()).then(d => {
+      if (d.error) { alert(d.error); return; }
+      const st = d.stencil;
+      st.naturalWidth = activeStencil.naturalWidth;
+      st.naturalHeight = activeStencil.naturalHeight;
+      st.img = activeStencil.img;
+      st.isEditing = false;
+      // Replace local entry with server-backed one
+      const idx = savedStencils.findIndex(s => s.id === activeStencil.id);
+      if (idx >= 0) savedStencils[idx] = st;
+      activeStencil = { ...st, isEditing: false };
+      stencilPlacing = false;
+      updateStencilTopHUD();
+      renderStencilList();
+    });
+    return;
+  }
   fetch(API_URL + '/api/stencils/' + activeStencil.id, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
@@ -1504,6 +1578,14 @@ function lockStencil() {
     activeStencil.isEditing = false;
     updateStencilTopHUD();
   });
+}
+function canvasToDataURL(img, w, h) {
+  const off = document.createElement('canvas');
+  off.width = w; off.height = h;
+  const octx = off.getContext('2d', { willReadFrequently: true });
+  octx.imageSmoothingEnabled = false;
+  octx.drawImage(img, 0, 0, w, h);
+  return off.toDataURL();
 }
 function deleteStencil() {
   if (!activeStencil) return;
