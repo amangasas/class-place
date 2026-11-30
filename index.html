@@ -1480,11 +1480,14 @@ function selectStencil(idx) {
 function importStencilImage() {
   const file = document.getElementById('stencil-import').files[0];
   if (!file) { alert('Select an image'); return; }
+  if (!token) { alert('Please log in first.'); return; }
   const shareWithClan = document.getElementById('stencil-share-clan').checked;
   const reader = new FileReader();
+  reader.onerror = () => alert('Failed to read image file.');
   reader.onload = (e) => {
     const imageData = e.target.result;
     const img = new Image();
+    img.onerror = () => alert('Failed to load image.');
     img.onload = () => {
       // Use original natural resolution, clamped to 512 max
       const defaultW = Math.min(img.naturalWidth, 512);
@@ -1501,8 +1504,11 @@ function importStencilImage() {
           height: defaultH,
           shareWithClan
         })
-      }).then(r => r.json()).then(d => {
-        if (d.error) { alert(d.error); return; }
+      }).then(async r => {
+        if (!r.ok) { const d = await r.json().catch(() => ({})); alert(d.error || 'Upload failed (' + r.status + ')'); return; }
+        return r.json();
+      }).then(d => {
+        if (!d || d.error) { alert(d && d.error ? d.error : 'Upload failed'); return; }
         const st = d.stencil;
         st.naturalWidth = img.naturalWidth;
         st.naturalHeight = img.naturalHeight;
@@ -1529,6 +1535,9 @@ function importStencilImage() {
         // close modal, enter placing mode at camera center
         closeModals();
         selectStencil(savedStencils.length - 1);
+      }).catch(err => {
+        console.error('Stencil upload error:', err);
+        alert('Stencil upload failed: ' + (err.message || err));
       });
     };
     img.src = imageData;
