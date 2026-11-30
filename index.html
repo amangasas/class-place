@@ -204,25 +204,85 @@
     .leaderboard-val { font-weight: 700; color: #4ade80; }
     .vip-badge { display:inline-block; padding:1px 6px; border-radius:8px; background:#a855f7; color:#fff; font-size:10px; margin-left:6px; }
 
-    /* Mobile responsive adjustments */
+    #mobile-color-edit { display: none !important; }
     @media (max-width: 768px) {
-      #top-left, #top-right { padding: 6px 10px; font-size: 12px; transform: scale(0.9); transform-origin: top left; }
-      .coords-row { flex-direction: column; gap: 2px; align-items: flex-start; }
-      #coords { font-size: 13px; }
-      #btn-share { font-size: 11px; padding: 2px 6px; }
-      .panel { padding: 8px 12px; font-size: 12px; }
-      button { padding: 5px 10px; font-size: 12px; }
-      .swatch { width: 24px; height: 24px; font-size: 9px; }
-      .swatch-row { gap: 4px; }
-      #mode-bar { gap: 3px; padding: 4px; }
-      .mode-btn { padding: 6px 4px; font-size: 11px; }
-      #tool-bar { gap: 2px; padding: 4px; }
-      .tool-btn { padding: 2px 6px; font-size: 10px; }
-      #draft-controls { padding: 6px 10px; gap: 4px; }
-      #draft-controls button { padding: 4px 8px; font-size: 11px; }
-      #palette-panel { padding: 8px 10px; gap: 4px; }
-      .palette-header { gap: 6px; font-size: 11px; }
-      .dpad-btn { width: 30px; height: 30px; font-size: 14px; }
+      /* Top Area: compact header */
+      #top-left { top: 8px !important; left: 8px !important; padding: 6px 10px !important; font-size: 11px !important; border-radius: 8px; }
+      #top-left .hint { display: none !important; }
+      .coords-row { flex-direction: row; gap: 6px; align-items: center; }
+      #coords { font-size: 12px !important; }
+      #btn-share { font-size: 11px; padding: 3px 7px; }
+
+      #top-right { top: 48px !important; left: 8px !important; right: 8px !important; padding: 6px 8px !important; font-size: 11px !important; flex-direction: row; flex-wrap: wrap; gap: 5px; align-items: center; border-radius: 8px; }
+      #top-right .secondary { padding: 4px 7px !important; font-size: 11px !important; }
+      #tank-bar, #level-row, #regen-timer { font-size: 11px !important; margin: 3px 0; }
+      #user-info { font-size: 12px !important; font-weight: 700; margin-bottom: 4px; width: 100%; }
+
+      /* Left Side: Vertical Color Column */
+      #palette-panel {
+        left: 8px !important; top: 52% !important; transform: translateY(-50%) !important; width: auto !important;
+        padding: 6px 4px !important; border-radius: 10px; z-index: 40;
+        display: flex !important; flex-direction: row !important; gap: 4px !important;
+      }
+      #palette-panel .palette-header { display: none !important; }
+      #palette-panel .swatch-row {
+        display: flex !important; flex-direction: column !important; gap: 4px; overflow-y: auto;
+        max-height: 128px; height: auto !important;
+      }
+      #palette-panel .swatch { width: 26px !important; height: 26px !important; font-size: 9px !important; flex-shrink: 0; }
+      #row-builtin, #row-custom { flex-direction: column !important; height: auto !important; max-height: 128px; overflow-y: auto; gap: 4px; }
+      #row-builtin::-webkit-scrollbar, #row-custom::-webkit-scrollbar { width: 6px; }
+      #row-builtin::-webkit-scrollbar-thumb, #row-custom::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+
+      /* Right Side: Floating D-Pad */
+      #mobile-dpad {
+        right: 8px !important; top: 52% !important; transform: translateY(-50%) scale(0.85) !important; left: auto !important; bottom: auto !important;
+        display: flex !important;
+      }
+      .dpad-btn { width: 28px !important; height: 28px !important; font-size: 14px !important; }
+
+      /* Bottom Dock: Mode Switcher + Paint Tools + Draft Confirm Bar */
+      #tool-bar {
+        bottom: 8px !important; left: 8px !important; right: 8px !important; transform: none !important;
+        flex-wrap: wrap; gap: 4px; padding: 6px 8px; z-index: 45;
+      }
+      #tool-bar .tool-btn { flex: 1; min-width: 45px; padding: 6px 4px; font-size: 11px; text-align: center; }
+      #tool-bar label { font-size: 10px; margin-right: 4px; }
+      #tool-bar input { width: auto; margin: 0 4px; }
+
+      #mode-bar {
+        bottom: 58px !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important;
+        gap: 4px; padding: 5px 8px; z-index: 45;
+      }
+      #mode-bar .mode-btn { padding: 7px 10px; font-size: 11px; flex: 1; text-align: center; }
+
+      #draft-controls {
+        bottom: 98px !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important;
+        flex-direction: row; gap: 6px; padding: 6px 12px; z-index: 45;
+      }
+      #draft-controls.active { display: flex !important; }
+      #draft-controls .secondary { padding: 5px 10px; font-size: 11px; }
+
+      /* Chat drawer: full width */
+      #chat-drawer {
+        bottom: 95px !important; left: 8px !important; right: 8px !important; width: auto !important;
+        height: 42vh !important; border-top-left-radius: 12px; border-top-right-radius: 12px; border-left: 1px solid #334155; border-bottom: 1px solid #334155;
+      }
+      #chat-drawer.open { transform: none !important; }
+      #chat-sidebar { width: 110px !important; }
+      #chat-room-item { font-size: 11px; padding: 6px 8px; }
+
+      /* Modals: full width on mobile */
+      .modal-bg.open { align-items: flex-start; padding-top: 40px; padding-bottom: 40px; overflow-y: auto; }
+      .modal { width: 92vw !important; max-width: none !important; max-height: 78vh !important; overflow-y: auto; margin: 0 auto; }
+
+      /* Hide desktop-only elements on mobile */
+      #stencil-top-hud { display: none !important; }
+      #stencil-dim-label { display: none !important; }
+      #show-ui-btn { bottom: 12px !important; padding: 10px 18px; font-size: 13px; }
+
+      .dpad-btn { width: 26px !important; height: 26px !important; font-size: 12px !important; }
+      #mobile-color-edit { display: block !important; margin-top: 4px; }
     }
   </style>
 </head>
@@ -326,12 +386,9 @@
   </div>
 
   <div id="palette-panel" class="panel">
-    <div class="palette-header">
-      <span>Row: <strong id="active-row-label">Built-in</strong> (Q to switch)</span>
-      <span>Right-click custom color to edit</span>
-    </div>
     <div id="row-builtin" class="swatch-row row-active"></div>
     <div id="row-custom" class="swatch-row"></div>
+    <button id="mobile-color-edit" class="secondary small" style="display:none;" onclick="openMobileColorPicker()">🎨 Edit</button>
   </div>
 </div>
 
@@ -2119,6 +2176,18 @@ function saveProfileSettings() {
     updateHUD();
     closeModals();
   });
+}
+
+function openMobileColorPicker() {
+  if (activeRow !== 1) { activeRow = 1; renderPalette(); }
+  const picker = document.getElementById('hidden-picker');
+  picker.value = customColors[selectedSlot] || '#ffffff';
+  picker.click();
+  picker.onchange = (e) => {
+    customColors[selectedSlot] = e.target.value.toUpperCase();
+    try { localStorage.setItem('customColors', JSON.stringify(customColors)); } catch (e) {}
+    renderPalette();
+  };
 }
 
 // ================= LEADERBOARD =================
