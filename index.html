@@ -204,11 +204,34 @@
     .leaderboard-val { font-weight: 700; color: #4ade80; }
     .vip-badge { display:inline-block; padding:1px 6px; border-radius:8px; background:#a855f7; color:#fff; font-size:10px; margin-left:6px; }
 
+    /* Mobile responsive adjustments */
+    @media (max-width: 768px) {
+      #top-left, #top-right { padding: 6px 10px; font-size: 12px; transform: scale(0.9); transform-origin: top left; }
+      .coords-row { flex-direction: column; gap: 2px; align-items: flex-start; }
+      #coords { font-size: 13px; }
+      #btn-share { font-size: 11px; padding: 2px 6px; }
+      .panel { padding: 8px 12px; font-size: 12px; }
+      button { padding: 5px 10px; font-size: 12px; }
+      .swatch { width: 24px; height: 24px; font-size: 9px; }
+      .swatch-row { gap: 4px; }
+      #mode-bar { gap: 3px; padding: 4px; }
+      .mode-btn { padding: 6px 4px; font-size: 11px; }
+      #tool-bar { gap: 2px; padding: 4px; }
+      .tool-btn { padding: 2px 6px; font-size: 10px; }
+      #draft-controls { padding: 6px 10px; gap: 4px; }
+      #draft-controls button { padding: 4px 8px; font-size: 11px; }
+      #palette-panel { padding: 8px 10px; gap: 4px; }
+      .palette-header { gap: 6px; font-size: 11px; }
+      .dpad-btn { width: 30px; height: 30px; font-size: 14px; }
+    }
   </style>
 </head>
 <body>
 
 <canvas id="canvas"></canvas>
+
+<!-- Show UI restore button (mobile, appears when HUD is hidden) -->
+<button id="show-ui-btn" style="display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:1000; background:#2563eb; color:#fff; border:none; padding:12px 24px; border-radius:8px; font-weight:700; font-size:14px; box-shadow:0 4px 12px rgba(0,0,0,0.5);" onclick="toggleHud()">Show UI</button>
 
 <!-- Server offline overlay -->
 <div id="offline-overlay" style="position:fixed; inset:0; z-index:9999; background:#0a0a0a; display:none; align-items:center; justify-content:center; flex-direction:column; color:#fff; font-family:system-ui,-apple-system,sans-serif;">
@@ -512,6 +535,9 @@ let stencilDrag = false;
 let stencilResizing = false;
 let stencilLastMouse = { x: 0, y: 0 };
 
+// Mobile detection
+let isMobile = false;
+
 // Chat dedup
 let seenChatIds = new Set();
 
@@ -576,18 +602,21 @@ function renderPalette() {
   r0.className = 'swatch-row' + (!eraserMode && activeRow === 0 ? ' row-active' : '');
   r1.className = 'swatch-row' + (!eraserMode && activeRow === 1 ? ' row-active' : '');
   document.getElementById('active-row-label').textContent = eraserMode ? 'Eraser Active' : (activeRow === 0 ? 'Built-in' : 'Custom');
-  BUILTIN_COLORS.forEach((col, i) => r0.appendChild(createSwatch(col, i, 0)));
-  customColors.forEach((col, i) => {
-    const el = createSwatch(col, i, 1);
+  // On mobile show fewer default colors (5 instead of 16)
+  const builtinLimit = isMobile ? 5 : BUILTIN_COLORS.length;
+  const customLimit = isMobile ? 5 : customColors.length;
+  for (let i = 0; i < builtinLimit; i++) r0.appendChild(createSwatch(BUILTIN_COLORS[i], i, 0));
+  for (let i = 0; i < customLimit; i++) {
+    const el = createSwatch(customColors[i], i, 1);
     el.oncontextmenu = (e) => {
       e.preventDefault();
       editingCustomIndex = i;
       const picker = document.getElementById('hidden-picker');
-      picker.value = col;
+      picker.value = customColors[i];
       picker.click();
     };
     r1.appendChild(el);
-  });
+  }
 }
 function createSwatch(color, index, row) {
   const div = document.createElement('div');
@@ -635,16 +664,16 @@ function setMode(m) {
 // Pan camera by screen-relative amount (used by mobile D-pad buttons)
 function panCamera(dx, dy) {
   const panAmount = 150 / zoom;
-  camX -= dx * panAmount;
-  camY -= dy * panAmount;
+  camX += dx * panAmount;
+  camY += dy * panAmount;
   updateUrlHash();
 }
 
 // Show mobile D-pad on touch-capable devices
 function detectMobile() {
-  const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   const dpad = document.getElementById('mobile-dpad');
-  if (isTouch && dpad) dpad.style.display = 'flex';
+  if (isMobile && dpad) dpad.style.display = 'flex';
 }
 
 function setTool(tool) {
@@ -1362,7 +1391,13 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => {
   if (e.key === 'Shift') shiftDown = false;
 });
-function toggleHud() { document.getElementById('hud').classList.toggle('hidden'); }
+function toggleHud() {
+  const hud = document.getElementById('hud');
+  const showBtn = document.getElementById('show-ui-btn');
+  hud.classList.toggle('hidden');
+  const isHidden = hud.classList.contains('hidden');
+  if (showBtn) showBtn.style.display = isHidden && isMobile ? 'block' : 'none';
+}
 function openModal(id) { document.getElementById(id).classList.add('open'); }
 function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open')); }
 
