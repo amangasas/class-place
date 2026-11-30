@@ -434,7 +434,7 @@ const draftPixels = new Map();
 let token = localStorage.getItem('place_token');
 let currentUser = null;
 let ws = null;
-let CFG = { REGEN_SECONDS: 30, VIP_REGEN_SECONDS: 20, XP_PER_LEVEL: 50, CLAN_CREATE_COST: 100, SHOP_PIXEL_PACK_COST: 30, SHOP_PIXEL_PACK_AMOUNT: 20, SHOP_MAX_CAP_COST: 50, SHOP_MAX_CAP_AMOUNT: 10, VIP_COST: 1000 };
+let CFG = { REGEN_SECONDS: 30, VIP_REGEN_SECONDS: 15, XP_PER_LEVEL: 50, CLAN_CREATE_COST: 100, SHOP_PIXEL_PACK_COST: 30, SHOP_PIXEL_PACK_AMOUNT: 20, SHOP_MAX_CAP_COST: 50, SHOP_MAX_CAP_AMOUNT: 10, VIP_COST: 1000 };
 
 // Mode system
 let mode = 'DRAW'; // MOVE, DRAW, ERASE
@@ -620,12 +620,12 @@ function render() {
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let x = minX; x <= maxX + 1; x++) {
-      const sx = (x - camX) * zoom + halfW;
+      const sx = Math.floor((x - camX) * zoom + halfW) + 0.5;
       ctx.moveTo(sx, boardTop);
       ctx.lineTo(sx, boardBottom);
     }
     for (let y = minY; y <= maxY + 1; y++) {
-      const sy = (y - camY) * zoom + halfH;
+      const sy = Math.floor((y - camY) * zoom + halfH) + 0.5;
       ctx.moveTo(boardLeft, sy);
       ctx.lineTo(boardRight, sy);
     }
@@ -648,8 +648,11 @@ function render() {
         const [px, py] = coord.split(',').map(Number);
         if (px < minX || px > maxX || py < minY || py > maxY) continue;
         ctx.fillStyle = pixelColorOf(val);
-        const size = Math.max(1, Math.ceil(zoom));
-        ctx.fillRect((px - camX) * zoom + halfW, (py - camY) * zoom + halfH, size, size);
+        const x0 = Math.floor((px - camX) * zoom + halfW);
+        const y0 = Math.floor((py - camY) * zoom + halfH);
+        const x1 = Math.floor((px + 1 - camX) * zoom + halfW);
+        const y1 = Math.floor((py + 1 - camY) * zoom + halfH);
+        ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
       }
     }
   }
@@ -657,14 +660,15 @@ function render() {
   // Draft pixels
   for (const [coord, color] of draftPixels.entries()) {
     const [px, py] = coord.split(',').map(Number);
-    const sx = (px - camX) * zoom + halfW;
-    const sy = (py - camY) * zoom + halfH;
-    const size = Math.max(1, Math.ceil(zoom));
+    const x0 = Math.floor((px - camX) * zoom + halfW);
+    const y0 = Math.floor((py - camY) * zoom + halfH);
+    const x1 = Math.floor((px + 1 - camX) * zoom + halfW);
+    const y1 = Math.floor((py + 1 - camY) * zoom + halfH);
     ctx.fillStyle = color;
-    ctx.fillRect(sx, sy, size, size);
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
     ctx.strokeStyle = '#000';
     ctx.lineWidth = 1;
-    ctx.strokeRect(sx + 0.5, sy + 0.5, size - 1, size - 1);
+    ctx.strokeRect(x0 + 0.5, y0 + 0.5, Math.max(0, x1 - x0 - 1), Math.max(0, y1 - y0 - 1));
   }
 
   // Active Stencil overlay (half-transparent centered dots + edit box/handle)
@@ -694,30 +698,46 @@ function drawStencil() {
   const minY = Math.max(0, Math.floor(camY - (canvas.height/2) / zoom));
   const maxY = Math.min(CANVAS_SIZE - 1, Math.ceil(camY + (canvas.height/2) / zoom));
 
-  const cell = Math.max(1, Math.ceil(zoom));
   const opacity = activeStencil.opacity != null ? activeStencil.opacity : 0.65;
-  const dotSize = Math.max(1, cell * 0.55); // centered dot, 55% of cell
-
   const pixels = activeStencil.sampledPixels || activeStencil.pixels || [];
-  // Draw stencil pixels as centered dots
+  // Draw stencil pixels as centered dots (grid-snapped, hide already-painted)
   for (const p of pixels) {
-    const px = activeStencil.x + p.dx;
-    const py = activeStencil.y + p.dy;
-    if (px < minX || px > maxX || py < minY || py > maxY) continue;
-    const sx = (px - camX) * zoom + halfW + (cell - dotSize) / 2;
-    const sy = (py - camY) * zoom + halfH + (cell - dotSize) / 2;
+    const worldX = activeStencil.x + p.dx;
+    const worldY = activeStencil.y + p.dy;
+    if (worldX < minX || worldX > maxX || worldY < minY || worldY > maxY) continue;
+
+    // Skip if already painted with target color (in chunks or draft)
+    const chunkKey = `${Math.floor(worldX / CHUNK_SIZE)}_${Math.floor(worldY / CHUNK_SIZE)}`;
+    const chunk = loadedChunks.get(chunkKey);
+    const existing = chunk ? chunk.get(worldX + ',' + worldY) : null;
+    const existingColor = existing ? pixelColorOf(existing) : null;
+    const draftColor = draftPixels.get(worldX + ',' + worldY);
+    const targetColor = (p.color || '#ffffff').toLowerCase();
+    if (existingColor && existingColor.toLowerCase() === targetColor) continue;
+    if (draftColor && draftColor.toLowerCase() === targetColor) continue;
+
+    const x0 = Math.floor((worldX - camX) * zoom + halfW);
+    const y0 = Math.floor((worldY - camY) * zoom + halfH);
+    const x1 = Math.floor((worldX + 1 - camX) * zoom + halfW);
+    const y1 = Math.floor((worldY + 1 - camY) * zoom + halfH);
+    const cellW = x1 - x0;
+    const cellH = y1 - y0;
+    const dotW = Math.max(2, Math.floor(cellW * 0.45));
+    const dotH = Math.max(2, Math.floor(cellH * 0.45));
+    const dotX = x0 + Math.floor((cellW - dotW) / 2);
+    const dotY = y0 + Math.floor((cellH - dotH) / 2);
     ctx.globalAlpha = opacity;
     ctx.fillStyle = p.color || '#ffffff';
-    ctx.fillRect(sx, sy, dotSize, dotSize);
+    ctx.fillRect(dotX, dotY, dotW, dotH);
     ctx.globalAlpha = 1.0;
   }
 
   // Draw bounding box + resize handle when placing/editing
   if (activeStencil.isEditing) {
-    const sx = (activeStencil.x - camX) * zoom + halfW;
-    const sy = (activeStencil.y - camY) * zoom + halfH;
-    const w = activeStencil.width * zoom;
-    const h = activeStencil.height * zoom;
+    const sx = Math.floor((activeStencil.x - camX) * zoom + halfW);
+    const sy = Math.floor((activeStencil.y - camY) * zoom + halfH);
+    const w = Math.floor(activeStencil.width * zoom);
+    const h = Math.floor(activeStencil.height * zoom);
     const handle = 16;
     ctx.strokeStyle = '#06b6d4';
     ctx.lineWidth = 2;
@@ -823,8 +843,8 @@ window.addEventListener('mousemove', e => {
         activeStencil.sampledPixels = sp;
       }
     } else if (stencilDrag) {
-      activeStencil.x = Math.max(0, Math.min(CANVAS_SIZE - activeStencil.width, activeStencil.x + worldDx));
-      activeStencil.y = Math.max(0, Math.min(CANVAS_SIZE - activeStencil.height, activeStencil.y + worldDy));
+      activeStencil.x = Math.round(Math.max(0, Math.min(CANVAS_SIZE - activeStencil.width, activeStencil.x + worldDx)));
+      activeStencil.y = Math.round(Math.max(0, Math.min(CANVAS_SIZE - activeStencil.height, activeStencil.y + worldDy)));
     }
     stencilLastMouse = { x: e.clientX, y: e.clientY };
     return;
@@ -882,11 +902,11 @@ function inspectAt(clientX, clientY, x, y) {
   if (!val) { inspectEl.classList.remove('visible'); return; }
   const color = pixelColorOf(val);
   const owner = val.username || 'Unknown';
-  const tag = val.clanTag ? '[' + val.clanTag + '] ' : '';
-  inspectPixel = { x, y, color, owner, tag };
+  const clanTag = val.clanName ? '[' + val.clanName + '] ' : '';
+  inspectPixel = { x, y, color, owner, tag: clanTag };
   inspectEl.style.left = (clientX + 15) + 'px';
   inspectEl.style.top = (clientY + 15) + 'px';
-  inspectEl.textContent = tag + owner + '  (' + x + ', ' + y + ')  ' + color;
+  inspectEl.textContent = clanTag + owner + '  (' + x + ', ' + y + ')  ' + color;
   inspectEl.style.background = color;
   inspectEl.style.color = getContrastColor(color);
   inspectEl.classList.add('visible');
@@ -1246,7 +1266,7 @@ function renderClans(clans) {
       html += `<button class="secondary" style="width:100%;margin-bottom:10px;" onclick="leaveClan()">Leave Clan</button>`;
     } else {
       const isOwner = c.ownerId === currentUser.id;
-      html += `<div style="margin-bottom:10px;"><strong>Your Clan:</strong> ${c.name} [${c.tag}] <span class="vip-badge">Members ${c.members.length}/${c.maxMembers}</span></div>`;
+      html += `<div style="margin-bottom:10px;"><strong>Your Clan:</strong> ${c.name} <span class="vip-badge">Members ${c.members.length}/${c.maxMembers}</span></div>`;
       if (isOwner) {
         html += `<button class="success" onclick="upgradeClan()" style="width:100%;margin-bottom:6px;">Upgrade Max Members (+2) (${CFG.CLAN_SLOT_UPGRADE_COST || 30} coins)</button>`;
       }
@@ -1266,7 +1286,7 @@ function renderClans(clans) {
     if (clans.length === 0) html += `<div style="font-size:11px;color:#64748b;">No clans yet.</div>`;
     clans.forEach(c => {
       const full = c.memberCount >= c.maxMembers;
-      html += `<div style="padding:6px;border-bottom:1px solid #333;"><strong>${c.name}</strong> [${c.tag}] ${c.memberCount}/${c.maxMembers} ${full ? '<span style="color:#64748b;font-size:11px;">(full)</span>' : ''}</div>`;
+      html += `<div style="padding:6px;border-bottom:1px solid #333;"><strong>${c.name}</strong> ${c.memberCount}/${c.maxMembers} ${full ? '<span style="color:#64748b;font-size:11px;">(full)</span>' : ''}</div>`;
     });
   }
   cont.innerHTML = html;
@@ -1676,7 +1696,7 @@ function loadLeaderboard() {
         const div = document.createElement('div');
         div.className = 'leaderboard-row';
         const vipBadge = entry.isVip ? '<span class="vip-badge">VIP</span>' : '';
-        const clanTag = entry.clanTag ? '[' + entry.clanTag + '] ' : '';
+        const clanTag = entry.clanName ? '[' + entry.clanName + '] ' : '';
         div.innerHTML = '<span class="leaderboard-rank">#' + (idx + 1) + '</span><div class="leaderboard-user">' + clanTag + '<strong>' + entry.username + '</strong>' + vipBadge + '</div><span class="leaderboard-val">' + entry.totalPixelsPlaced + '</span>';
         cont.appendChild(div);
       });
@@ -1821,7 +1841,7 @@ function initApp() {
     if (currentUser.pixels >= currentUser.maxCap) {
       timerEl.textContent = currentUser.pixels > currentUser.maxCap ? 'Bonus pixels active!' : 'Tank Full';
     } else {
-      const regenText = currentUser.isVip ? '20s VIP' : '30s';
+      const regenText = currentUser.isVip ? '15s VIP' : '30s';
       if (currentUser.nextRegenIn > 0) currentUser.nextRegenIn--;
       if (currentUser.nextRegenIn <= 0) {
         currentUser.pixels++;
