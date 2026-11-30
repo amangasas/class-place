@@ -55,6 +55,12 @@
     .tool-btn:hover { background: #4b5563; }
     .tool-btn.active { background: #2563eb; color: #fff; }
 
+    #tool-bar {
+      position: fixed; bottom: 14px; left: 14px; display: flex; align-items: center; gap: 4px;
+      background: rgba(24,24,28,0.92); border: 1px solid #333; border-radius: 10px; padding: 6px;
+      z-index: 40;
+    }
+
     #draft-controls {
       position: fixed; bottom: 165px; left: 50%; transform: translateX(-50%);
       display: none; gap: 8px; align-items: center;
@@ -1268,10 +1274,10 @@ window.addEventListener('keydown', e => {
   else if (e.key === '0') { selectedSlot = 9; toggleEraser(false); }
   else if (key.toLowerCase() === 'm') { setMode('MOVE'); }
   else if (key.toLowerCase() === 'd') { setMode('DRAW'); }
-  else if (key.toLowerCase() === 'e') { setMode('ERASE'); }
+  else if (key.toLowerCase() === 'r') { setMode('ERASE'); }
   else if (key.toLowerCase() === 'b') { setTool('brush'); }
   else if (key.toLowerCase() === 'l') { setTool('line'); }
-  else if (key.toLowerCase() === 'r') { setTool('box'); }
+  else if (key.toLowerCase() === 'x') { setTool('box'); }
   else if (key.toLowerCase() === 'c') { setTool('circle'); }
   else if (key.toLowerCase() === 'i') { setTool('eyedropper'); }
   else if (key.toLowerCase() === 'g') { setTool('fill'); }
