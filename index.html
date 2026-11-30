@@ -1065,9 +1065,6 @@ function sendChat() {
 }
 function escapeHtml(t) { return t.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c])); }
 
-// Pixel shop config constant
-const CONFIG_SHOP_PIXEL_PACK_COST = 15;
-
 // Init — wrapped in DOMContentLoaded with try/catch so the render loop
 // always starts even if API is unreachable or not logged in.
 function initApp() {
