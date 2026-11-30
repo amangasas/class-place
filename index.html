@@ -123,7 +123,7 @@
 
     /* Chat drawer with sidebar */
     #chat-drawer {
-      position: fixed; bottom: 0; right: 0; width: 360px; height: 300px; background: rgba(15,23,42,0.95);
+      position: fixed; bottom: 0; right: 0; width: 440px; max-width: 95vw; height: 340px; background: rgba(15,23,42,0.95);
       border: 1px solid #334155; border-top-left-radius: 12px; border-left: none; border-bottom: none;
       display: flex; flex-direction: column; z-index: 45; transform: translateY(100%); transition: transform 0.2s;
     }
@@ -183,6 +183,15 @@
 
 <canvas id="canvas"></canvas>
 
+<!-- Top-center stencil progress HUD -->
+<div id="stencil-top-hud" style="position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:110; display:none; background:rgba(15,23,42,0.9); border:1px solid #334155; border-radius:8px; padding:6px 14px; font-size:12px; color:#fff; pointer-events:none;">
+  <span id="stencil-top-label" style="font-weight:700; margin-right:8px;">Stencil</span>
+  <span id="stencil-top-prog">0%</span>
+  <span id="stencil-top-count">(0/0)</span>
+  <button id="stencil-btn-lock" class="secondary small" style="margin-left:10px; pointer-events:auto;">Lock Position</button>
+  <button id="stencil-btn-delete" class="danger small" style="margin-left:6px; pointer-events:auto;">Delete</button>
+</div>
+
 <div id="inspect-tooltip"></div>
 <div id="stencil-badge">Clan Stencil Visible</div>
 
@@ -205,8 +214,8 @@
     <div style="display:flex; gap:6px; flex-wrap:wrap;">
       <button id="btn-auth" onclick="openModal('auth-modal')">Login / Register</button>
       <button id="btn-blik" class="success" style="display:none;" onclick="openModal('blik-modal')">+ Buy Pixels (BLIK)</button>
-      <button id="btn-shop" class="secondary" style="display:none;" onclick="openModal('shop-modal')">Shop</button>
-      <button id="btn-clans" class="secondary" style="display:none;" onclick="openModal('clans-modal')">Clans</button>
+      <button id="btn-shop" class="secondary" style="display:none;" onclick="loadShop(); openModal('shop-modal')">Shop</button>
+      <button id="btn-clans" class="secondary" style="display:none;" onclick="loadClans(); openModal('clans-modal')">Clans</button>
       <button id="btn-stencil" class="secondary" style="display:none;" onclick="openModal('stencil-modal')">Stencils</button>
       <button id="btn-leaderboard" class="secondary" style="display:none;" onclick="openModal('leaderboard-modal')">Ranking</button>
       <button class="secondary" onclick="toggleHud()">Hide UI (Tab)</button>
@@ -425,6 +434,10 @@ let chatRooms = []; // {id, name, type}
 let stencil = null;
 let stencilVisible = true;
 let savedStencils = []; // {id, name, x, y, width, height, opacity, pixels}
+let stencilPlacing = false; // true when actively placing/editing a stencil on canvas
+let stencilDrag = false;
+let stencilResizing = false;
+let stencilLastMouse = { x: 0, y: 0 };
 
 // Inspect tooltip
 const inspectEl = document.getElementById('inspect-tooltip');
@@ -657,6 +670,7 @@ function render() {
 }
 
 function drawStencil() {
+  if (!stencil || !stencil.pixels) return;
   const halfW = canvas.width / 2;
   const halfH = canvas.height / 2;
   const minX = Math.max(0, Math.floor(camX - (canvas.width/2) / zoom));
@@ -666,9 +680,9 @@ function drawStencil() {
 
   const cell = Math.max(1, Math.ceil(zoom));
   const opacity = stencil.opacity != null ? stencil.opacity : 0.65;
-  const dotSize = Math.max(1, cell * 0.45); // centered dot, 45% of cell
+  const dotSize = Math.max(1, cell * 0.45);
 
-  if (!stencil.pixels) return;
+  // Draw stencil pixels as centered dots
   for (const p of stencil.pixels) {
     const px = p.x, py = p.y;
     if (px < minX || px > maxX || py < minY || py > maxY) continue;
@@ -678,6 +692,20 @@ function drawStencil() {
     ctx.fillStyle = p.color || '#ffffff';
     ctx.fillRect(sx, sy, dotSize, dotSize);
     ctx.globalAlpha = 1.0;
+  }
+
+  // Draw bounding box + resize handle when placing
+  if (stencilPlacing) {
+    const sx = (stencil.x - camX) * zoom + halfW;
+    const sy = (stencil.y - camY) * zoom + halfH;
+    const w = stencil.width * zoom;
+    const h = stencil.height * zoom;
+    const handle = 8;
+    ctx.strokeStyle = '#60a5fa';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(sx, sy, w, h);
+    ctx.fillStyle = '#60a5fa';
+    ctx.fillRect(sx + w - handle / 2, sy + h - handle / 2, handle, handle);
   }
 }
 
@@ -696,6 +724,26 @@ canvas.addEventListener('mousedown', e => {
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
   } else if (e.button === 0) {
+    // Stencil placing/editing takes priority
+    if (stencilPlacing && stencil) {
+      const w = worldFromClient(e.clientX, e.clientY);
+      const halfW = canvas.width / 2;
+      const halfH = canvas.height / 2;
+      const sx = (stencil.x - camX) * zoom + halfW;
+      const sy = (stencil.y - camY) * zoom + halfH;
+      const wPix = stencil.width * zoom;
+      const hPix = stencil.height * zoom;
+      const handle = 10;
+      const hx = sx + wPix - handle / 2;
+      const hy = sy + hPix - handle / 2;
+      if (e.clientX >= hx && e.clientX <= hx + handle && e.clientY >= hy && e.clientY <= hy + handle) {
+        stencilResizing = true;
+      } else if (w.x >= stencil.x && w.x < stencil.x + stencil.width && w.y >= stencil.y && w.y < stencil.y + stencil.height) {
+        stencilDrag = true;
+      }
+      stencilLastMouse = { x: e.clientX, y: e.clientY };
+      return;
+    }
     if (mode === 'MOVE') return;
     isDrawing = true;
     applyToolAtMouse(e.clientX, e.clientY);
@@ -706,6 +754,33 @@ window.addEventListener('mousemove', e => {
   const w = worldFromClient(e.clientX, e.clientY);
   hoverX = w.x; hoverY = w.y;
   document.getElementById('coords').textContent = 'X: ' + hoverX + ', Y: ' + hoverY + ' (' + zoom.toFixed(1) + 'x)';
+  if (stencilPlacing && stencil && (stencilDrag || stencilResizing)) {
+    const dx = e.clientX - stencilLastMouse.x;
+    const dy = e.clientY - stencilLastMouse.y;
+    const worldDx = dx / zoom;
+    const worldDy = dy / zoom;
+    if (stencilResizing) {
+      let newW = stencil.width + worldDx;
+      let newH = stencil.height + worldDy;
+      if (newW < 4) newW = 4;
+      if (newH < 4) newH = 4;
+      if (e.shiftKey) {
+        const scale = Math.min(newW / stencil.width, newH / stencil.height);
+        newW = stencil.width * scale;
+        newH = stencil.height * scale;
+      }
+      stencil.width = Math.round(newW);
+      stencil.height = Math.round(newH);
+      // Re-sample image not possible here without source; keep pixel grid scaled by clamping coords
+      stencil.pixels = stencil.pixels.map(p => ({ x: Math.round(p.x / stencil.width * stencil.width), y: Math.round(p.y / stencil.height * stencil.height), color: p.color }));
+    } else if (stencilDrag) {
+      stencil.x = Math.max(0, Math.min(CANVAS_SIZE - stencil.width, stencil.x + worldDx));
+      stencil.y = Math.max(0, Math.min(CANVAS_SIZE - stencil.height, stencil.y + worldDy));
+    }
+    stencilLastMouse = { x: e.clientX, y: e.clientY };
+    updateStencilProgress();
+    return;
+  }
   if (isPanning) {
     camX -= (e.clientX - lastMouseX) / zoom;
     camY -= (e.clientY - lastMouseY) / zoom;
@@ -720,6 +795,8 @@ window.addEventListener('mouseup', () => {
   if (isPanning) updateUrlHash();
   isPanning = false;
   isDrawing = false;
+  stencilDrag = false;
+  stencilResizing = false;
 });
 
 canvas.addEventListener('wheel', e => {
@@ -1007,17 +1084,27 @@ function fetchStencil() {
 
 // ================= SHOP =================
 function loadShop() {
+  const cont = document.getElementById('shop-items');
+  // Fallback defaults from CONFIG so it never renders empty
+  const pp = { amount: CONFIG.SHOP_PIXEL_PACK_AMOUNT || 20, cost: CONFIG.SHOP_PIXEL_PACK_COST || 15 };
+  const mc = { amount: CONFIG.SHOP_MAX_CAP_AMOUNT || 10, cost: CONFIG.SHOP_MAX_CAP_COST || 50 };
+  cont.innerHTML = `
+    <div style="margin-bottom:10px;"><strong>Buy Pixels Pack</strong> &bull; +${pp.amount} pixels for ${pp.cost} coins (stacks above cap)</div>
+    <button class="success" onclick="buyShop('pixels')" style="width:100%;margin-bottom:8px;">Buy +${pp.amount} Pixels (${pp.cost} coins)</button>
+    <div style="margin-bottom:10px;"><strong>Upgrade Max Pixel Cap</strong> &bull; +${mc.amount} permanent cap for ${mc.cost} coins</div>
+    <button class="success" onclick="buyShop('maxcap')" style="width:100%;margin-bottom:8px;">Upgrade Max Cap (${mc.cost} coins)</button>
+    <div style="margin-bottom:10px;"><strong>VIP Rank</strong> &bull; Permanent VIP + 20s regen + custom chat color for ${CFG.VIP_COST || 1000} coins</div>
+    <button class="success" onclick="buyShop('vip')" style="width:100%;">Buy VIP Rank (${CFG.VIP_COST || 1000} coins)</button>
+  `;
   fetch(API_URL + '/api/shop')
     .then(r => r.json()).then(d => {
-      const cont = document.getElementById('shop-items');
-      cont.innerHTML = '';
-      const pp = d.pixelPack;
-      const mc = d.maxCap;
+      const pp2 = d.pixelPack;
+      const mc2 = d.maxCap;
       cont.innerHTML = `
-        <div style="margin-bottom:10px;"><strong>Buy Pixels Pack</strong> &bull; +${pp.amount} pixels for ${pp.cost} coins (stacks above cap)</div>
-        <button class="success" onclick="buyShop('pixels')" style="width:100%;margin-bottom:8px;">Buy +${pp.amount} Pixels (${pp.cost} coins)</button>
-        <div style="margin-bottom:10px;"><strong>Upgrade Max Pixel Cap</strong> &bull; +${mc.amount} permanent cap for ${mc.cost} coins</div>
-        <button class="success" onclick="buyShop('maxcap')" style="width:100%;margin-bottom:8px;">Upgrade Max Cap (${mc.cost} coins)</button>
+        <div style="margin-bottom:10px;"><strong>Buy Pixels Pack</strong> &bull; +${pp2.amount} pixels for ${pp2.cost} coins (stacks above cap)</div>
+        <button class="success" onclick="buyShop('pixels')" style="width:100%;margin-bottom:8px;">Buy +${pp2.amount} Pixels (${pp2.cost} coins)</button>
+        <div style="margin-bottom:10px;"><strong>Upgrade Max Pixel Cap</strong> &bull; +${mc2.amount} permanent cap for ${mc2.cost} coins</div>
+        <button class="success" onclick="buyShop('maxcap')" style="width:100%;margin-bottom:8px;">Upgrade Max Cap (${mc2.cost} coins)</button>
         <div style="margin-bottom:10px;"><strong>VIP Rank</strong> &bull; Permanent VIP + 20s regen + custom chat color for ${CFG.VIP_COST || 1000} coins</div>
         <button class="success" onclick="buyShop('vip')" style="width:100%;">Buy VIP Rank (${CFG.VIP_COST || 1000} coins)</button>
       `;
@@ -1040,8 +1127,10 @@ function buyShop(type) {
 
 // ================= CLANS =================
 function loadClans() {
+  // Render immediately with fallback (empty clans) so modal never appears empty
+  renderClans([]);
   fetch(API_URL + '/api/clans', { headers: { Authorization: 'Bearer ' + token } })
-    .then(r => r.json()).then(d => renderClans(d.clans));
+    .then(r => r.json()).then(d => renderClans(d.clans || []));
 }
 function renderClans(clans) {
   const cont = document.getElementById('clans-view');
@@ -1205,15 +1294,17 @@ function renderStencilList() {
 function selectStencil(idx) {
   stencil = { ...savedStencils[idx], id: idx };
   stencilVisible = true;
+  stencilPlacing = true;
   document.getElementById('stencil-badge').style.display = 'block';
+  document.getElementById('stencil-top-hud').style.display = 'block';
+  document.getElementById('stencil-btn-lock').onclick = lockStencil;
+  document.getElementById('stencil-btn-delete').onclick = deleteStencil;
   renderStencilList();
-  updateStencilProgress();
+  updateStencilTopHUD();
 }
 function importStencilImage() {
   const file = document.getElementById('stencil-import').files[0];
   if (!file) { alert('Select an image'); return; }
-  const x = parseInt(document.getElementById('stencil-x').value) || 5000;
-  const y = parseInt(document.getElementById('stencil-y').value) || 5000;
   const w = parseInt(document.getElementById('stencil-w').value) || 32;
   const h = parseInt(document.getElementById('stencil-h').value) || 32;
   const o = parseFloat(document.getElementById('stencil-o').value) || 0.65;
@@ -1234,12 +1325,18 @@ function importStencilImage() {
         }
       }
     }
-    const st = { id: Date.now(), name: file.name.replace(/\.[^/.]+$/, ''), x, y, width: w, height: h, opacity: o, pixels };
+    const st = { id: Date.now(), name: file.name.replace(/\.[^/.]+$/, ''), x: Math.floor(camX), y: Math.floor(camY), width: w, height: h, opacity: o, pixels };
     savedStencils.push(st);
     saveStencilsToLocal();
     renderStencilList();
     selectStencil(savedStencils.length - 1);
-    alert('Stencil imported!');
+    // Enter placing mode at camera center
+    stencilPlacing = true;
+    document.getElementById('stencil-top-hud').style.display = 'block';
+    document.getElementById('stencil-btn-lock').onclick = lockStencil;
+    document.getElementById('stencil-btn-delete').onclick = deleteStencil;
+    updateStencilTopHUD();
+    alert('Stencil imported! Drag to move, corner handle to resize. Click Lock Position to confirm.');
   };
   img.src = URL.createObjectURL(file);
 }
@@ -1267,6 +1364,41 @@ function updateStencilProgress() {
   cont.textContent = 'Progress: ' + matched + ' / ' + total + ' (' + pct + '%)';
   fill.style.width = pct + '%';
 }
+function updateStencilTopHUD() {
+  const hud = document.getElementById('stencil-top-hud');
+  const prog = document.getElementById('stencil-top-prog');
+  const count = document.getElementById('stencil-top-count');
+  if (!stencil || !stencil.pixels) { hud.style.display = 'none'; return; }
+  let matched = 0;
+  const total = stencil.pixels.length;
+  for (const p of stencil.pixels) {
+    const chunkKey = `${Math.floor(p.x / CHUNK_SIZE)}_${Math.floor(p.y / CHUNK_SIZE)}`;
+    const chunk = loadedChunks.get(chunkKey);
+    if (chunk) {
+      const val = chunk.get(p.x + ',' + p.y);
+      if (val && pixelColorOf(val) === p.color) matched++;
+    }
+  }
+  const pct = total > 0 ? Math.round((matched / total) * 100) : 0;
+  prog.textContent = pct + '%';
+  count.textContent = '(' + matched + '/' + total + ')';
+  hud.style.display = 'block';
+}
+function lockStencil() {
+  stencilPlacing = false;
+  saveStencilsToLocal();
+  updateStencilTopHUD();
+}
+function deleteStencil() {
+  if (!stencil) return;
+  savedStencils = savedStencils.filter(s => s.id !== stencil.id);
+  saveStencilsToLocal();
+  stencil = null;
+  stencilPlacing = false;
+  document.getElementById('stencil-top-hud').style.display = 'none';
+  document.getElementById('stencil-badge').style.display = 'none';
+  renderStencilList();
+}
 // Also update progress when render loop runs (periodically)
 const origRender = render;
 render = function() {
@@ -1275,7 +1407,7 @@ render = function() {
     // Throttle progress update
     if (!this._progressTick) this._progressTick = 0;
     this._progressTick = (this._progressTick + 1) % 60;
-    if (this._progressTick === 0) updateStencilProgress();
+    if (this._progressTick === 0) updateStencilTopHUD();
   }
 };
 
@@ -1353,8 +1485,23 @@ function renderChatSidebar() {
     <input type="text" id="room-create-name" placeholder="Room name" />
     <input type="text" id="room-create-pass" placeholder="Password (optional)" />
     <button class="secondary" onclick="createPrivateRoom()">Create Room (${CFG.PRIVATE_CHAT_COST || 40} coins)</button>
+    <div style="margin-top:6px;"><input type="text" id="room-join-code" placeholder="Join room code" /><button class="secondary" onclick="joinPrivateRoom()">Join Room</button></div>
   `;
   cont.appendChild(createDiv);
+}
+function joinPrivateRoom() {
+  const code = document.getElementById('room-join-code').value.trim();
+  const password = document.getElementById('room-create-pass').value.trim();
+  if (!code) { alert('Room code required'); return; }
+  fetch(API_URL + '/api/chat/join', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+    body: JSON.stringify({ code, password })
+  }).then(r => r.json()).then(d => {
+    if (d.error) { alert(d.error); return; }
+    loadChatRooms();
+    joinChatRoom(d.room.id);
+  });
 }
 function createPrivateRoom() {
   const name = document.getElementById('room-create-name').value.trim();
@@ -1395,13 +1542,23 @@ function leaveChatRoom() {
 }
 function toggleChat() {
   chatOpen = !chatOpen;
-  document.getElementById('chat-drawer').classList.toggle('open', chatOpen);
+  const drawer = document.getElementById('chat-drawer');
+  const toggle = document.getElementById('chat-toggle');
+  drawer.classList.toggle('open', chatOpen);
+  if (chatOpen) {
+    toggle.style.bottom = '360px';
+    toggle.style.right = '20px';
+  } else {
+    toggle.style.bottom = '14px';
+    toggle.style.right = '14px';
+  }
 }
 function appendChatMessage(m) {
   const cont = document.getElementById('chat-messages');
   const div = document.createElement('div');
   div.className = 'chat-msg ' + (m.roomId === 'global' ? 'global' : (m.roomId.startsWith('clan_') ? 'clan' : 'private'));
-  div.innerHTML = `<span class="who">${m.username}:</span> <span class="text">${escapeHtml(m.text)}</span>`;
+  const nameColor = m.nameColor ? 'style="color:' + m.nameColor + '"' : '';
+  div.innerHTML = `<span class="who" ${nameColor}>${escapeHtml(m.username)}:</span> <span class="text">${escapeHtml(m.text)}</span>`;
   cont.appendChild(div);
   cont.scrollTop = cont.scrollHeight;
 }
@@ -1452,6 +1609,63 @@ function initApp() {
 
   try { requestAnimationFrame(render); } catch (e) { console.error('render error:', e); }
 }
+
+async function refetchVisibleChunks() {
+  if (!currentUser) return;
+  const halfW = canvas.width / 2;
+  const halfH = canvas.height / 2;
+  const minX = Math.max(0, Math.floor(camX - halfW / zoom));
+  const maxX = Math.min(CANVAS_SIZE - 1, Math.ceil(camX + halfW / zoom));
+  const minY = Math.max(0, Math.floor(camY - halfH / zoom));
+  const maxY = Math.min(CANVAS_SIZE - 1, Math.ceil(camY + halfH / zoom));
+  const minCx = Math.floor(minX / CHUNK_SIZE);
+  const maxCx = Math.floor(maxX / CHUNK_SIZE);
+  const minCy = Math.floor(minY / CHUNK_SIZE);
+  const maxCy = Math.floor(maxY / CHUNK_SIZE);
+  for (let cx = minCx; cx <= maxCx; cx++) {
+    for (let cy = minCy; cy <= maxCy; cy++) {
+      const key = cx + '_' + cy;
+      try {
+        const res = await fetch(API_URL + '/api/chunk/' + cx + '/' + cy);
+        const data = await res.json();
+        let map = loadedChunks.get(key);
+        if (!map) { map = new Map(); loadedChunks.set(key, map); }
+        for (const p of data.pixels) map.set(p.x + ',' + p.y, p);
+      } catch (e) {}
+    }
+  }
+}
+
+async function liveSync() {
+  try {
+    // 1. Sync user balance from /api/me
+    if (token) {
+      const res = await fetch(API_URL + '/api/me', { headers: { Authorization: 'Bearer ' + token } });
+      if (res.ok) {
+        const u = await res.json();
+        if (currentUser && u.id === currentUser.id) {
+          currentUser.pixels = u.pixels;
+          currentUser.maxCap = u.maxCap;
+          currentUser.coins = u.coins;
+          currentUser.level = u.level;
+          currentUser.isVip = u.isVip;
+          currentUser.nextRegenIn = u.nextRegenIn;
+          currentUser.regenSeconds = u.regenSeconds;
+          updateHUD();
+          updateDraftUI();
+        }
+      }
+    }
+    // 2. Refetch visible chunks to catch missed WS updates
+    await refetchVisibleChunks();
+    // 3. Refresh leaderboard if Ranking modal is open
+    if (document.getElementById('leaderboard-modal').classList.contains('open')) {
+      loadLeaderboard();
+    }
+  } catch (e) { console.error('liveSync error:', e); }
+}
+
+setInterval(liveSync, 5000);
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initApp);
