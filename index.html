@@ -123,6 +123,7 @@
     #chat-input-row { display:flex; gap:8px; padding: 10px 14px; border-top: 1px solid #334155; }
     #chat-input { flex:1; padding: 8px 10px; border-radius: 6px; border: 1px solid #475569; background:#020617; color:#fff; font-size:12px; }
     #chat-toggle { position: fixed; bottom: 14px; right: 14px; z-index: 60; }
+    #btn-chat-mobile { display: none !important; }
 
     /* Inspect tooltip */
     #inspect-tooltip {
@@ -220,17 +221,17 @@
 
       /* Left Side: Vertical Color Column */
       #palette-panel {
-        left: 8px !important; top: 52% !important; transform: translateY(-50%) !important; width: auto !important;
-        padding: 6px 4px !important; border-radius: 10px; z-index: 40;
-        display: flex !important; flex-direction: row !important; gap: 4px !important;
+        left: 8px !important; top: 52% !important; transform: translateY(-50%) !important; width: 68px !important; height: 150px !important;
+        padding: 8px 6px !important; border-radius: 10px; z-index: 40;
+        display: flex !important; flex-direction: row !important; gap: 6px !important;
       }
       #palette-panel .palette-header { display: none !important; }
       #palette-panel .swatch-row {
         display: flex !important; flex-direction: column !important; gap: 4px; overflow-y: auto;
-        max-height: 128px; height: auto !important;
+        width: 28px !important; height: 128px !important; max-height: 128px;
       }
-      #palette-panel .swatch { width: 26px !important; height: 26px !important; font-size: 9px !important; flex-shrink: 0; }
-      #row-builtin, #row-custom { flex-direction: column !important; height: auto !important; max-height: 128px; overflow-y: auto; gap: 4px; }
+      #palette-panel .swatch { width: 26px !important; height: 26px !important; min-width: 26px !important; min-height: 26px !important; font-size: 9px !important; flex-shrink: 0; }
+      #row-builtin, #row-custom { display: flex !important; flex-direction: column !important; width: 28px !important; height: 128px !important; max-height: 128px; overflow-y: auto; gap: 4px; }
       #row-builtin::-webkit-scrollbar, #row-custom::-webkit-scrollbar { width: 6px; }
       #row-builtin::-webkit-scrollbar-thumb, #row-custom::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
 
@@ -265,12 +266,16 @@
 
       /* Chat drawer: full width */
       #chat-drawer {
-        bottom: 95px !important; left: 8px !important; right: 8px !important; width: auto !important;
-        height: 42vh !important; border-top-left-radius: 12px; border-top-right-radius: 12px; border-left: 1px solid #334155; border-bottom: 1px solid #334155;
+        bottom: 105px !important; left: 8px !important; right: 8px !important; width: auto !important;
+        height: 38vh !important; border-top-left-radius: 12px; border-top-right-radius: 12px; border-left: 1px solid #334155; border-bottom: 1px solid #334155;
       }
-      #chat-drawer.open { transform: none !important; }
+      #chat-drawer.open { bottom: 105px !important; z-index: 40 !important; transform: none !important; }
       #chat-sidebar { width: 110px !important; }
       #chat-room-item { font-size: 11px; padding: 6px 8px; }
+
+      /* Hide bottom-right floating Chat button on mobile */
+      #chat-toggle { display: none !important; }
+      #btn-chat-mobile { display: inline-block !important; }
 
       /* Modals: full width on mobile */
       .modal-bg.open { align-items: flex-start; padding-top: 40px; padding-bottom: 40px; overflow-y: auto; }
@@ -344,6 +349,7 @@
       <button id="btn-clans" class="secondary" style="display:none;" onclick="renderClansModal()">Clans</button>
       <button id="btn-stencil" class="secondary" style="display:none;" onclick="openModal('stencil-modal')">Stencils</button>
       <button id="btn-leaderboard" class="secondary" style="display:none;" onclick="openModal('leaderboard-modal')">Ranking</button>
+      <button id="btn-chat-mobile" class="secondary" onclick="toggleChat()" style="display:none;">Chat</button>
       <button class="secondary" onclick="toggleHud()">Hide UI (Tab)</button>
     </div>
   </div>
