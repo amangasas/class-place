@@ -50,6 +50,11 @@
     .mode-btn { flex:1; padding: 8px 4px; font-size: 12px; border-radius: 6px; }
     .mode-btn.active { background: #f59e0b; color: #000; }
 
+    /* Tool buttons */
+    .tool-btn { padding: 3px 8px; font-size: 11px; border-radius: 4px; background: #374151; color: #fff; border: none; cursor: pointer; }
+    .tool-btn:hover { background: #4b5563; }
+    .tool-btn.active { background: #2563eb; color: #fff; }
+
     #draft-controls {
       position: fixed; bottom: 165px; left: 50%; transform: translateX(-50%);
       display: none; gap: 8px; align-items: center;
@@ -249,6 +254,18 @@
     <button class="mode-btn" id="mode-erase" onclick="setMode('ERASE')">ERASE</button>
   </div>
 
+  <div id="tool-bar" class="panel">
+    <span style="font-size:11px;color:#94a3b8;margin-right:6px;">Tool:</span>
+    <button class="tool-btn active" id="tool-brush" onclick="setTool('brush')" title="Brush (B)">Brush</button>
+    <button class="tool-btn" id="tool-line" onclick="setTool('line')" title="Line (L)">Line</button>
+    <button class="tool-btn" id="tool-box" onclick="setTool('box')" title="Box (R)">Box</button>
+    <button class="tool-btn" id="tool-circle" onclick="setTool('circle')" title="Circle (C)">Circle</button>
+    <button class="tool-btn" id="tool-eyedropper" onclick="setTool('eyedropper')" title="Eyedropper (I)">Pick</button>
+    <button class="tool-btn" id="tool-fill" onclick="setTool('fill')" title="Fill (G)">Fill</button>
+    <label style="font-size:11px;color:#94a3b8;margin-left:8px;">Filled:</label>
+    <input type="checkbox" id="box-filled-cb" onclick="boxFilled=this.checked" style="margin-left:4px;"/>
+  </div>
+
   <div id="draft-controls" class="panel">
     <span id="draft-label">Draft: 0 pixels</span>
     <button id="btn-eraser" class="secondary" onclick="toggleEraser()">Eraser (E): OFF</button>
@@ -442,6 +459,13 @@ let CFG = { REGEN_SECONDS: 30, VIP_REGEN_SECONDS: 15, XP_PER_LEVEL: 50, CLAN_CRE
 // Mode system
 let mode = 'DRAW'; // MOVE, DRAW, ERASE
 
+// Paint tools
+let activeTool = 'brush'; // brush, line, box, circle, eyedropper, fill
+let boxFilled = false;
+let shapeStart = null; // {x, y} world coords
+let shapeEnd = null;   // {x, y} world coords
+let livePreviewPixels = []; // pixels to draw as live preview (not in draftPixels)
+
 // Chat
 let chatOpen = false;
 let currentRoom = 'global';
@@ -457,6 +481,9 @@ let stencilPlacing = false; // true when actively placing/editing a stencil on c
 let stencilDrag = false;
 let stencilResizing = false;
 let stencilLastMouse = { x: 0, y: 0 };
+
+// Chat dedup
+let seenChatIds = new Set();
 
 // Inspect tooltip
 const inspectEl = document.getElementById('inspect-tooltip');
@@ -567,6 +594,196 @@ function setMode(m) {
   const dc = document.getElementById('draft-controls');
   inspectPixel = null;
   inspectEl.classList.remove('visible');
+  // Clear shape state when entering MOVE mode (can't draw shapes while panning)
+  if (m === 'MOVE') {
+    shapeStart = null;
+    shapeEnd = null;
+    livePreviewPixels = [];
+  }
+}
+
+function setTool(tool) {
+  activeTool = tool;
+  // Update button states
+  document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('tool-' + tool);
+  if (btn) btn.classList.add('active');
+  // Switch to DRAW mode for any drawing tool
+  if (tool !== 'brush' || mode !== 'DRAW') setMode('DRAW');
+  // Clear shape state when switching away from shape tools
+  if (tool !== 'line' && tool !== 'box' && tool !== 'circle') {
+    shapeStart = null;
+    shapeEnd = null;
+    livePreviewPixels = [];
+  }
+}
+
+// Remaining available pixels for drafting
+function remainingAvailablePixels() {
+  if (!currentUser) return 0;
+  return Math.max(0, currentUser.pixels - draftPixels.size);
+}
+
+// Get pixel color at world coords (draftPixels first, then loadedChunks, default #FFFFFF)
+function getPixelColorAt(x, y) {
+  const draft = draftPixels.get(x + ',' + y);
+  if (draft) return draft;
+  const chunkKey = Math.floor(x / CHUNK_SIZE) + '_' + Math.floor(y / CHUNK_SIZE);
+  const chunk = loadedChunks.get(chunkKey);
+  if (chunk) {
+    const val = chunk.get(x + ',' + y);
+    if (val) return pixelColorOf(val);
+  }
+  return '#FFFFFF';
+}
+
+// Bresenham's line algorithm
+function bresenhamLine(x0, y0, x1, y1) {
+  const pixels = [];
+  const dx = Math.abs(x1 - x0);
+  const dy = Math.abs(y1 - y0);
+  const sx = x0 < x1 ? 1 : -1;
+  const sy = y0 < y1 ? 1 : -1;
+  let err = dx - dy;
+  while (true) {
+    pixels.push({ x: x0, y: y0 });
+    if (x0 === x1 && y0 === y1) break;
+    const e2 = 2 * err;
+    if (e2 > -dy) { err -= dy; x0 += sx; }
+    if (e2 < dx) { err += dx; y0 += sy; }
+  }
+  return pixels;
+}
+
+// Box / rectangle pixels
+function boxPixels(x1, y1, x2, y2, filled) {
+  const pixels = [];
+  const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+  const minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+  if (filled) {
+    for (let x = minX; x <= maxX; x++) {
+      for (let y = minY; y <= maxY; y++) pixels.push({ x, y });
+    }
+  } else {
+    for (let x = minX; x <= maxX; x++) { pixels.push({ x, y: minY }); pixels.push({ x, y: maxY }); }
+    for (let y = minY; y <= maxY; y++) { pixels.push({ x: minX, y }); pixels.push({ x: maxX, y }); }
+  }
+  return pixels;
+}
+
+// Circle / ellipse pixels
+function circlePixels(cx, cy, rx, ry, filled) {
+  const pixels = [];
+  if (rx < 1) rx = 1;
+  if (ry < 1) ry = 1;
+  for (let x = cx - rx; x <= cx + rx; x++) {
+    for (let y = cy - ry; y <= cy + ry; y++) {
+      const dx = x - cx, dy = y - cy;
+      const val = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry);
+      if (filled ? val <= 1 : val >= 0.85 && val <= 1.15) pixels.push({ x, y });
+    }
+  }
+  return pixels;
+}
+
+// Capped flood fill (BFS, 4-directional)
+function floodFill(startX, startY, targetColor, maxPixels) {
+  const filled = [];
+  const visited = new Set();
+  const queue = [{ x: startX, y: startY }];
+  visited.add(startX + ',' + startY);
+  const tc = targetColor.toLowerCase();
+  while (queue.length > 0 && filled.length < maxPixels) {
+    const cur = queue.shift();
+    const key = cur.x + ',' + cur.y;
+    const pc = getPixelColorAt(cur.x, cur.y);
+    if (!pc || pc.toLowerCase() !== tc) continue;
+    filled.push({ x: cur.x, y: cur.y });
+    for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+      const nx = cur.x + dx, ny = cur.y + dy;
+      if (nx < 0 || nx >= CANVAS_SIZE || ny < 0 || ny >= CANVAS_SIZE) continue;
+      const nkey = nx + ',' + ny;
+      if (visited.has(nkey)) continue;
+      visited.add(nkey);
+      queue.push({ x: nx, y: ny });
+    }
+  }
+  return filled;
+}
+
+// Apply eyedropper: read pixel color, set it as selected, switch to brush
+function applyEyedropper(x, y) {
+  const color = getPixelColorAt(x, y);
+  // Try to match built-in
+  const builtinIdx = BUILTIN_COLORS.indexOf(color.toUpperCase());
+  if (builtinIdx >= 0) {
+    activeRow = 0;
+    selectedSlot = builtinIdx;
+    renderPalette();
+  } else {
+    customColors[0] = color.toUpperCase();
+    activeRow = 1;
+    selectedSlot = 0;
+    try { localStorage.setItem('customColors', JSON.stringify(customColors)); } catch (e) {}
+    renderPalette();
+  }
+  toggleEraser(false);
+  setMode('DRAW');
+  setTool('brush');
+}
+
+// Apply flood fill
+function applyFill(x, y) {
+  if (!currentUser) return;
+  const targetColor = getPixelColorAt(x, y);
+  const maxPixels = remainingAvailablePixels();
+  if (maxPixels <= 0) return;
+  const filled = floodFill(x, y, targetColor, maxPixels);
+  const color = getSelectedColor();
+  let added = 0;
+  for (const p of filled) {
+    if (draftPixels.size >= currentUser.pixels) break;
+    draftPixels.set(p.x + ',' + p.y, color);
+    added++;
+  }
+  updateDraftUI();
+}
+
+// Compute live shape preview pixels (capped at remaining)
+function updateShapePreview() {
+  if (!shapeStart || !shapeEnd) { livePreviewPixels = []; return; }
+  const maxPixels = remainingAvailablePixels();
+  let pixels = [];
+  if (activeTool === 'line') {
+    pixels = bresenhamLine(shapeStart.x, shapeStart.y, shapeEnd.x, shapeEnd.y);
+  } else if (activeTool === 'box') {
+    pixels = boxPixels(shapeStart.x, shapeStart.y, shapeEnd.x, shapeEnd.y, boxFilled);
+  } else if (activeTool === 'circle') {
+    const cx = (shapeStart.x + shapeEnd.x) / 2;
+    const cy = (shapeStart.y + shapeEnd.y) / 2;
+    const rx = Math.abs(shapeEnd.x - shapeStart.x) / 2;
+    const ry = Math.abs(shapeEnd.y - shapeStart.y) / 2;
+    pixels = circlePixels(cx, cy, rx, ry, boxFilled);
+  }
+  // Cap at remaining available pixels
+  if (pixels.length > maxPixels) pixels = pixels.slice(0, maxPixels);
+  livePreviewPixels = pixels;
+}
+
+// Commit shape preview to draftPixels
+function commitShape() {
+  if (!shapeStart || !shapeEnd) return;
+  const color = getSelectedColor();
+  let added = 0;
+  for (const p of livePreviewPixels) {
+    if (draftPixels.size >= currentUser.pixels) break;
+    draftPixels.set(p.x + ',' + p.y, color);
+    added++;
+  }
+  shapeStart = null;
+  shapeEnd = null;
+  livePreviewPixels = [];
+  updateDraftUI();
 }
 
 // ================= CHUNK & CANVAS RENDERING =================
@@ -672,6 +889,19 @@ function render() {
     ctx.strokeStyle = '#000';
     ctx.lineWidth = 1;
     ctx.strokeRect(x0 + 0.5, y0 + 0.5, Math.max(0, x1 - x0 - 1), Math.max(0, y1 - y0 - 1));
+  }
+
+  // Live shape preview (line, box, circle) - drawn before commit
+  if (livePreviewPixels.length > 0) {
+    const color = getSelectedColor();
+    for (const p of livePreviewPixels) {
+      const x0 = Math.floor((p.x - camX) * zoom + halfW);
+      const y0 = Math.floor((p.y - camY) * zoom + halfH);
+      const x1 = Math.floor((p.x + 1 - camX) * zoom + halfW);
+      const y1 = Math.floor((p.y + 1 - camY) * zoom + halfH);
+      ctx.fillStyle = color;
+      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    }
   }
 
   // Active Stencil overlay (half-transparent centered dots + edit box/handle)
@@ -801,6 +1031,26 @@ canvas.addEventListener('mousedown', e => {
     }
     if (mode === 'MOVE') return;
     isDrawing = true;
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+    const w = worldFromClient(e.clientX, e.clientY);
+    if (activeTool === 'eyedropper') {
+      applyEyedropper(w.x, w.y);
+      isDrawing = false;
+      return;
+    }
+    if (activeTool === 'fill') {
+      applyFill(w.x, w.y);
+      isDrawing = false;
+      return;
+    }
+    if (activeTool === 'line' || activeTool === 'box' || activeTool === 'circle') {
+      shapeStart = { x: w.x, y: w.y };
+      shapeEnd = { x: w.x, y: w.y };
+      updateShapePreview();
+      return;
+    }
+    // Brush tool
     applyToolAtMouse(e.clientX, e.clientY);
   }
 });
@@ -858,7 +1108,15 @@ window.addEventListener('mousemove', e => {
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
   } else if (isDrawing && mode !== 'MOVE') {
-    applyToolAtMouse(e.clientX, e.clientY);
+    const w = worldFromClient(e.clientX, e.clientY);
+    if (activeTool === 'brush') {
+      applyToolAtMouse(e.clientX, e.clientY);
+    } else if (activeTool === 'line' || activeTool === 'box' || activeTool === 'circle') {
+      if (shapeStart) {
+        shapeEnd = { x: w.x, y: w.y };
+        updateShapePreview();
+      }
+    }
   }
 });
 
@@ -868,6 +1126,32 @@ window.addEventListener('mouseup', () => {
   isDrawing = false;
   stencilDrag = false;
   stencilResizing = false;
+  // Commit shape preview to draftPixels
+  if (shapeStart && shapeEnd && (activeTool === 'line' || activeTool === 'box' || activeTool === 'circle')) {
+    commitShape();
+  }
+  shapeStart = null;
+  shapeEnd = null;
+});
+
+// Touch event handlers (mirror mouse for mobile support)
+function touchPoint(e) { return { clientX: e.touches[0].clientX, clientY: e.touches[0].clientY }; }
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const p = touchPoint(e);
+  const ev = new MouseEvent('mousedown', { clientX: p.clientX, clientY: p.clientY, bubbles: true });
+  canvas.dispatchEvent(ev);
+}, { passive: false });
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const p = touchPoint(e);
+  const ev = new MouseEvent('mousemove', { clientX: p.clientX, clientY: p.clientY, bubbles: true });
+  window.dispatchEvent(ev);
+}, { passive: false });
+canvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  const ev = new MouseEvent('mouseup', { bubbles: true });
+  window.dispatchEvent(ev);
 });
 
 canvas.addEventListener('wheel', e => {
@@ -973,7 +1257,10 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (e.key === 'Tab') { e.preventDefault(); toggleHud(); }
-  else if (e.key === 'Enter') { e.preventDefault(); confirmDraft(); }
+  else if (e.key === 'Enter') {
+    if (e.target && e.target.id === 'chat-input') return;
+    e.preventDefault(); confirmDraft();
+  }
   else if (e.key === 'Escape') { clearDraft(); }
   else if (key.toLowerCase() === 'e') { toggleEraser(); }
   else if (key.toLowerCase() === 'q') { activeRow = activeRow === 0 ? 1 : 0; toggleEraser(false); }
@@ -981,7 +1268,13 @@ window.addEventListener('keydown', e => {
   else if (e.key === '0') { selectedSlot = 9; toggleEraser(false); }
   else if (key.toLowerCase() === 'm') { setMode('MOVE'); }
   else if (key.toLowerCase() === 'd') { setMode('DRAW'); }
-  else if (key.toLowerCase() === 'r') { setMode('ERASE'); }
+  else if (key.toLowerCase() === 'e') { setMode('ERASE'); }
+  else if (key.toLowerCase() === 'b') { setTool('brush'); }
+  else if (key.toLowerCase() === 'l') { setTool('line'); }
+  else if (key.toLowerCase() === 'r') { setTool('box'); }
+  else if (key.toLowerCase() === 'c') { setTool('circle'); }
+  else if (key.toLowerCase() === 'i') { setTool('eyedropper'); }
+  else if (key.toLowerCase() === 'g') { setTool('fill'); }
 });
 function toggleHud() { document.getElementById('hud').classList.toggle('hidden'); }
 function openModal(id) { document.getElementById(id).classList.add('open'); }
@@ -1066,6 +1359,14 @@ async function initSession() {
 
 function connectWS() {
   if (!API_URL.startsWith('http')) return;
+  // Close any existing WebSocket to prevent duplicate listeners on reconnect
+  if (ws) {
+    ws.onclose = null;
+    ws.onmessage = null;
+    ws.onopen = null;
+    ws.close();
+    ws = null;
+  }
   const wsUrl = API_URL.replace(/^http/, 'ws');
   ws = new WebSocket(wsUrl);
   ws.onopen = () => {
@@ -1812,6 +2113,17 @@ function toggleChat() {
   }
 }
 function appendChatMessage(m) {
+  // Dedup: skip if we already rendered this message (client-generated msgId)
+  if (m.msgId && seenChatIds.has(m.msgId)) return;
+  if (m.msgId) {
+    seenChatIds.add(m.msgId);
+    if (seenChatIds.size > 200) {
+      // Trim oldest - simple approach: clear and re-add recent
+      const arr = Array.from(seenChatIds);
+      seenChatIds = new Set(arr.slice(-100));
+      seenChatIds.add(m.msgId);
+    }
+  }
   const cont = document.getElementById('chat-messages');
   const div = document.createElement('div');
   div.className = 'chat-msg ' + (m.roomId === 'global' ? 'global' : (m.roomId.startsWith('clan_') ? 'clan' : 'private'));
@@ -1830,7 +2142,9 @@ function sendChat() {
   const inp = document.getElementById('chat-input');
   const text = inp.value.trim();
   if (!text) return;
-  ws.send(JSON.stringify({ type: 'CHAT_MESSAGE', token, roomId: currentRoom, text }));
+  const msgId = Date.now() + '_' + Math.random().toString(36).slice(2, 11);
+  seenChatIds.add(msgId);
+  ws.send(JSON.stringify({ type: 'CHAT_MESSAGE', token, roomId: currentRoom, text, msgId }));
   inp.value = '';
 }
 function escapeHtml(t) { return t.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c])); }
