@@ -117,6 +117,66 @@
       background: rgba(15,23,42,0.85); border: 1px solid #334155; border-radius: 20px;
       padding: 4px 12px; font-size: 12px; display:none; color:#34d399;
     }
+
+    /* VIP chip */
+    .vip-chip { display:inline-block; padding:1px 7px; border-radius:10px; background:#a855f7; color:#fff; font-size:10px; font-weight:700; margin-left:6px; }
+
+    /* Chat drawer with sidebar */
+    #chat-drawer {
+      position: fixed; bottom: 0; right: 0; width: 360px; height: 300px; background: rgba(15,23,42,0.95);
+      border: 1px solid #334155; border-top-left-radius: 12px; border-left: none; border-bottom: none;
+      display: flex; flex-direction: column; z-index: 45; transform: translateY(100%); transition: transform 0.2s;
+    }
+    #chat-drawer.open { transform: translateY(0); }
+    #chat-header { padding: 10px 14px; border-bottom: 1px solid #334155; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; }
+    #chat-body { display:flex; flex:1; overflow:hidden; }
+    #chat-sidebar { width: 150px; border-right: 1px solid #334155; background: rgba(8,12,20,0.6); display:flex; flex-direction:column; flex-shrink:0; }
+    #chat-sidebar-header { padding: 8px 10px; font-weight:700; font-size: 12px; color:#94a3b8; border-bottom: 1px solid #334155; }
+    #chat-room-list { flex:1; overflow-y:auto; padding: 6px 0; font-size: 12px; }
+    .chat-room-item { padding: 8px 10px; cursor: pointer; border-bottom: 1px solid #1e293b; display:flex; justify-content:space-between; align-items:center; }
+    .chat-room-item:hover { background: rgba(255,255,255,0.03); }
+    .chat-room-item.active { background: rgba(37,99,235,0.15); color:#60a5fa; }
+    .chat-room-item .room-name { font-weight:600; }
+    .chat-room-item .room-type { font-size:10px; color:#64748b; }
+    #chat-main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+    #chat-messages { flex:1; overflow-y:auto; padding: 10px 14px; font-size: 12px; display:flex; flex-direction:column; gap:6px; }
+    .chat-msg { display:flex; gap:8px; }
+    .chat-msg .who { font-weight:700; font-size:11px; color:#60a5fa; }
+    .chat-msg .text { color:#e2e8f0; }
+    .chat-msg.global .who { color:#a78bfa; }
+    .chat-msg.clan .who { color:#34d399; }
+    #chat-input-row { display:flex; gap:8px; padding: 10px 14px; border-top: 1px solid #334155; flex-shrink:0; }
+    #chat-input { flex:1; padding: 8px 10px; border-radius: 6px; border: 1px solid #475569; background:#020617; color:#fff; font-size:12px; }
+    #chat-toggle { position: fixed; bottom: 14px; right: 14px; z-index: 60; }
+
+    /* Room create/join inline form */
+    .room-create { padding: 8px 10px; border-top: 1px solid #334155; background: rgba(8,12,20,0.4); }
+    .room-create input { width: 100%; margin-bottom: 6px; font-size: 11px; padding: 6px 8px; }
+    .room-create button { width: 100%; font-size: 11px; padding: 6px; margin-bottom: 4px; }
+
+    /* Stencil modal */
+    #stencil-modal .modal { width: 420px; max-width: 90vw; max-height: 85vh; overflow-y: auto; }
+    .stencil-list { max-height: 180px; overflow-y: auto; border: 1px solid #334155; border-radius: 6px; margin-bottom: 10px; }
+    .stencil-item { padding: 8px; border-bottom: 1px solid #334155; cursor: pointer; font-size: 12px; }
+    .stencil-item:last-child { border-bottom: none; }
+    .stencil-item:hover { background: rgba(255,255,255,0.03); }
+    .stencil-item.selected { background: rgba(37,99,235,0.15); }
+    .stencil-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .progress-bar { width: 100%; height: 10px; background: #1e293b; border-radius: 5px; overflow: hidden; margin-top: 4px; }
+    .progress-fill { height: 100%; background: #22c55e; width: 0%; transition: width 0.3s; }
+    .stencil-dot-preview { width: 14px; height: 14px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: middle; border: 1px solid rgba(255,255,255,0.3); }
+
+    /* Profile & Leaderboard modals */
+    .profile-stat { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #334155; font-size: 13px; }
+    .profile-stat .val { font-weight: 700; color: #60a5fa; }
+    .leaderboard-list { max-height: 300px; overflow-y: auto; border: 1px solid #334155; border-radius: 6px; }
+    .leaderboard-row { display: flex; padding: 8px 10px; border-bottom: 1px solid #334155; font-size: 13px; align-items: center; }
+    .leaderboard-row:last-child { border-bottom: none; }
+    .leaderboard-rank { width: 24px; font-weight: 700; color: #64748b; }
+    .leaderboard-user { flex: 1; }
+    .leaderboard-val { font-weight: 700; color: #4ade80; }
+    .vip-badge { display:inline-block; padding:1px 6px; border-radius:8px; background:#a855f7; color:#fff; font-size:10px; margin-left:6px; }
+
   </style>
 </head>
 <body>
@@ -138,7 +198,7 @@
   </div>
 
   <div id="top-right" class="panel">
-    <div id="user-info">Not logged in</div>
+    <div id="user-info" onclick="openProfile()">Not logged in</div>
     <div id="tank-bar">Pixels: <span id="pixel-count">0</span> / <span id="pixel-cap">100</span></div>
     <div id="level-row">Level: <span id="level-disp">1</span> &bull; XP: <span id="xp-disp">0</span>/<span id="xp-next">50</span> &bull; Coins: <span id="coins-disp">0</span></div>
     <div id="regen-timer"></div>
@@ -147,6 +207,8 @@
       <button id="btn-blik" class="success" style="display:none;" onclick="openModal('blik-modal')">+ Buy Pixels (BLIK)</button>
       <button id="btn-shop" class="secondary" style="display:none;" onclick="openModal('shop-modal')">Shop</button>
       <button id="btn-clans" class="secondary" style="display:none;" onclick="openModal('clans-modal')">Clans</button>
+      <button id="btn-stencil" class="secondary" style="display:none;" onclick="openModal('stencil-modal')">Stencils</button>
+      <button id="btn-leaderboard" class="secondary" style="display:none;" onclick="openModal('leaderboard-modal')">Ranking</button>
       <button class="secondary" onclick="toggleHud()">Hide UI (Tab)</button>
     </div>
   </div>
@@ -180,10 +242,23 @@
     <div><strong id="chat-room-name">Global</strong> <span id="chat-room-badge" class="badge" style="margin-left:6px;"></span></div>
     <button class="secondary small" onclick="leaveChatRoom()">Leave</button>
   </div>
-  <div id="chat-messages"></div>
-  <div id="chat-input-row">
-    <input type="text" id="chat-input" placeholder="Type a message..." onkeypress="if(event.key==='Enter')sendChat()"/>
-    <button class="success small" onclick="sendChat()">Send</button>
+  <div id="chat-body">
+    <div id="chat-sidebar">
+      <div id="chat-sidebar-header">Rooms</div>
+      <div id="chat-room-list"></div>
+      <div class="room-create">
+        <input type="text" id="room-create-name" placeholder="Room name" />
+        <input type="text" id="room-create-pass" placeholder="Password (optional)" />
+        <button class="secondary" onclick="createPrivateRoom()">Create Room (40 coins)</button>
+      </div>
+    </div>
+    <div id="chat-main">
+      <div id="chat-messages"></div>
+      <div id="chat-input-row">
+        <input type="text" id="chat-input" placeholder="Type a message..." onkeypress="if(event.key==='Enter')sendChat()"/>
+        <button class="success small" onclick="sendChat()">Send</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -239,6 +314,58 @@
   </div>
 </div>
 
+<!-- Stencil Modal -->
+<div id="stencil-modal" class="modal-bg">
+  <div class="modal" style="width:440px;">
+    <h2>Stencils</h2>
+    <div style="margin-bottom:10px;"><strong>Import Image</strong></div>
+    <input type="file" id="stencil-import" accept="image/*" style="width:100%;margin-bottom:8px;"/>
+    <div class="stencil-controls">
+      <div><label style="font-size:11px;color:#94a3b8;">Start X</label><input type="number" id="stencil-x" value="5000" style="font-size:11px;padding:4px 6px;"/></div>
+      <div><label style="font-size:11px;color:#94a3b8;">Start Y</label><input type="number" id="stencil-y" value="5000" style="font-size:11px;padding:4px 6px;"/></div>
+      <div><label style="font-size:11px;color:#94a3b8;">Width (px)</label><input type="number" id="stencil-w" value="32" min="4" max="128" style="font-size:11px;padding:4px 6px;"/></div>
+      <div><label style="font-size:11px;color:#94a3b8;">Height (px)</label><input type="number" id="stencil-h" value="32" min="4" max="128" style="font-size:11px;padding:4px 6px;"/></div>
+      <div><label style="font-size:11px;color:#94a3b8;">Opacity</label><input type="number" id="stencil-o" value="0.65" min="0" max="1" step="0.05" style="font-size:11px;padding:4px 6px;"/></div>
+    </div>
+    <button class="success" onclick="importStencilImage()" style="width:100%;margin-bottom:10px;">Import Stencil</button>
+    <div style="margin-bottom:6px;"><strong>Saved Stencils</strong></div>
+    <div id="stencil-list" class="stencil-list"></div>
+    <div id="stencil-progress" style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Progress: 0%</div>
+    <div class="progress-bar"><div class="progress-fill" id="stencil-progress-fill"></div></div>
+    <button class="secondary" onclick="teleportToStencil()" style="width:100%;margin-bottom:8px;">Teleport to Stencil</button>
+    <button class="secondary" style="width:100%;" onclick="closeModals()">Close</button>
+  </div>
+</div>
+
+<!-- User Profile Modal -->
+<div id="profile-modal" class="modal-bg">
+  <div class="modal">
+    <h2 id="profile-title">User Profile</h2>
+    <div class="profile-stat"><span>ID</span><span class="val" id="profile-id">-</span></div>
+    <div class="profile-stat"><span>Username</span><span class="val" id="profile-username">-</span></div>
+    <div class="profile-stat"><span>Level</span><span class="val" id="profile-level">-</span></div>
+    <div class="profile-stat"><span>XP</span><span class="val" id="profile-xp">-</span></div>
+    <div class="profile-stat"><span>Coins</span><span class="val" id="profile-coins">-</span></div>
+    <div class="profile-stat"><span>Total Pixels Painted</span><span class="val" id="profile-pixels">-</span></div>
+    <div class="profile-stat"><span>VIP Status</span><span class="val" id="profile-vip">No</span></div>
+    <div style="margin-top:12px;"><strong>Chat Name Color</strong> (VIP only)</div>
+    <input type="color" id="profile-name-color" />
+    <p style="font-size:11px;color:#94a3b8;margin-top:6px;">VIPs can set a custom chat name color.</p>
+    <button class="success" onclick="saveProfileSettings()" style="width:100%;margin-top:10px;">Save Settings</button>
+    <button class="secondary" style="width:100%;" onclick="closeModals()">Close</button>
+  </div>
+</div>
+
+<!-- Leaderboard Modal -->
+<div id="leaderboard-modal" class="modal-bg">
+  <div class="modal">
+    <h2>Ranking</h2>
+    <p style="font-size:12px;color:#94a3b8;margin-bottom:10px;">Top players by total pixels painted.</p>
+    <div id="leaderboard-list" class="leaderboard-list"></div>
+    <button class="secondary" style="width:100%;" onclick="closeModals()">Close</button>
+  </div>
+</div>
+
 <script>
 // ================= CONFIGURATION =================
 const API_URL = "https://yes.tail98d3c2.ts.net";
@@ -257,6 +384,10 @@ let customColors = [
 try {
   const saved = JSON.parse(localStorage.getItem('customColors'));
   if (Array.isArray(saved) && saved.length === 16) customColors = saved;
+} catch (e) {}
+try {
+  const ss = JSON.parse(localStorage.getItem('saved_stencils'));
+  if (Array.isArray(ss)) savedStencils = ss;
 } catch (e) {}
 
 // ================= STATE & URL HASH =================
@@ -279,7 +410,7 @@ const draftPixels = new Map();
 let token = localStorage.getItem('place_token');
 let currentUser = null;
 let ws = null;
-let CFG = { REGEN_SECONDS: 30, XP_PER_LEVEL: 50, CLAN_CREATE_COST: 50, SHOP_PIXEL_PACK_COST: 15 };
+let CFG = { REGEN_SECONDS: 30, VIP_REGEN_SECONDS: 20, XP_PER_LEVEL: 50, CLAN_CREATE_COST: 100, SHOP_PIXEL_PACK_COST: 15, VIP_COST: 1000 };
 
 // Mode system
 let mode = 'DRAW'; // MOVE, DRAW, ERASE
@@ -288,10 +419,12 @@ let mode = 'DRAW'; // MOVE, DRAW, ERASE
 let chatOpen = false;
 let currentRoom = 'global';
 let chatMessages = [];
+let chatRooms = []; // {id, name, type}
 
 // Clans / stencil
 let stencil = null;
 let stencilVisible = true;
+let savedStencils = []; // {id, name, x, y, width, height, opacity, pixels}
 
 // Inspect tooltip
 const inspectEl = document.getElementById('inspect-tooltip');
@@ -531,22 +664,19 @@ function drawStencil() {
   const minY = Math.max(0, Math.floor(camY - (canvas.height/2) / zoom));
   const maxY = Math.min(CANVAS_SIZE - 1, Math.ceil(camY + (canvas.height/2) / zoom));
 
-  const sx0 = (stencil.x - camX) * zoom + halfW;
-  const sy0 = (stencil.y - camY) * zoom + halfH;
   const cell = Math.max(1, Math.ceil(zoom));
-  const opacity = stencil.opacity != null ? stencil.opacity : 0.35;
+  const opacity = stencil.opacity != null ? stencil.opacity : 0.65;
+  const dotSize = Math.max(1, cell * 0.45); // centered dot, 45% of cell
 
   if (!stencil.pixels) return;
   for (const p of stencil.pixels) {
     const px = p.x, py = p.y;
     if (px < minX || px > maxX || py < minY || py > maxY) continue;
-    const dx = px - stencil.x;
-    const dy = py - stencil.y;
-    const sx = (px - camX) * zoom + halfW;
-    const sy = (py - camY) * zoom + halfH;
+    const sx = (px - camX) * zoom + halfW + (cell - dotSize) / 2;
+    const sy = (py - camY) * zoom + halfH + (cell - dotSize) / 2;
     ctx.globalAlpha = opacity;
     ctx.fillStyle = p.color || '#ffffff';
-    ctx.fillRect(sx, sy, cell, cell);
+    ctx.fillRect(sx, sy, dotSize, dotSize);
     ctx.globalAlpha = 1.0;
   }
 }
@@ -715,14 +845,18 @@ function updateHUD() {
     document.getElementById('pixel-count').textContent = '0';
     document.getElementById('pixel-cap').textContent = '100';
     document.getElementById('level-row').style.display = 'none';
+    document.getElementById('regen-timer').textContent = '';
     document.getElementById('btn-auth').style.display = 'inline-block';
     document.getElementById('btn-blik').style.display = 'none';
     document.getElementById('btn-shop').style.display = 'none';
     document.getElementById('btn-clans').style.display = 'none';
+    document.getElementById('btn-stencil').style.display = 'none';
+    document.getElementById('btn-leaderboard').style.display = 'none';
     document.getElementById('chat-toggle').style.display = 'none';
     return;
   }
-  document.getElementById('user-info').textContent = 'Logged in as: ' + currentUser.username + ' (#' + currentUser.id + ')';
+  const vipChip = currentUser.isVip ? '<span class="vip-chip">VIP</span>' : '';
+  document.getElementById('user-info').innerHTML = 'Logged in as: <strong style="color:' + (currentUser.nameColor || '#fff') + ';">' + currentUser.username + '</strong> (#' + currentUser.id + ')' + vipChip;
   document.getElementById('pixel-count').textContent = Math.max(0, currentUser.pixels - draftPixels.size);
   document.getElementById('pixel-cap').textContent = currentUser.maxCap;
   document.getElementById('level-row').style.display = 'block';
@@ -734,6 +868,8 @@ function updateHUD() {
   document.getElementById('btn-blik').style.display = 'inline-block';
   document.getElementById('btn-shop').style.display = 'inline-block';
   document.getElementById('btn-clans').style.display = 'inline-block';
+  document.getElementById('btn-stencil').style.display = 'inline-block';
+  document.getElementById('btn-leaderboard').style.display = 'inline-block';
   document.getElementById('chat-toggle').style.display = 'inline-block';
   document.getElementById('blik-code').textContent = 'USER' + currentUser.id;
 }
@@ -768,6 +904,7 @@ function setUser(user) {
   fetchStencil();
   loadChatRooms();
   joinChatRoom('global');
+  renderStencilList();
 }
 
 async function initSession() {
@@ -802,6 +939,23 @@ function connectWS() {
       currentUser.coins = msg.coins;
       currentUser.nextRegenIn = msg.nextRegenIn;
       currentUser.maxCap = msg.maxCap;
+      updateHUD();
+      updateDraftUI();
+    } else if (msg.type === 'USER_SYNC' && msg.user) {
+      if (currentUser && msg.user.id === currentUser.id) {
+        currentUser.pixels = msg.user.pixels;
+        currentUser.xp = msg.user.xp;
+        currentUser.level = msg.user.level;
+        currentUser.coins = msg.user.coins;
+        currentUser.bonusMaxCap = msg.user.bonusMaxCap;
+        currentUser.maxCap = msg.user.maxCap;
+        currentUser.nextRegenIn = msg.user.nextRegenIn;
+        currentUser.regenSeconds = msg.user.regenSeconds;
+        currentUser.clanId = msg.user.clanId;
+        currentUser.totalPixelsPlaced = msg.user.totalPixelsPlaced;
+        currentUser.isVip = msg.user.isVip;
+        currentUser.nameColor = msg.user.nameColor;
+      }
       updateHUD();
       updateDraftUI();
     } else if (msg.type === 'CHAT_MESSAGE') {
@@ -860,10 +1014,12 @@ function loadShop() {
       const pp = d.pixelPack;
       const mc = d.maxCap;
       cont.innerHTML = `
-        <div style="margin-bottom:10px;"><strong>Buy Pixels Pack</strong> &bull; ${pp.amount} pixels for ${pp.cost} coins</div>
-        <button class="success" onclick="buyShop('pixels')" style="width:100%;">Buy +${pp.amount} Pixels (${pp.cost} coins)</button>
-        <div style="margin-top:10px;"><strong>Upgrade Max Cap</strong> &bull; +${mc.amount} cap for ${mc.cost} coins</div>
-        <button class="success" onclick="buyShop('maxcap')" style="width:100%;">Upgrade Max Cap (${mc.cost} coins)</button>
+        <div style="margin-bottom:10px;"><strong>Buy Pixels Pack</strong> &bull; +${pp.amount} pixels for ${pp.cost} coins (stacks above cap)</div>
+        <button class="success" onclick="buyShop('pixels')" style="width:100%;margin-bottom:8px;">Buy +${pp.amount} Pixels (${pp.cost} coins)</button>
+        <div style="margin-bottom:10px;"><strong>Upgrade Max Pixel Cap</strong> &bull; +${mc.amount} permanent cap for ${mc.cost} coins</div>
+        <button class="success" onclick="buyShop('maxcap')" style="width:100%;margin-bottom:8px;">Upgrade Max Cap (${mc.cost} coins)</button>
+        <div style="margin-bottom:10px;"><strong>VIP Rank</strong> &bull; Permanent VIP + 20s regen + custom chat color for ${CFG.VIP_COST || 1000} coins</div>
+        <button class="success" onclick="buyShop('vip')" style="width:100%;">Buy VIP Rank (${CFG.VIP_COST || 1000} coins)</button>
       `;
     });
 }
@@ -876,7 +1032,8 @@ function buyShop(type) {
     if (d.error) { alert(d.error); return; }
     closeModals();
     if (d.type === 'pixels') alert('+' + d.added + ' pixels added!');
-    else alert('Max cap increased by +' + d.added + '!');
+    else if (d.type === 'maxcap') alert('Max cap increased by +' + d.added + '!');
+    else if (d.type === 'vip') alert('VIP Rank unlocked!');
     initSession();
   });
 }
@@ -892,25 +1049,40 @@ function renderClans(clans) {
   let html = '';
   if (inClan) {
     const c = clans.find(x => x.id === currentUser.clanId);
-    html += `<div style="margin-bottom:10px;"><strong>Your Clan:</strong> ${c.name} [${c.tag}] (${c.members.length}/${c.maxMembers})</div>`;
-    html += `<button class="success" onclick="openStencilPanel()">Clan Stencil</button>`;
+    const isOwner = c && c.ownerId === currentUser.id;
+    html += `<div style="margin-bottom:10px;"><strong>Your Clan:</strong> ${c.name} [${c.tag}] <span class="vip-badge">Members ${c.members.length}/${c.maxMembers}</span></div>`;
+    if (isOwner) {
+      html += `<button class="success" onclick="upgradeClan()" style="width:100%;margin-bottom:6px;">Upgrade Max Members (+2) (${CFG.CLAN_SLOT_UPGRADE_COST || 30} coins)</button>`;
+    }
+    html += `<button class="success" onclick="openStencilPanel()" style="width:100%;margin-bottom:6px;">Clan Stencil</button>`;
     html += `<button class="secondary" style="margin-top:6px;width:100%;" onclick="leaveClan()">Leave Clan</button>`;
   } else {
-    html += `<div style="margin-bottom:8px;"><strong>Create Clan</strong> (${CFG.CLAN_CREATE_COST} coins)</div>`;
+    html += `<div style="margin-bottom:8px;"><strong>Create Clan</strong> (${CFG.CLAN_CREATE_COST || 100} coins)</div>`;
     html += `<input type="text" id="clan-name" placeholder="Clan name" style="width:100%;margin-bottom:6px;"/>`;
     html += `<input type="text" id="clan-tag" placeholder="Tag (2-5 chars)" style="width:100%;margin-bottom:8px;"/>`;
-    html += `<button class="success" onclick="createClan()" style="width:100%;">Create Clan</button>`;
-    html += `<div style="margin-top:10px;"><strong>Join Clan</strong></div>`;
+    html += `<button class="success" onclick="createClan()" style="width:100%;margin-bottom:10px;">Create Clan</button>`;
+    html += `<div style="margin-bottom:8px;"><strong>Join Clan</strong></div>`;
     html += `<input type="text" id="join-tag" placeholder="Clan tag" style="width:100%;margin-bottom:8px;"/>`;
-    html += `<button class="secondary" onclick="joinClan()" style="width:100%;">Join</button>`;
-    html += `<div style="margin-top:10px;"><strong>Available Clans</strong></div>`;
+    html += `<button class="secondary" onclick="joinClan()" style="width:100%;margin-bottom:10px;">Join</button>`;
+    html += `<div style="margin-bottom:8px;"><strong>Available Clans</strong></div>`;
+    if (clans.length === 0) html += `<div style="font-size:11px;color:#64748b;">No clans yet.</div>`;
     clans.forEach(c => {
-      html += `<div style="padding:6px;border-bottom:1px solid #333;"><strong>${c.name}</strong> [${c.tag}] ${c.memberCount}/${c.maxMembers} <button class="secondary small" onclick="joinClanByTag('${c.tag}')" style="float:right;">Join</button></div>`;
+      const full = c.memberCount >= c.maxMembers;
+      html += `<div style="padding:6px;border-bottom:1px solid #333;"><strong>${c.name}</strong> [${c.tag}] ${c.memberCount}/${c.maxMembers} ${full ? '<span style="color:#64748b;font-size:11px;">(full)</span>' : '<button class="secondary small" onclick="joinClanByTag(\'' + c.tag + '\')" style="float:right;">Join</button>'}</div>`;
     });
   }
   cont.innerHTML = html;
 }
-const CONFIG_SHOP_PIXEL_PACK_COST = 15;
+function upgradeClan() {
+  fetch(API_URL + '/api/clans/upgrade', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }
+  }).then(r => r.json()).then(d => {
+    if (d.error) { alert(d.error); return; }
+    closeModals();
+    loadClans();
+    fetchClanData();
+  });
+}
 
 // Init
 function createClan() {
@@ -1014,19 +1186,198 @@ function uploadStencil() {
   img.src = URL.createObjectURL(file);
 }
 
-// ================= CHAT =================
+// ================= LOCALSTORAGE STENCILS =================
+function saveStencilsToLocal() {
+  try { localStorage.setItem('saved_stencils', JSON.stringify(savedStencils)); } catch (e) {}
+}
+function renderStencilList() {
+  const cont = document.getElementById('stencil-list');
+  if (!cont) return;
+  cont.innerHTML = '';
+  savedStencils.forEach((s, idx) => {
+    const div = document.createElement('div');
+    div.className = 'stencil-item' + (stencil && stencil.id === s.id ? ' selected' : '');
+    div.onclick = () => { selectStencil(idx); };
+    div.innerHTML = `<span style="display:inline-block;width:12px;height:12px;background:${s.pixels&&s.pixels[0]?s.pixels[0].color:'#fff'};border:1px solid rgba(255,255,255,0.3);margin-right:6px;"></span>${s.name} (${s.width}x${s.height})`;
+    cont.appendChild(div);
+  });
+}
+function selectStencil(idx) {
+  stencil = { ...savedStencils[idx], id: idx };
+  stencilVisible = true;
+  document.getElementById('stencil-badge').style.display = 'block';
+  renderStencilList();
+  updateStencilProgress();
+}
+function importStencilImage() {
+  const file = document.getElementById('stencil-import').files[0];
+  if (!file) { alert('Select an image'); return; }
+  const x = parseInt(document.getElementById('stencil-x').value) || 5000;
+  const y = parseInt(document.getElementById('stencil-y').value) || 5000;
+  const w = parseInt(document.getElementById('stencil-w').value) || 32;
+  const h = parseInt(document.getElementById('stencil-h').value) || 32;
+  const o = parseFloat(document.getElementById('stencil-o').value) || 0.65;
+  const img = new Image();
+  img.onload = () => {
+    const off = document.createElement('canvas');
+    off.width = w; off.height = h;
+    const octx = off.getContext('2d', { willReadFrequently: true });
+    octx.imageSmoothingEnabled = false;
+    octx.drawImage(img, 0, 0, w, h);
+    const data = octx.getImageData(0, 0, w, h);
+    const pixels = [];
+    for (let py = 0; py < h; py++) {
+      for (let px = 0; px < w; px++) {
+        const i = (py * w + px) * 4;
+        if (data.data[i + 3] > 128) {
+          pixels.push({ x: px, y: py, color: '#' + data.data[i].toString(16).padStart(2,'0') + data.data[i+1].toString(16).padStart(2,'0') + data.data[i+2].toString(16).padStart(2,'0') });
+        }
+      }
+    }
+    const st = { id: Date.now(), name: file.name.replace(/\.[^/.]+$/, ''), x, y, width: w, height: h, opacity: o, pixels };
+    savedStencils.push(st);
+    saveStencilsToLocal();
+    renderStencilList();
+    selectStencil(savedStencils.length - 1);
+    alert('Stencil imported!');
+  };
+  img.src = URL.createObjectURL(file);
+}
+function teleportToStencil() {
+  if (!stencil) { alert('No stencil selected'); return; }
+  camX = stencil.x;
+  camY = stencil.y;
+  updateUrlHash();
+}
+function updateStencilProgress() {
+  const cont = document.getElementById('stencil-progress');
+  const fill = document.getElementById('stencil-progress-fill');
+  if (!cont || !stencil || !stencil.pixels) { if(cont) cont.textContent='Progress: 0%'; if(fill) fill.style.width='0%'; return; }
+  let matched = 0;
+  const total = stencil.pixels.length;
+  for (const p of stencil.pixels) {
+    const chunkKey = `${Math.floor(p.x / CHUNK_SIZE)}_${Math.floor(p.y / CHUNK_SIZE)}`;
+    const chunk = loadedChunks.get(chunkKey);
+    if (chunk) {
+      const val = chunk.get(p.x + ',' + p.y);
+      if (val && pixelColorOf(val) === p.color) matched++;
+    }
+  }
+  const pct = total > 0 ? Math.round((matched / total) * 100) : 0;
+  cont.textContent = 'Progress: ' + matched + ' / ' + total + ' (' + pct + '%)';
+  fill.style.width = pct + '%';
+}
+// Also update progress when render loop runs (periodically)
+const origRender = render;
+render = function() {
+  origRender.call(this);
+  if (stencil && stencil.pixels) {
+    // Throttle progress update
+    if (!this._progressTick) this._progressTick = 0;
+    this._progressTick = (this._progressTick + 1) % 60;
+    if (this._progressTick === 0) updateStencilProgress();
+  }
+};
+
+// ================= USER PROFILE =================
+function openProfile() {
+  if (!currentUser) return;
+  document.getElementById('profile-id').textContent = currentUser.id;
+  document.getElementById('profile-username').textContent = currentUser.username;
+  document.getElementById('profile-level').textContent = currentUser.level;
+  document.getElementById('profile-xp').textContent = currentUser.xp;
+  document.getElementById('profile-coins').textContent = currentUser.coins;
+  document.getElementById('profile-pixels').textContent = currentUser.totalPixelsPlaced || 0;
+  document.getElementById('profile-vip').textContent = currentUser.isVip ? 'Yes' : 'No';
+  document.getElementById('profile-name-color').value = currentUser.nameColor || '#ffffff';
+  document.getElementById('profile-title').textContent = currentUser.isVip ? 'User Profile (VIP)' : 'User Profile';
+  document.getElementById('profile-name-color').disabled = !currentUser.isVip;
+  openModal('profile-modal');
+}
+function saveProfileSettings() {
+  if (!currentUser || !currentUser.isVip) return;
+  const color = document.getElementById('profile-name-color').value;
+  fetch(API_URL + '/api/user/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+    body: JSON.stringify({ nameColor: color })
+  }).then(r => r.json()).then(d => {
+    if (d.error) { alert(d.error); return; }
+    currentUser.nameColor = d.nameColor;
+    updateHUD();
+    closeModals();
+  });
+}
+
+// ================= LEADERBOARD =================
+function loadLeaderboard() {
+  fetch(API_URL + '/api/leaderboard')
+    .then(r => r.json()).then(d => {
+      const cont = document.getElementById('leaderboard-list');
+      cont.innerHTML = '';
+      (d.leaderboard || []).forEach((entry, idx) => {
+        const div = document.createElement('div');
+        div.className = 'leaderboard-row';
+        const vipBadge = entry.isVip ? '<span class="vip-badge">VIP</span>' : '';
+        const clanTag = entry.clanTag ? '[' + entry.clanTag + '] ' : '';
+        div.innerHTML = '<span class="leaderboard-rank">#' + (idx + 1) + '</span><div class="leaderboard-user">' + clanTag + '<strong>' + entry.username + '</strong>' + vipBadge + '</div><span class="leaderboard-val">' + entry.totalPixelsPlaced + '</span>';
+        cont.appendChild(div);
+      });
+    });
+}
+
 function loadChatRooms() {
   fetch(API_URL + '/api/chat/rooms', { headers: { Authorization: 'Bearer ' + token } })
     .then(r => r.json()).then(d => {
-      // rooms available; global always joined
+      chatRooms = d.rooms || [];
+      renderChatSidebar();
     });
+}
+function renderChatSidebar() {
+  const cont = document.getElementById('chat-room-list');
+  cont.innerHTML = '';
+  const inClan = currentUser && currentUser.clanId;
+  chatRooms.forEach(r => {
+    if (r.type === 'clan' && !inClan) return;
+    const div = document.createElement('div');
+    div.className = 'chat-room-item' + (r.id === currentRoom ? ' active' : '');
+    div.onclick = () => joinChatRoom(r.id);
+    const typeLabel = r.type === 'global' ? 'General' : (r.type === 'clan' ? 'Clan' : 'Private');
+    div.innerHTML = `<span class="room-name"># ${r.name}</span><span class="room-type">${typeLabel}</span>`;
+    cont.appendChild(div);
+  });
+  // Add create/join private room section
+  const createDiv = document.createElement('div');
+  createDiv.className = 'room-create';
+  createDiv.innerHTML = `
+    <input type="text" id="room-create-name" placeholder="Room name" />
+    <input type="text" id="room-create-pass" placeholder="Password (optional)" />
+    <button class="secondary" onclick="createPrivateRoom()">Create Room (${CFG.PRIVATE_CHAT_COST || 40} coins)</button>
+  `;
+  cont.appendChild(createDiv);
+}
+function createPrivateRoom() {
+  const name = document.getElementById('room-create-name').value.trim();
+  const password = document.getElementById('room-create-pass').value.trim();
+  if (!name) { alert('Room name required'); return; }
+  fetch(API_URL + '/api/chat/create', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+    body: JSON.stringify({ name, password })
+  }).then(r => r.json()).then(d => {
+    if (d.error) { alert(d.error); return; }
+    loadChatRooms();
+    joinChatRoom(d.room.id);
+  });
 }
 function joinChatRoom(roomId) {
   currentRoom = roomId;
-  const name = roomId === 'global' ? 'Global' : (roomId.startsWith('clan_') ? 'Clan' : 'Private');
+  const room = chatRooms.find(r => r.id === roomId);
+  const name = room ? room.name : (roomId === 'global' ? 'Global' : (roomId.startsWith('clan_') ? 'Clan' : 'Private'));
   document.getElementById('chat-room-name').textContent = name;
   document.getElementById('chat-messages').innerHTML = '';
   chatMessages = [];
+  renderChatSidebar();
   if (ws && ws.readyState === WebSocket.OPEN) {
     ws.send(JSON.stringify({ type: 'CHAT_HISTORY', token, roomId }));
   }
@@ -1036,7 +1387,11 @@ function leaveChatRoom() {
   currentRoom = 'global';
   document.getElementById('chat-room-name').textContent = 'Global';
   document.getElementById('chat-messages').innerHTML = '';
-  ws.send(JSON.stringify({ type: 'CHAT_HISTORY', token, roomId: 'global' }));
+  chatMessages = [];
+  renderChatSidebar();
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type: 'CHAT_HISTORY', token, roomId: 'global' }));
+  }
 }
 function toggleChat() {
   chatOpen = !chatOpen;
@@ -1073,22 +1428,25 @@ function initApp() {
   try { initSession(); } catch (e) { console.error('initSession error:', e); }
   try { connectWS(); } catch (e) { console.error('connectWS error:', e); }
   try { fetchConfig(); } catch (e) { console.error('fetchConfig error:', e); }
+  try { renderStencilList(); } catch (e) { console.error('renderStencilList error:', e); }
+  try { loadLeaderboard(); } catch (e) { console.error('loadLeaderboard error:', e); }
 
   setInterval(() => {
     try {
       if (!currentUser) return;
       const timerEl = document.getElementById('regen-timer');
-      if (currentUser.pixels >= currentUser.maxCap) {
-        timerEl.textContent = currentUser.pixels > currentUser.maxCap ? 'Bonus pixels active!' : 'Tank Full';
-      } else {
-        if (currentUser.nextRegenIn > 0) currentUser.nextRegenIn--;
-        if (currentUser.nextRegenIn <= 0) {
-          currentUser.pixels++;
-          currentUser.nextRegenIn = currentUser.pixels < currentUser.maxCap ? CFG.REGEN_SECONDS : 0;
-          updateDraftUI();
-        }
-        timerEl.textContent = currentUser.pixels < currentUser.maxCap ? 'Next pixel in ' + currentUser.nextRegenIn + 's' : 'Tank Full';
+    if (currentUser.pixels >= currentUser.maxCap) {
+      timerEl.textContent = currentUser.pixels > currentUser.maxCap ? 'Bonus pixels active!' : 'Tank Full';
+    } else {
+      const regenText = currentUser.isVip ? '20s VIP' : '30s';
+      if (currentUser.nextRegenIn > 0) currentUser.nextRegenIn--;
+      if (currentUser.nextRegenIn <= 0) {
+        currentUser.pixels++;
+        currentUser.nextRegenIn = currentUser.pixels < currentUser.maxCap ? (currentUser.isVip ? CFG.VIP_REGEN_SECONDS : CFG.REGEN_SECONDS) : 0;
+        updateDraftUI();
       }
+      timerEl.textContent = currentUser.pixels < currentUser.maxCap ? 'Next pixel in ' + currentUser.nextRegenIn + 's (' + regenText + ')' : 'Tank Full';
+    }
     } catch (e) { console.error('regen timer error:', e); }
   }, 1000);
 
