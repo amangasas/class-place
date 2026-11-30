@@ -967,6 +967,7 @@ function confirmDraft() {
 }
 
 window.addEventListener('keydown', e => {
+  const key = e.key || '';
   if (document.querySelector('.modal-bg.open')) {
     if (e.key === 'Escape') closeModals();
     return;
@@ -974,13 +975,13 @@ window.addEventListener('keydown', e => {
   if (e.key === 'Tab') { e.preventDefault(); toggleHud(); }
   else if (e.key === 'Enter') { e.preventDefault(); confirmDraft(); }
   else if (e.key === 'Escape') { clearDraft(); }
-  else if (e.key.toLowerCase() === 'e') { toggleEraser(); }
-  else if (e.key.toLowerCase() === 'q') { activeRow = activeRow === 0 ? 1 : 0; toggleEraser(false); }
+  else if (key.toLowerCase() === 'e') { toggleEraser(); }
+  else if (key.toLowerCase() === 'q') { activeRow = activeRow === 0 ? 1 : 0; toggleEraser(false); }
   else if (e.key >= '1' && e.key <= '9') { selectedSlot = parseInt(e.key) - 1; toggleEraser(false); }
   else if (e.key === '0') { selectedSlot = 9; toggleEraser(false); }
-  else if (e.key.toLowerCase() === 'm') { setMode('MOVE'); }
-  else if (e.key.toLowerCase() === 'd') { setMode('DRAW'); }
-  else if (e.key.toLowerCase() === 'r') { setMode('ERASE'); }
+  else if (key.toLowerCase() === 'm') { setMode('MOVE'); }
+  else if (key.toLowerCase() === 'd') { setMode('DRAW'); }
+  else if (key.toLowerCase() === 'r') { setMode('ERASE'); }
 });
 function toggleHud() { document.getElementById('hud').classList.toggle('hidden'); }
 function openModal(id) { document.getElementById(id).classList.add('open'); }
