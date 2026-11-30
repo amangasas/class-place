@@ -252,13 +252,13 @@
       #tool-bar input { width: auto; margin: 0 4px; }
 
       #mode-bar {
-        bottom: 58px !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important;
+        bottom: 72px !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important;
         gap: 4px; padding: 5px 8px; z-index: 45;
       }
-      #mode-bar .mode-btn { padding: 7px 10px; font-size: 11px; flex: 1; text-align: center; }
+      #mode-bar .mode-btn { padding: 7px 10px; font-size: 11px; flex: 1; text-align: center; border: 2px solid #374151; }
 
       #draft-controls {
-        bottom: 98px !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important;
+        bottom: 128px !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important;
         flex-direction: row; gap: 6px; padding: 6px 12px; z-index: 45;
       }
       #draft-controls.active { display: flex !important; }
@@ -381,10 +381,12 @@
   <div id="mobile-dpad" class="panel">
     <div style="display:flex;flex-direction:column;align-items:center;gap:2px;">
       <button class="dpad-btn" onclick="panCamera(0, -1)">▲</button>
+      <button class="dpad-btn" onclick="zoomCamera(1)">⊕</button>
       <div style="display:flex;gap:2px;">
         <button class="dpad-btn" onclick="panCamera(-1, 0)">◀</button>
         <button class="dpad-btn" onclick="panCamera(1, 0)">▶</button>
       </div>
+      <button class="dpad-btn" onclick="zoomCamera(-1)">⊖</button>
       <button class="dpad-btn" onclick="panCamera(0, 1)">▼</button>
     </div>
   </div>
@@ -734,6 +736,19 @@ function panCamera(dx, dy) {
   const panAmount = 150 / zoom;
   camX += dx * panAmount;
   camY += dy * panAmount;
+  updateUrlHash();
+}
+
+function zoomCamera(delta) {
+  const zoomFactor = delta > 0 ? 1.25 : 0.8;
+  const newZoom = Math.min(60, Math.max(0.2, zoom * zoomFactor));
+  const halfW = canvas.width / 2;
+  const halfH = canvas.height / 2;
+  const worldX = (canvas.width / 2 - halfW) / zoom + camX;
+  const worldY = (canvas.height / 2 - halfH) / zoom + camY;
+  zoom = newZoom;
+  camX = worldX - (canvas.width / 2 - halfW) / zoom;
+  camY = worldY - (canvas.height / 2 - halfH) / zoom;
   updateUrlHash();
 }
 
