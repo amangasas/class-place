@@ -471,6 +471,7 @@ let boxFilled = false;
 let shapeStart = null; // {x, y} world coords
 let shapeEnd = null;   // {x, y} world coords
 let livePreviewPixels = []; // pixels to draw as live preview (not in draftPixels)
+let shiftDown = false;
 
 // Chat
 let chatOpen = false;
@@ -758,17 +759,59 @@ function applyFill(x, y) {
 // Compute live shape preview pixels (capped at remaining)
 function updateShapePreview() {
   if (!shapeStart || !shapeEnd) { livePreviewPixels = []; return; }
+
+  let endX = shapeEnd.x;
+  let endY = shapeEnd.y;
+
+  if (shiftDown) {
+    if (activeTool === 'box') {
+      const dx = endX - shapeStart.x;
+      const dy = endY - shapeStart.y;
+      const size = Math.max(Math.abs(dx), Math.abs(dy));
+      endX = shapeStart.x + (dx >= 0 ? size : -size);
+      endY = shapeStart.y + (dy >= 0 ? size : -size);
+    } else if (activeTool === 'circle') {
+      const dx = Math.abs(endX - shapeStart.x);
+      const dy = Math.abs(endY - shapeStart.y);
+      const r = Math.max(dx, dy);
+      endX = shapeStart.x + (endX >= shapeStart.x ? r : -r);
+      endY = shapeStart.y + (endY >= shapeStart.y ? r : -r);
+    } else if (activeTool === 'line') {
+      const dx = endX - shapeStart.x;
+      const dy = endY - shapeStart.y;
+      const adx = Math.abs(dx);
+      const ady = Math.abs(dy);
+      if (adx >= ady) {
+        if (adx > ady * 0.5) {
+          const abs = Math.max(adx, ady);
+          endX = shapeStart.x + (dx >= 0 ? abs : -abs);
+          endY = shapeStart.y + (dy >= 0 ? abs : -abs);
+        } else {
+          endY = shapeStart.y;
+        }
+      } else {
+        if (ady > adx * 0.5) {
+          const abs = Math.max(adx, ady);
+          endX = shapeStart.x + (dx >= 0 ? abs : -abs);
+          endY = shapeStart.y + (dy >= 0 ? abs : -abs);
+        } else {
+          endX = shapeStart.x;
+        }
+      }
+    }
+  }
+
   const maxPixels = remainingAvailablePixels();
   let pixels = [];
   if (activeTool === 'line') {
-    pixels = bresenhamLine(shapeStart.x, shapeStart.y, shapeEnd.x, shapeEnd.y);
+    pixels = bresenhamLine(shapeStart.x, shapeStart.y, endX, endY);
   } else if (activeTool === 'box') {
-    pixels = boxPixels(shapeStart.x, shapeStart.y, shapeEnd.x, shapeEnd.y, boxFilled);
+    pixels = boxPixels(shapeStart.x, shapeStart.y, endX, endY, boxFilled);
   } else if (activeTool === 'circle') {
-    const cx = (shapeStart.x + shapeEnd.x) / 2;
-    const cy = (shapeStart.y + shapeEnd.y) / 2;
-    const rx = Math.abs(shapeEnd.x - shapeStart.x) / 2;
-    const ry = Math.abs(shapeEnd.y - shapeStart.y) / 2;
+    const cx = (shapeStart.x + endX) / 2;
+    const cy = (shapeStart.y + endY) / 2;
+    const rx = Math.abs(endX - shapeStart.x) / 2;
+    const ry = Math.abs(endY - shapeStart.y) / 2;
     pixels = circlePixels(cx, cy, rx, ry, boxFilled);
   }
   // Cap at remaining available pixels
@@ -1258,6 +1301,7 @@ function confirmDraft() {
 
 window.addEventListener('keydown', e => {
   const key = e.key || '';
+  if (key === 'Shift') shiftDown = true;
   if (document.querySelector('.modal-bg.open')) {
     if (e.key === 'Escape') closeModals();
     return;
@@ -1281,6 +1325,9 @@ window.addEventListener('keydown', e => {
   else if (key.toLowerCase() === 'c') { setTool('circle'); }
   else if (key.toLowerCase() === 'i') { setTool('eyedropper'); }
   else if (key.toLowerCase() === 'g') { setTool('fill'); }
+});
+window.addEventListener('keyup', e => {
+  if (e.key === 'Shift') shiftDown = false;
 });
 function toggleHud() { document.getElementById('hud').classList.toggle('hidden'); }
 function openModal(id) { document.getElementById(id).classList.add('open'); }
