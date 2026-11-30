@@ -736,7 +736,8 @@ function drawStencil() {
       dimLabel.style.top = (sy + h - 14) + 'px';
     }
   } else {
-    document.getElementById('stencil-dim-label')?.style.display = 'none';
+    const dimLabel = document.getElementById('stencil-dim-label');
+    if (dimLabel) dimLabel.style.display = 'none';
   }
 }
 
