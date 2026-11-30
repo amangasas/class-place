@@ -43,7 +43,7 @@
 
     /* Mode switcher bar */
     #mode-bar {
-      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      position: fixed; bottom: 115px; left: 50%; transform: translateX(-50%);
       display: flex; gap: 6px; background: rgba(24,24,28,0.92); border: 1px solid #333;
       border-radius: 10px; padding: 6px; z-index: 40;
     }
@@ -51,7 +51,7 @@
     .mode-btn.active { background: #f59e0b; color: #000; }
 
     #draft-controls {
-      position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+      position: fixed; bottom: 165px; left: 50%; transform: translateX(-50%);
       display: none; gap: 8px; align-items: center;
     }
     #draft-controls.active { display: flex; }
@@ -1068,27 +1068,41 @@ function escapeHtml(t) { return t.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
 // Pixel shop config constant
 const CONFIG_SHOP_PIXEL_PACK_COST = 15;
 
-// Init
-renderPalette();
-initSession();
-connectWS();
-setInterval(() => {
-  if (!currentUser) return;
-  const timerEl = document.getElementById('regen-timer');
-  if (currentUser.pixels >= currentUser.maxCap) {
-    timerEl.textContent = currentUser.pixels > currentUser.maxCap ? 'Bonus pixels active!' : 'Tank Full';
-  } else {
-    if (currentUser.nextRegenIn > 0) currentUser.nextRegenIn--;
-    if (currentUser.nextRegenIn <= 0) {
-      currentUser.pixels++;
-      currentUser.nextRegenIn = currentUser.pixels < currentUser.maxCap ? CFG.REGEN_SECONDS : 0;
-      updateDraftUI();
-    }
-    timerEl.textContent = currentUser.pixels < currentUser.maxCap ? 'Next pixel in ' + currentUser.nextRegenIn + 's' : 'Tank Full';
-  }
-}, 1000);
-fetchConfig();
-requestAnimationFrame(render);
+// Init — wrapped in DOMContentLoaded with try/catch so the render loop
+// always starts even if API is unreachable or not logged in.
+function initApp() {
+  try { renderPalette(); } catch (e) { console.error('renderPalette error:', e); }
+  try { resize(); } catch (e) { console.error('resize error:', e); }
+  try { initSession(); } catch (e) { console.error('initSession error:', e); }
+  try { connectWS(); } catch (e) { console.error('connectWS error:', e); }
+  try { fetchConfig(); } catch (e) { console.error('fetchConfig error:', e); }
+
+  setInterval(() => {
+    try {
+      if (!currentUser) return;
+      const timerEl = document.getElementById('regen-timer');
+      if (currentUser.pixels >= currentUser.maxCap) {
+        timerEl.textContent = currentUser.pixels > currentUser.maxCap ? 'Bonus pixels active!' : 'Tank Full';
+      } else {
+        if (currentUser.nextRegenIn > 0) currentUser.nextRegenIn--;
+        if (currentUser.nextRegenIn <= 0) {
+          currentUser.pixels++;
+          currentUser.nextRegenIn = currentUser.pixels < currentUser.maxCap ? CFG.REGEN_SECONDS : 0;
+          updateDraftUI();
+        }
+        timerEl.textContent = currentUser.pixels < currentUser.maxCap ? 'Next pixel in ' + currentUser.nextRegenIn + 's' : 'Tank Full';
+      }
+    } catch (e) { console.error('regen timer error:', e); }
+  }, 1000);
+
+  try { requestAnimationFrame(render); } catch (e) { console.error('render error:', e); }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initApp);
+} else {
+  initApp();
+}
 
 </script>
 </body>
