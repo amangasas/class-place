@@ -583,7 +583,7 @@ const draftPixels = new Map();
 let token = localStorage.getItem('place_token');
 let currentUser = null;
 let ws = null;
-let CFG = { REGEN_SECONDS: 30, VIP_REGEN_SECONDS: 15, XP_PER_LEVEL: 50, CLAN_CREATE_COST: 100, SHOP_PIXEL_PACK_COST: 30, SHOP_PIXEL_PACK_AMOUNT: 20, SHOP_MAX_CAP_COST: 50, SHOP_MAX_CAP_AMOUNT: 10, VIP_COST: 1000 };
+let CFG = { REGEN_SECONDS: 30, VIP_REGEN_SECONDS: 15, PREMIUM_REGEN_SECONDS: 1, XP_PER_LEVEL: 50, CLAN_CREATE_COST: 100, SHOP_PIXEL_PACK_COST: 30, SHOP_PIXEL_PACK_AMOUNT: 20, SHOP_MAX_CAP_COST: 50, SHOP_MAX_CAP_AMOUNT: 10, VIP_COST: 1000, PREMIUM_COST: 5000, ADMIN_COST: 10000 };
 
 // Mode system
 let mode = 'DRAW'; // MOVE, DRAW, ERASE
@@ -617,6 +617,9 @@ let isMobile = false;
 
 // Chat dedup
 let seenChatIds = new Set();
+
+// Health check
+let consecutiveHealthFails = 0;
 
 // Inspect tooltip
 const inspectEl = document.getElementById('inspect-tooltip');
@@ -1004,6 +1007,10 @@ async function fetchChunk(cx, cy) {
   const key = cx + '_' + cy;
   if (loadedChunks.has(key) || pendingChunks.has(key)) return;
   if (cx < 0 || cy < 0 || cx >= Math.ceil(CANVAS_SIZE / CHUNK_SIZE) || cy >= Math.ceil(CANVAS_SIZE / CHUNK_SIZE)) return;
+  // Throttle: max 6 concurrent chunk requests
+  let activeFetches = 0;
+  pendingChunks.forEach(k => { if (pendingChunks.has(k)) activeFetches++; });
+  if (activeFetches >= 6) return;
   pendingChunks.add(key);
   try {
     const res = await fetch(API_URL + '/api/chunk/' + cx + '/' + cy);
@@ -1508,7 +1515,7 @@ function updateHUD() {
     document.getElementById('chat-toggle').style.display = 'none';
     return;
   }
-  const vipChip = currentUser.isVip ? '<span class="vip-chip">VIP</span>' : '';
+  const vipChip = currentUser.role === 'vip' || currentUser.role === 'premium' || currentUser.role === 'admin' || currentUser.role === 'owner' ? '<span class="vip-chip">' + (currentUser.role === 'owner' ? 'OWNER' : currentUser.role === 'admin' ? 'ADMIN' : currentUser.role === 'premium' ? 'PREMIUM' : 'VIP') + '</span>' : '';
   document.getElementById('user-info').innerHTML = 'Logged in as: <strong style="color:' + (currentUser.nameColor || '#fff') + ';">' + currentUser.username + '</strong> (#' + currentUser.id + ')' + vipChip;
   document.getElementById('pixel-count').textContent = Math.max(0, currentUser.pixels - draftPixels.size);
   document.getElementById('pixel-cap').textContent = currentUser.maxCap;
@@ -1614,7 +1621,7 @@ function connectWS() {
         currentUser.regenSeconds = msg.user.regenSeconds;
         currentUser.clanId = msg.user.clanId;
         currentUser.totalPixelsPlaced = msg.user.totalPixelsPlaced;
-        currentUser.isVip = msg.user.isVip;
+        currentUser.role = msg.user.role || 'normal';
         currentUser.nameColor = msg.user.nameColor;
       }
       updateHUD();
@@ -1656,9 +1663,10 @@ let wsReconnectScheduled = false;
 async function checkServerHealth() {
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3500);
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
     const res = await fetch(API_URL + '/api/health', { signal: controller.signal });
     clearTimeout(timeoutId);
+    consecutiveHealthFails = 0;
     const wasOnline = serverOnline;
     serverOnline = res.ok;
     const overlay = document.getElementById('offline-overlay');
@@ -1678,9 +1686,12 @@ async function checkServerHealth() {
       }
     }
   } catch (e) {
-    serverOnline = false;
-    document.getElementById('offline-overlay').style.display = 'flex';
-    document.getElementById('offline-status').textContent = 'Server unreachable — retrying in 5s…';
+    consecutiveHealthFails++;
+    if (consecutiveHealthFails >= 3) {
+      serverOnline = false;
+      document.getElementById('offline-overlay').style.display = 'flex';
+      document.getElementById('offline-status').textContent = 'Server unreachable — retrying in 5s…';
+    }
   }
 }
 
@@ -2190,14 +2201,16 @@ function openProfile() {
   document.getElementById('profile-xp').textContent = currentUser.xp;
   document.getElementById('profile-coins').textContent = currentUser.coins;
   document.getElementById('profile-pixels').textContent = currentUser.totalPixelsPlaced || 0;
-  document.getElementById('profile-vip').textContent = currentUser.isVip ? 'Yes' : 'No';
+  document.getElementById('profile-vip').textContent = currentUser.role === 'normal' ? 'No' : currentUser.role.toUpperCase();
   document.getElementById('profile-name-color').value = currentUser.nameColor || '#ffffff';
-  document.getElementById('profile-title').textContent = currentUser.isVip ? 'User Profile (VIP)' : 'User Profile';
-  document.getElementById('profile-name-color').disabled = !currentUser.isVip;
+  const userRank = ROLE_RANK[currentUser.role] || 0;
+  document.getElementById('profile-title').textContent = userRank >= ROLE_RANK.vip ? 'User Profile (' + currentUser.role.toUpperCase() + ')' : 'User Profile';
+  document.getElementById('profile-name-color').disabled = userRank < ROLE_RANK.vip;
   openModal('profile-modal');
 }
 function saveProfileSettings() {
-  if (!currentUser || !currentUser.isVip) return;
+  const userRank = ROLE_RANK[currentUser.role] || 0;
+  if (!currentUser || userRank < ROLE_RANK.vip) return;
   const color = document.getElementById('profile-name-color').value;
   fetch(API_URL + '/api/user/settings', {
     method: 'POST',
@@ -2232,7 +2245,7 @@ function loadLeaderboard() {
       (d.leaderboard || []).forEach((entry, idx) => {
         const div = document.createElement('div');
         div.className = 'leaderboard-row';
-        const vipBadge = entry.isVip ? '<span class="vip-badge">VIP</span>' : '';
+        const vipBadge = entry.role && entry.role !== 'normal' ? '<span class="vip-badge">' + entry.role.toUpperCase() + '</span>' : '';
         const clanTag = entry.clanName ? '[' + entry.clanName + '] ' : '';
         div.innerHTML = '<span class="leaderboard-rank">#' + (idx + 1) + '</span><div class="leaderboard-user">' + clanTag + '<strong>' + entry.username + '</strong>' + vipBadge + '</div><span class="leaderboard-val">' + entry.totalPixelsPlaced + '</span>';
         cont.appendChild(div);
@@ -2392,11 +2405,12 @@ function initApp() {
     if (currentUser.pixels >= currentUser.maxCap) {
       timerEl.textContent = currentUser.pixels > currentUser.maxCap ? 'Bonus pixels active!' : 'Tank Full';
     } else {
-      const regenText = currentUser.isVip ? '15s VIP' : '30s';
+      const roleRegen = currentUser.role === 'premium' || currentUser.role === 'admin' || currentUser.role === 'owner' ? CFG.PREMIUM_REGEN_SECONDS : (currentUser.role === 'vip' ? CFG.VIP_REGEN_SECONDS : CFG.REGEN_SECONDS);
+      const regenText = currentUser.role === 'premium' || currentUser.role === 'admin' || currentUser.role === 'owner' ? '1s ' + currentUser.role.toUpperCase() : (currentUser.role === 'vip' ? '15s VIP' : '30s');
       if (currentUser.nextRegenIn > 0) currentUser.nextRegenIn--;
       if (currentUser.nextRegenIn <= 0) {
         currentUser.pixels++;
-        currentUser.nextRegenIn = currentUser.pixels < currentUser.maxCap ? (currentUser.isVip ? CFG.VIP_REGEN_SECONDS : CFG.REGEN_SECONDS) : 0;
+        currentUser.nextRegenIn = currentUser.pixels < currentUser.maxCap ? roleRegen : 0;
         updateDraftUI();
       }
       timerEl.textContent = currentUser.pixels < currentUser.maxCap ? 'Next pixel in ' + currentUser.nextRegenIn + 's (' + regenText + ')' : 'Tank Full';
@@ -2445,7 +2459,7 @@ async function liveSync() {
           currentUser.maxCap = u.maxCap;
           currentUser.coins = u.coins;
           currentUser.level = u.level;
-          currentUser.isVip = u.isVip;
+          currentUser.role = u.role || 'normal';
           currentUser.nextRegenIn = u.nextRegenIn;
           currentUser.regenSeconds = u.regenSeconds;
           updateHUD();
