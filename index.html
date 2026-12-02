@@ -81,9 +81,10 @@
     #palette-panel {
       bottom: 14px; left: 50%; transform: translateX(-50%);
       display: flex; flex-direction: column; gap: 6px; align-items: center;
+      width: max-content; max-width: 96vw;
     }
     .palette-header { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #ccc; gap: 12px; }
-    .swatch-row { display: flex; gap: 5px; }
+    .swatch-row { display: flex; flex-wrap: nowrap; gap: 5px; }
     .swatch {
       width: 28px; height: 28px; border-radius: 6px; border: 2px solid #333; cursor: pointer;
       position: relative; display: flex; align-items: center; justify-content: center;
@@ -208,7 +209,44 @@
     .leaderboard-val { font-weight: 700; color: #4ade80; }
     .vip-badge { display:inline-block; padding:1px 6px; border-radius:8px; background:#a855f7; color:#fff; font-size:10px; margin-left:6px; }
 
+    /* Badge styles */
+    .badge-icon { width: 16px; height: 16px; margin-right: 4px; border: 1px solid #fff; border-radius: 3px; }
+    .badge-toast { background: rgba(15,23,42,0.95); border: 1px solid #334155; border-radius: 8px; padding: 10px; display: flex; gap: 10px; align-items: center; animation: slideIn 0.3s ease; }
+    .badge-toast-icon { width: 32px; height: 32px; border-radius: 6px; }
+    .badge-toast-text { color: #fff; }
+    .badge-toast-text div { font-size: 11px; color: #94a3b8; }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    /* Achievements grid in profile */
+    .badges-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 10px; }
+    .badge-item { aspect-ratio: 1; border: 2px solid #334155; border-radius: 6px; background: #020617; cursor: pointer; position: relative; overflow: hidden; }
+    .badge-item img { width: 100%; height: 100%; object-fit: cover; }
+    .badge-item.locked { opacity: 0.3; filter: grayscale(1); }
+    .badge-item.equipped { border-color: #fbbf24; box-shadow: 0 0 8px rgba(251,191,36,0.5); }
+    .badge-item .badge-lock { position: absolute; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; font-size: 10px; color: #94a3b8; }
+    .badge-item .badge-check { position: absolute; top: 4px; right: 4px; background: #22c55e; color: #fff; border-radius: 50%; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; }
+    .badge-item .badge-name { position: absolute; bottom: 2px; left: 0; right: 0; font-size: 9px; color: #fff; text-align: center; background: rgba(0,0,0,0.5); padding: 1px 4px; border-radius: 3px; }
+
     #mobile-color-edit { display: none !important; }
+    /* Desktop layout (min-width: 769px) */
+    @media (min-width: 769px) {
+      #mobile-dpad { display: none !important; }
+      #mobile-color-edit { display: none !important; }
+      #btn-chat-mobile { display: none !important; }
+      #palette-panel {
+        bottom: 14px !important; left: 50% !important; transform: translateX(-50%) !important;
+        width: auto !important; height: auto !important; padding: 6px !important; border-radius: 10px;
+        display: flex !important; flex-direction: column !important; gap: 6px !important;
+      }
+      #palette-panel .palette-header { display: flex !important; }
+      #palette-panel .swatch-row {
+        display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; gap: 5px; overflow: visible !important;
+        width: max-content !important; height: auto !important; max-height: none !important;
+      }
+      #palette-panel .swatch { width: 28px !important; height: 28px !important; min-width: 28px !important; min-height: 28px !important; font-size: 10px !important; flex-shrink: 0; }
+      #row-builtin, #row-custom { display: flex !important; flex-direction: row !important; width: auto !important; height: auto !important; max-height: none !important; overflow: visible !important; gap: 5px; }
+      #row-builtin::-webkit-scrollbar, #row-custom::-webkit-scrollbar { display: none !important; }
+    }
+
     @media (max-width: 768px) {
       /* Top Area: compact header */
       #top-left { top: 8px !important; left: 8px !important; padding: 6px 10px !important; font-size: 11px !important; border-radius: 8px; }
@@ -298,6 +336,33 @@
       #mobile-color-edit { display: block !important; margin-top: 4px; }
     }
   </style>
+  <style>
+    /* Desktop palette override - ensure all 16 swatches per row on PC */
+    @media (min-width: 769px) {
+      #palette-panel {
+        bottom: 14px !important; left: 50% !important; transform: translateX(-50%) !important;
+        width: max-content !important; max-width: none !important; height: auto !important;
+        padding: 6px !important; border-radius: 10px !important;
+        display: flex !important; flex-direction: column !important; gap: 6px !important;
+        align-items: center !important;
+      }
+      #palette-panel .palette-header { display: flex !important; }
+      #palette-panel .swatch-row {
+        display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important;
+        gap: 5px !important; overflow: visible !important; width: max-content !important;
+        height: auto !important; max-height: none !important;
+      }
+      #palette-panel .swatch {
+        width: 28px !important; height: 28px !important; min-width: 28px !important;
+        min-height: 28px !important; font-size: 10px !important; flex-shrink: 0;
+      }
+      #row-builtin, #row-custom {
+        display: flex !important; flex-direction: row !important; width: auto !important;
+        height: auto !important; max-height: none !important; overflow: visible !important;
+        gap: 5px !important;
+      }
+    }
+  </style>
 </head>
 <body>
 
@@ -350,15 +415,18 @@
     <div id="tank-bar">Pixels: <span id="pixel-count">0</span> / <span id="pixel-cap">100</span></div>
     <div id="level-row">Level: <span id="level-disp">1</span> &bull; XP: <span id="xp-disp">0</span>/<span id="xp-next">50</span> &bull; Coins: <span id="coins-disp">0</span></div>
     <div id="regen-timer"></div>
+    <div id="online-counter" style="font-size:11px;color:#22c556;margin-top:3px;">🟢 Online: 0</div>
     <div style="display:flex; gap:6px; flex-wrap:wrap;">
       <button id="btn-auth" onclick="openModal('auth-modal')">Login / Register</button>
       <button id="btn-blik" class="success" style="display:none;" onclick="openModal('blik-modal')">+ Buy Pixels (BLIK)</button>
       <button id="btn-shop" class="secondary" style="display:none;" onclick="loadShop(); openModal('shop-modal')">Shop</button>
       <button id="btn-clans" class="secondary" style="display:none;" onclick="renderClansModal()">Clans</button>
       <button id="btn-stencil" class="secondary" style="display:none;" onclick="openModal('stencil-modal')">Stencils</button>
-      <button id="btn-leaderboard" class="secondary" style="display:none;" onclick="openModal('leaderboard-modal')">Ranking</button>
-      <button id="btn-chat-mobile" class="secondary" onclick="toggleChat()" style="display:none;">Chat</button>
-      <button class="secondary" onclick="toggleHud()">Hide UI (Tab)</button>
+  <button id="btn-leaderboard" class="secondary" style="display:none;" onclick="openModal('leaderboard-modal')">Ranking</button>
+  <button id="btn-chat-mobile" class="secondary" onclick="toggleChat()" style="display:none;">Chat</button>
+  <button id="btn-profile" class="secondary" style="display:none;" onclick="openProfile()">Profile</button>
+  <button id="btn-settings" class="secondary" style="display:none;" onclick="openModal('settings-modal')">⚙️ Settings</button>
+  <button class="secondary" onclick="toggleHud()">Hide UI (Tab)</button>
     </div>
   </div>
 
@@ -396,6 +464,8 @@
 
   <div id="draft-controls" class="panel">
     <span id="draft-label">Draft: 0 pixels</span>
+    <button id="btn-undo" class="secondary" onclick="doUndo()" title="Undo (Ctrl+Z)">↩ Undo</button>
+    <button id="btn-redo" class="secondary" onclick="doRedo()" title="Redo (Ctrl+Y)">↪ Redo</button>
     <button id="btn-eraser" class="secondary" onclick="toggleEraser()">Eraser (E): OFF</button>
     <button class="success" onclick="confirmDraft()">Place Pixels (Enter)</button>
     <button class="danger" onclick="clearDraft()">Clear All (Esc)</button>
@@ -514,27 +584,85 @@
 <div id="profile-modal" class="modal-bg">
   <div class="modal">
     <h2 id="profile-title">User Profile</h2>
+    <div id="profile-avatar" style="width:64px; height:64px; border-radius:8px; overflow:hidden; margin:0 auto 10px; border:2px solid #374151; background:#292945;"></div>
     <div class="profile-stat"><span>ID</span><span class="val" id="profile-id">-</span></div>
     <div class="profile-stat"><span>Username</span><span class="val" id="profile-username">-</span></div>
+    <div class="profile-stat"><span>Role</span><span class="val" id="profile-role">-</span></div>
     <div class="profile-stat"><span>Level</span><span class="val" id="profile-level">-</span></div>
+    <div class="profile-stat"><span>Role</span><span class="val" id="profile-role">-</span></div>
     <div class="profile-stat"><span>XP</span><span class="val" id="profile-xp">-</span></div>
     <div class="profile-stat"><span>Coins</span><span class="val" id="profile-coins">-</span></div>
     <div class="profile-stat"><span>Total Pixels Painted</span><span class="val" id="profile-pixels">-</span></div>
-    <div class="profile-stat"><span>VIP Status</span><span class="val" id="profile-vip">No</span></div>
+    <div class="profile-stat"><span>Unlocked Badges</span><span class="val" id="profile-badge-count">0</span></div>
+    <div id="profile-clan" style="margin-top:8px;"></div>
     <div style="margin-top:12px;"><strong>Chat Name Color</strong> (VIP only)</div>
     <input type="color" id="profile-name-color" />
     <p style="font-size:11px;color:#94a3b8;margin-top:6px;">VIPs can set a custom chat name color.</p>
+    <button id="profile-avatar-btn" class="success" onclick="openAvatarEditor()" style="width:100%;margin-top:10px;">Edit 128x128 Avatar</button>
     <button class="success" onclick="saveProfileSettings()" style="width:100%;margin-top:10px;">Save Settings</button>
+    <div id="profile-badges-section" style="margin-top:14px;">
+      <div style="font-weight:700; margin-bottom:6px; font-size:12px;">Achievements</div>
+      <div id="profile-badges-grid" class="badges-grid"></div>
+    </div>
     <button class="secondary" style="width:100%;" onclick="closeModals()">Close</button>
   </div>
 </div>
 
-<!-- Leaderboard Modal -->
+<!-- Avatar Editor Modal -->
+<div id="avatar-editor-modal" class="modal-bg">
+  <div class="modal" style="width:480px;">
+    <h2>Avatar Editor (128x128)</h2>
+    <div style="display:flex; gap:20px; align-items:flex-start; margin-bottom:14px;">
+      <div style="flex:1;">
+        <div style="font-size:12px;color:#94a3b8;margin-bottom:6px;">Canvas</div>
+        <canvas id="avatar-canvas" width="384" height="384" style="width:384px;height:384px;background:#292945;border:2px solid #374151;cursor:crosshair;touch-action:none;" oncontextmenu="event.preventDefault()"></canvas>
+      </div>
+      <div style="flex:0 0 140px;">
+        <div style="font-size:12px;color:#94a3b8;margin-bottom:6px;">Tools</div>
+        <button class="tool-btn active" onclick="setAvatarTool('brush')" style="width:100%;margin-bottom:4px;">Brush</button>
+        <button class="tool-btn" onclick="setAvatarTool('eraser')" style="width:100%;margin-bottom:4px;">Eraser</button>
+        <button class="tool-btn" onclick="setAvatarTool('eyedropper')" style="width:100%;margin-bottom:4px;">Pick</button>
+        <button class="tool-btn" onclick="setAvatarTool('fill')" style="width:100%;margin-bottom:10px;">Fill</button>
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:6px;">Stencil (optional)</div>
+        <input type="file" id="avatar-stencil-import" accept="image/*" style="width:100%;margin-bottom:8px;"/>
+        <button class="secondary small" onclick="clearAvatarStencil()" style="width:100%;margin-bottom:10px;">Clear Stencil</button>
+        <button class="secondary small" onclick="clearAvatarCanvas()" style="width:100%;">Clear All</button>
+      </div>
+    </div>
+    <button class="success" onclick="saveAvatar()" style="width:100%;margin-top:10px;">Save Avatar</button>
+    <button class="secondary" style="width:100%;" onclick="closeModals()">Close</button>
+  </div>
+</div>
 <div id="leaderboard-modal" class="modal-bg">
   <div class="modal">
     <h2>Ranking</h2>
     <p style="font-size:12px;color:#94a3b8;margin-bottom:10px;">Top players by total pixels painted.</p>
     <div id="leaderboard-list" class="leaderboard-list"></div>
+    <button class="secondary" style="width:100%;" onclick="closeModals()">Close</button>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div id="settings-modal" class="modal-bg">
+  <div class="modal">
+    <h2>Settings</h2>
+    <div style="margin-bottom:12px;"><strong>Canvas Theme</strong></div>
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+      <label style="font-size:13px;">Dark Mode (#292945)</label>
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+        <input type="radio" name="canvasTheme" value="dark" id="theme-dark" />
+        <span style="width:24px; height:14px; background:#292945; border:2px solid #fff; border-radius:7px; position:relative;">
+          <span id="theme-dark-knob" style="position:absolute; top:1px; left:1px; width:12px; height:12px; background:#fff; border-radius:50%; transition:left 0.2s;"></span>
+        </span>
+      </label>
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+        <input type="radio" name="canvasTheme" value="light" id="theme-light" />
+        <span style="width:24px; height:14px; background:#ffffff; border:2px solid #333; border-radius:7px; position:relative;">
+          <span id="theme-light-knob" style="position:absolute; top:1px; right:1px; width:12px; height:12px; background:#333; border-radius:50%; transition:left 0.2s;"></span>
+        </span>
+      </label>
+    </div>
+    <p style="font-size:11px;color:#94a3b8;">Choose your canvas background theme. Preference is saved locally.</p>
     <button class="secondary" style="width:100%;" onclick="closeModals()">Close</button>
   </div>
 </div>
@@ -580,6 +708,35 @@ const loadedChunks = new Map();
 const pendingChunks = new Set();
 const draftPixels = new Map();
 
+// Draft undo/redo stacks
+const undoStack = [];
+const redoStack = [];
+const MAX_UNDO_STEPS = 50;
+
+function pushUndoSnapshot() {
+  undoStack.push(new Map(draftPixels));
+  if (undoStack.length > MAX_UNDO_STEPS) undoStack.shift();
+  redoStack.length = 0;
+}
+
+function doUndo() {
+  if (undoStack.length === 0) return;
+  redoStack.push(new Map(draftPixels));
+  const prev = undoStack.pop();
+  draftPixels.clear();
+  for (const [k, v] of prev) draftPixels.set(k, v);
+  updateDraftUI();
+}
+
+function doRedo() {
+  if (redoStack.length === 0) return;
+  undoStack.push(new Map(draftPixels));
+  const next = redoStack.pop();
+  draftPixels.clear();
+  for (const [k, v] of next) draftPixels.set(k, v);
+  updateDraftUI();
+}
+
 let token = localStorage.getItem('place_token');
 let currentUser = null;
 let ws = null;
@@ -612,6 +769,10 @@ let stencilDrag = false;
 let stencilResizing = false;
 let stencilLastMouse = { x: 0, y: 0 };
 
+// Achievement badges
+let unlockedBadges = []; // badge IDs unlocked by current user
+let equippedBadge = null; // currently equipped badge id
+
 // Mobile detection
 let isMobile = false;
 
@@ -620,6 +781,12 @@ let seenChatIds = new Set();
 
 // Health check
 let consecutiveHealthFails = 0;
+
+// Canvas theme (dark/light)
+let canvasTheme = localStorage.getItem('canvasTheme') || 'dark';
+
+// Double-tap pixel inspect tracking
+let lastInspectedPixel = { x: -1, y: -1, time: 0 };
 
 // Inspect tooltip
 const inspectEl = document.getElementById('inspect-tooltip');
@@ -791,7 +958,20 @@ function remainingAvailablePixels() {
   return Math.max(0, currentUser.pixels - draftPixels.size);
 }
 
-// Get pixel color at world coords (draftPixels first, then loadedChunks, default #FFFFFF)
+// Get effective pixel color at world coords (draftPixels first, then loadedChunks, 'BLANK' if unpainted)
+function getEffectivePixelColor(x, y) {
+  const draft = draftPixels.get(x + ',' + y);
+  if (draft) return draft.toUpperCase();
+  const chunkKey = Math.floor(x / CHUNK_SIZE) + '_' + Math.floor(y / CHUNK_SIZE);
+  const chunk = loadedChunks.get(chunkKey);
+  if (chunk) {
+    const val = chunk.get(x + ',' + y);
+    if (val) return pixelColorOf(val).toUpperCase();
+  }
+  return 'BLANK';
+}
+
+// Keep getPixelColorAt for backward compatibility (eyedropper etc.)
 function getPixelColorAt(x, y) {
   const draft = draftPixels.get(x + ',' + y);
   if (draft) return draft;
@@ -854,17 +1034,17 @@ function circlePixels(cx, cy, rx, ry, filled) {
 }
 
 // Capped flood fill (BFS, 4-directional)
-function floodFill(startX, startY, targetColor, maxPixels) {
+function floodFill(startX, startY, targetState, maxPixels) {
   const filled = [];
   const visited = new Set();
   const queue = [{ x: startX, y: startY }];
   visited.add(startX + ',' + startY);
-  const tc = targetColor.toLowerCase();
+  const tc = targetState.toUpperCase();
   while (queue.length > 0 && filled.length < maxPixels) {
     const cur = queue.shift();
     const key = cur.x + ',' + cur.y;
-    const pc = getPixelColorAt(cur.x, cur.y);
-    if (!pc || pc.toLowerCase() !== tc) continue;
+    const pc = getEffectivePixelColor(cur.x, cur.y);
+    if (!pc || pc !== tc) continue;
     filled.push({ x: cur.x, y: cur.y });
     for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
       const nx = cur.x + dx, ny = cur.y + dy;
@@ -902,11 +1082,12 @@ function applyEyedropper(x, y) {
 // Apply flood fill
 function applyFill(x, y) {
   if (!currentUser) return;
-  const targetColor = getPixelColorAt(x, y);
+  const targetState = getEffectivePixelColor(x, y);
   const maxPixels = remainingAvailablePixels();
   if (maxPixels <= 0) return;
-  const filled = floodFill(x, y, targetColor, maxPixels);
+  const filled = floodFill(x, y, targetState, maxPixels);
   const color = getSelectedColor();
+  pushUndoSnapshot();
   let added = 0;
   for (const p of filled) {
     if (draftPixels.size >= currentUser.pixels) break;
@@ -978,6 +1159,7 @@ function updateShapePreview() {
 function commitShape() {
   if (!shapeStart || !shapeEnd) return;
   const color = getSelectedColor();
+  pushUndoSnapshot();
   let added = 0;
   for (const p of livePreviewPixels) {
     if (draftPixels.size >= currentUser.pixels) break;
@@ -1037,14 +1219,14 @@ function render() {
   const boardTop = Math.max(0, (0 - camY) * zoom + halfH);
   const boardRight = Math.min(canvas.width, (CANVAS_SIZE - camX) * zoom + halfW);
   const boardBottom = Math.min(canvas.height, (CANVAS_SIZE - camY) * zoom + halfH);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = canvasTheme === 'light' ? '#ffffff' : '#292945';
   if (boardRight > boardLeft && boardBottom > boardTop) {
     ctx.fillRect(boardLeft, boardTop, boardRight - boardLeft, boardBottom - boardTop);
   }
 
-  // Grid lines (drawn directly on white background, beneath pixels)
+  // Grid lines (drawn directly on background, beneath pixels)
   if (zoom >= 8) {
-    ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+    ctx.strokeStyle = canvasTheme === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255, 255, 255, 0.07)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let x = minX; x <= maxX + 1; x++) {
@@ -1381,7 +1563,24 @@ canvas.addEventListener('wheel', e => {
 canvas.addEventListener('click', e => {
   if (e.button !== 0) return;
   if (mode === 'MOVE') {
-    inspectAt(e.clientX, e.clientY, hoverX, hoverY);
+    const hx = hoverX, hy = hoverY;
+    const now = Date.now();
+    if (lastInspectedPixel && lastInspectedPixel.x === hx && lastInspectedPixel.y === hy && now - lastInspectedPixel.time < 400) {
+      // Double-tap on same pixel -> open profile
+      lastInspectedPixel = { x: -1, y: -1, time: 0 };
+      inspectEl.classList.remove('visible');
+      const chunkKey = `${Math.floor(hx / CHUNK_SIZE)}_${Math.floor(hy / CHUNK_SIZE)}`;
+      const chunk = loadedChunks.get(chunkKey);
+      if (chunk) {
+        const val = chunk.get(hx + ',' + hy);
+        if (val && val.userId) {
+          openPublicProfile(val.userId);
+        }
+      }
+      return;
+    }
+    lastInspectedPixel = { x: hx, y: hy, time: now };
+    inspectAt(e.clientX, e.clientY, hx, hy);
     return;
   }
   if (!currentUser) return openModal('auth-modal');
@@ -1397,11 +1596,13 @@ function inspectAt(clientX, clientY, x, y) {
   if (!val) { inspectEl.classList.remove('visible'); return; }
   const color = pixelColorOf(val);
   const owner = val.username || 'Unknown';
+  const ownerId = val.userId || null;
   const clanTag = val.clanName ? '[' + val.clanName + '] ' : '';
-  inspectPixel = { x, y, color, owner, tag: clanTag };
+  inspectPixel = { x, y, color, owner, tag: clanTag, ownerId };
   inspectEl.style.left = (clientX + 15) + 'px';
   inspectEl.style.top = (clientY + 15) + 'px';
-  inspectEl.textContent = clanTag + owner + '  (' + x + ', ' + y + ')  ' + color;
+  const ownerHtml = ownerId ? '<span style="text-decoration:underline;cursor:pointer;" onclick="openPublicProfile(' + ownerId + ')">' + escapeHtml(owner) + '</span>' : escapeHtml(owner);
+  inspectEl.innerHTML = clanTag + ownerHtml + '  (' + x + ', ' + y + ')  ' + color;
   inspectEl.style.background = color;
   inspectEl.style.color = getContrastColor(color);
   inspectEl.classList.add('visible');
@@ -1420,10 +1621,11 @@ function applyToolAtMouse(clientX, clientY) {
   const w = worldFromClient(clientX, clientY);
   if (w.x < 0 || w.x >= CANVAS_SIZE || w.y < 0 || w.y >= CANVAS_SIZE) return;
   const key = w.x + ',' + w.y;
-  if (mode === 'ERASE' || eraserMode) {
-    if (draftPixels.delete(key)) updateDraftUI();
+    if (mode === 'ERASE' || eraserMode) {
+    if (draftPixels.delete(key)) { pushUndoSnapshot(); updateDraftUI(); }
   } else {
     if (!draftPixels.has(key) && draftPixels.size >= currentUser.pixels) return;
+    pushUndoSnapshot();
     draftPixels.set(key, getSelectedColor());
     updateDraftUI();
   }
@@ -1445,6 +1647,8 @@ function updateDraftUI() {
 
 function clearDraft() {
   draftPixels.clear();
+  undoStack.length = 0;
+  redoStack.length = 0;
   updateDraftUI();
 }
 
@@ -1455,7 +1659,10 @@ function confirmDraft() {
     return { x, y, color };
   });
   ws.send(JSON.stringify({ type: 'PLACE_BATCH', token, pixels }));
-  clearDraft();
+  draftPixels.clear();
+  undoStack.length = 0;
+  redoStack.length = 0;
+  updateDraftUI();
 }
 
 window.addEventListener('keydown', e => {
@@ -1484,6 +1691,8 @@ window.addEventListener('keydown', e => {
   else if (key.toLowerCase() === 'c') { setTool('circle'); }
   else if (key.toLowerCase() === 'i') { setTool('eyedropper'); }
   else if (key.toLowerCase() === 'g') { setTool('fill'); }
+  else if (e.key.toLowerCase() === 'z' && e.ctrlKey) { e.preventDefault(); doUndo(); }
+  else if (key.toLowerCase() === 'y' && e.ctrlKey) { e.preventDefault(); doRedo(); }
 });
 window.addEventListener('keyup', e => {
   if (e.key === 'Shift') shiftDown = false;
@@ -1513,6 +1722,7 @@ function updateHUD() {
     document.getElementById('btn-stencil').style.display = 'none';
     document.getElementById('btn-leaderboard').style.display = 'none';
     document.getElementById('chat-toggle').style.display = 'none';
+    document.getElementById('online-counter').style.display = 'none';
     return;
   }
   const vipChip = currentUser.role === 'vip' || currentUser.role === 'premium' || currentUser.role === 'admin' || currentUser.role === 'owner' ? '<span class="vip-chip">' + (currentUser.role === 'owner' ? 'OWNER' : currentUser.role === 'admin' ? 'ADMIN' : currentUser.role === 'premium' ? 'PREMIUM' : 'VIP') + '</span>' : '';
@@ -1530,8 +1740,9 @@ function updateHUD() {
   document.getElementById('btn-clans').style.display = 'inline-block';
   document.getElementById('btn-stencil').style.display = 'inline-block';
   document.getElementById('btn-leaderboard').style.display = 'inline-block';
-  document.getElementById('chat-toggle').style.display = 'inline-block';
-  document.getElementById('blik-code').textContent = 'USER' + currentUser.id;
+    document.getElementById('chat-toggle').style.display = 'inline-block';
+    document.getElementById('online-counter').style.display = 'block';
+    document.getElementById('blik-code').textContent = 'USER' + currentUser.id;
 }
 
 // ================= AUTH & WEBSOCKETS =================
@@ -1559,6 +1770,8 @@ async function submitAuth(type) {
 
 function setUser(user) {
   currentUser = user;
+  unlockedBadges = user.unlockedBadges || [];
+  equippedBadge = user.equippedBadge || null;
   updateHUD();
   fetchClanData();
   fetchStencils();
@@ -1643,6 +1856,18 @@ function connectWS() {
       }
     } else if (msg.type === 'ERROR') {
       alert(msg.error);
+    } else if (msg.type === 'ONLINE_COUNT') {
+      document.getElementById('online-counter').textContent = '🟢 Online: ' + msg.count;
+    } else if (msg.type === 'BADGE_UNLOCKED') {
+      const newBadges = msg.badges || [];
+      newBadges.forEach(b => {
+        if (!unlockedBadges.includes(b.id)) unlockedBadges.push(b.id);
+      });
+      showBadgeToast(newBadges);
+      // Update profile modal if open
+      if (document.getElementById('profile-modal').classList.contains('open')) {
+        renderBadgesGrid();
+      }
     }
   };
   ws.onclose = () => setTimeout(connectWS, 3000);
@@ -1729,7 +1954,7 @@ function loadShop() {
     <button class="success" onclick="buyShop('pixels')" style="width:100%;margin-bottom:8px;">Buy +${pp.amount} Pixels (${pp.cost} coins)</button>
     <div style="margin-bottom:10px;"><strong>Upgrade Max Pixel Cap</strong> &bull; +${mc.amount} permanent cap for ${mc.cost} coins</div>
     <button class="success" onclick="buyShop('maxcap')" style="width:100%;margin-bottom:8px;">Upgrade Max Cap (${mc.cost} coins)</button>
-    <div style="margin-bottom:10px;"><strong>VIP Rank</strong> &bull; Permanent VIP + 20s regen + custom chat color for ${CFG.VIP_COST || 1000} coins</div>
+    <div style="margin-bottom:10px;"><strong>VIP Rank</strong> &bull; 20s pixel regeneration (down from 30s) + Custom Chat Name Color for ${CFG.VIP_COST || 1000} coins</div>
     <button class="success" onclick="buyShop('vip')" style="width:100%;">Buy VIP Rank (${CFG.VIP_COST || 1000} coins)</button>
   `;
   fetch(API_URL + '/api/shop')
@@ -1741,7 +1966,7 @@ function loadShop() {
         <button class="success" onclick="buyShop('pixels')" style="width:100%;margin-bottom:8px;">Buy +${pp2.amount} Pixels (${pp2.cost} coins)</button>
         <div style="margin-bottom:10px;"><strong>Upgrade Max Pixel Cap</strong> &bull; +${mc2.amount} permanent cap for ${mc2.cost} coins</div>
         <button class="success" onclick="buyShop('maxcap')" style="width:100%;margin-bottom:8px;">Upgrade Max Cap (${mc2.cost} coins)</button>
-        <div style="margin-bottom:10px;"><strong>VIP Rank</strong> &bull; Permanent VIP + 20s regen + custom chat color for ${CFG.VIP_COST || 1000} coins</div>
+        <div style="margin-bottom:10px;"><strong>VIP Rank</strong> &bull; 20s pixel regeneration (down from 30s) + Custom Chat Name Color for ${CFG.VIP_COST || 1000} coins</div>
         <button class="success" onclick="buyShop('vip')" style="width:100%;">Buy VIP Rank (${CFG.VIP_COST || 1000} coins)</button>
       `;
     });
@@ -2202,11 +2427,146 @@ function openProfile() {
   document.getElementById('profile-coins').textContent = currentUser.coins;
   document.getElementById('profile-pixels').textContent = currentUser.totalPixelsPlaced || 0;
   document.getElementById('profile-vip').textContent = currentUser.role === 'normal' ? 'No' : currentUser.role.toUpperCase();
+  document.getElementById('profile-role').textContent = currentUser.role.toUpperCase();
   document.getElementById('profile-name-color').value = currentUser.nameColor || '#ffffff';
   const userRank = ROLE_RANK[currentUser.role] || 0;
   document.getElementById('profile-title').textContent = userRank >= ROLE_RANK.vip ? 'User Profile (' + currentUser.role.toUpperCase() + ')' : 'User Profile';
   document.getElementById('profile-name-color').disabled = userRank < ROLE_RANK.vip;
+  
+  // Avatar
+  const avatarEl = document.getElementById('profile-avatar');
+  if (currentUser.avatarData) {
+    avatarEl.style.backgroundImage = 'url(' + currentUser.avatarData + ')';
+    avatarEl.style.backgroundSize = 'cover';
+    avatarEl.style.backgroundPosition = 'center';
+  } else {
+    avatarEl.style.backgroundImage = 'none';
+    avatarEl.style.backgroundColor = '#292945';
+  }
+  
+  // Clan
+  const clanEl = document.getElementById('profile-clan');
+  if (currentUser.clanId) {
+    fetch(API_URL + '/api/clans/me', { headers: { 'Authorization': 'Bearer ' + token } })
+      .then(r => r.json()).then(d => {
+        if (d.clan) {
+          clanEl.innerHTML = '<div style="font-weight:700; margin-bottom:4px;">Clan</div><span class="val" style="color:#60a5fa;">' + d.clan.name + '</span>';
+        } else {
+          clanEl.innerHTML = '';
+        }
+      });
+  } else {
+    clanEl.innerHTML = '';
+  }
+  
+  // Badge count
+  document.getElementById('profile-badge-count').textContent = (unlockedBadges || []).length;
+  
+  // Show avatar editor only for self
+  document.getElementById('profile-avatar-btn').style.display = currentUser ? 'block' : 'none';
+  
+  renderBadgesGrid(currentUser.id);
   openModal('profile-modal');
+}
+
+function openPublicProfile(userId) {
+  fetch(API_URL + '/api/users/' + userId + '/profile')
+    .then(r => r.json()).then(d => {
+      if (d.error) { alert(d.error); return; }
+      document.getElementById('profile-id').textContent = d.id;
+      document.getElementById('profile-username').textContent = d.username;
+      document.getElementById('profile-level').textContent = d.level;
+      document.getElementById('profile-xp').textContent = d.xp;
+      document.getElementById('profile-coins').textContent = d.coins;
+      document.getElementById('profile-pixels').textContent = d.totalPixelsPlaced || 0;
+      document.getElementById('profile-vip').textContent = d.role === 'normal' ? 'No' : d.role.toUpperCase();
+      document.getElementById('profile-role').textContent = d.role.toUpperCase();
+      document.getElementById('profile-name-color').value = '#ffffff';
+      document.getElementById('profile-name-color').disabled = true;
+      document.getElementById('profile-title').textContent = d.username + '\'s Profile';
+      
+      const avatarEl = document.getElementById('profile-avatar');
+      if (d.avatarData) {
+        avatarEl.style.backgroundImage = 'url(' + d.avatarData + ')';
+        avatarEl.style.backgroundSize = 'cover';
+        avatarEl.style.backgroundPosition = 'center';
+      } else {
+        avatarEl.style.backgroundImage = 'none';
+        avatarEl.style.backgroundColor = '#292945';
+      }
+      
+      const clanEl = document.getElementById('profile-clan');
+      if (d.clanName) {
+        clanEl.innerHTML = '<div style="font-weight:700; margin-bottom:4px;">Clan</div><span class="val" style="color:#60a5fa;">' + d.clanName + '</span>';
+      } else {
+        clanEl.innerHTML = '';
+      }
+      
+      document.getElementById('profile-badge-count').textContent = (d.unlockedBadges || []).length;
+      document.getElementById('profile-avatar-btn').style.display = 'none';
+      unlockedBadges = d.unlockedBadges || [];
+      equippedBadge = d.equippedBadge || null;
+      renderBadgesGrid(d.id);
+      openModal('profile-modal');
+    });
+}
+
+function renderBadgesGrid(userId) {
+  const cont = document.getElementById('profile-badges-grid');
+  if (!cont) return;
+  cont.innerHTML = '';
+  const badgeNames = {
+    'pixels_1': '1 pixel', 'pixels_100': '100 pixels', 'pixels_10000': '10k pixels', 'pixels_100000': '100k pixels',
+    'pixels_1000000': '1M pixels', 'pixels_10000000': '10M pixels', 'pixels_100000000': '100M pixels', 'pixels_1000000000': '1B pixels',
+    'coins_1': '1 coin', 'coins_100': '100 coins', 'coins_1000': '1k coins', 'coins_10000': '10k coins',
+    'coins_100000': '100k coins', 'coins_1000000': '1M coins', 'coins_10000000': '10M coins', 'coins_100000000': '100M coins',
+    'level_250': 'Level 250', 'level_500': 'Level 500', 'level_750': 'Level 750', 'level_1000': 'Level 1000',
+    'level_2000': 'Level 2000', 'level_3000': 'Level 3000', 'level_4000': 'Level 4000', 'level_5000': 'Level 5000'
+  };
+  const userBadges = userId === currentUser.id ? (unlockedBadges || []) : unlockedBadges;
+  const userEquipped = userId === currentUser.id ? equippedBadge : equippedBadge;
+  ACHIEVEMENTS.forEach(ach => {
+    const isUnlocked = userBadges.includes(ach.id);
+    const isEquipped = userEquipped === ach.id;
+    const div = document.createElement('div');
+    div.className = 'badge-item' + (isUnlocked ? '' : ' locked') + (isEquipped ? ' equipped' : '');
+    if (isUnlocked) {
+      div.onclick = () => {
+        if (!isUnlocked) return;
+        equippedBadge = ach.id;
+        fetch(API_URL + '/api/user/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ equippedBadge: equippedBadge })
+        }).then(r => r.json()).then(d => {
+          if (d.error) { alert(d.error); return; }
+          renderBadgesGrid();
+          updateHUD();
+        });
+      };
+    }
+    const img = document.createElement('img');
+    img.src = 'badges/' + ach.id + '.png';
+    img.alt = ach.id;
+    div.appendChild(img);
+    if (!isUnlocked) {
+      const lock = document.createElement('div');
+      lock.className = 'badge-lock';
+      lock.textContent = 'LOCKED';
+      div.appendChild(lock);
+    }
+    if (isEquipped) {
+      const check = document.createElement('div');
+      check.className = 'badge-check';
+      check.textContent = '✓';
+      div.appendChild(check);
+    }
+    const name = document.createElement('div');
+    name.className = 'badge-name';
+    name.textContent = ach.name;
+    div.appendChild(name);
+    cont.appendChild(div);
+  });
 }
 function saveProfileSettings() {
   const userRank = ROLE_RANK[currentUser.role] || 0;
@@ -2223,6 +2583,220 @@ function saveProfileSettings() {
     closeModals();
   });
 }
+
+// ================= AVATAR EDITOR =================
+let avatarCanvas = null;
+let avatarCtx = null;
+let avatarTool = 'brush';
+let avatarStencilImg = null;
+let avatarStencilData = null;
+
+function openAvatarEditor() {
+  if (!currentUser) return;
+  const modal = document.getElementById('avatar-editor-modal');
+  modal.classList.add('open');
+  const canvasEl = document.getElementById('avatar-canvas');
+  avatarCanvas = canvasEl;
+  avatarCtx = canvasEl.getContext('2d');
+  // Draw current avatar or blank
+  avatarCtx.fillStyle = '#292945';
+  avatarCtx.fillRect(0, 0, 384, 384);
+  if (currentUser.avatarData) {
+    const img = new Image();
+    img.onload = () => avatarCtx.drawImage(img, 0, 0, 384, 384);
+    img.src = currentUser.avatarData;
+  }
+  // Draw grid
+  avatarCtx.strokeStyle = 'rgba(255,255,255,0.08)';
+  avatarCtx.lineWidth = 1;
+  for (let i = 0; i <= 128; i++) {
+    const pos = i * 3;
+    avatarCtx.beginPath();
+    avatarCtx.moveTo(pos, 0);
+    avatarCtx.lineTo(pos, 384);
+    avatarCtx.stroke();
+    avatarCtx.beginPath();
+    avatarCtx.moveTo(0, pos);
+    avatarCtx.lineTo(384, pos);
+    avatarCtx.stroke();
+  }
+}
+
+function setAvatarTool(tool) {
+  avatarTool = tool;
+  document.querySelectorAll('#avatar-editor-modal .tool-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('avatar-tool-' + tool);
+  if (btn) btn.classList.add('active');
+}
+
+function clearAvatarCanvas() {
+  avatarCtx.fillStyle = '#292945';
+  avatarCtx.fillRect(0, 0, 384, 384);
+  // Redraw grid
+  avatarCtx.strokeStyle = 'rgba(255,255,255,0.08)';
+  avatarCtx.lineWidth = 1;
+  for (let i = 0; i <= 128; i++) {
+    const pos = i * 3;
+    avatarCtx.beginPath();
+    avatarCtx.moveTo(pos, 0);
+    avatarCtx.lineTo(pos, 384);
+    avatarCtx.stroke();
+    avatarCtx.beginPath();
+    avatarCtx.moveTo(0, pos);
+    avatarCtx.lineTo(384, pos);
+    avatarCtx.stroke();
+  }
+}
+
+function clearAvatarStencil() {
+  avatarStencilImg = null;
+  avatarStencilData = null;
+  renderAvatarStencil();
+}
+
+function renderAvatarStencil() {
+  if (!avatarStencilImg) return;
+  avatarCtx.globalAlpha = 0.4;
+  avatarCtx.drawImage(avatarStencilImg, 0, 0, 384, 384);
+  avatarCtx.globalAlpha = 1.0;
+}
+
+function getAvatarPixel(x, y) {
+  const scale = 384 / 128;
+  const px = Math.floor(x / scale);
+  const py = Math.floor(y / scale);
+  const p = avatarCtx.getImageData(px, py, 1, 1).data;
+  return p[3] > 0 ? 'rgb(' + p[0] + ',' + p[1] + ',' + p[2] + ')' : null;
+}
+
+function setAvatarPixel(x, y, color) {
+  const scale = 384 / 128;
+  avatarCtx.fillStyle = color;
+  avatarCtx.fillRect(x * scale, y * scale, scale, scale);
+}
+
+function fillAvatar(x, y, targetColor, fillColor) {
+  // Simple flood fill on the 128x128 canvas
+  const visited = new Set();
+  const queue = [{ x, y }];
+  const pixels = [];
+  
+  while (queue.length > 0) {
+    const cur = queue.shift();
+    const key = cur.x + ',' + cur.y;
+    if (visited.has(key)) continue;
+    visited.add(key);
+    
+    const c = getAvatarPixel(cur.x * 3, cur.y * 3);
+    if (c !== targetColor) continue;
+    
+    pixels.push({ x: cur.x, y: cur.y });
+    
+    for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+      const nx = cur.x + dx, ny = cur.y + dy;
+      if (nx < 0 || nx >= 128 || ny < 0 || ny >= 128) continue;
+      queue.push({ x: nx, y: ny });
+    }
+  }
+  
+  for (const p of pixels) {
+    setAvatarPixel(p.x, p.y, fillColor);
+  }
+  return pixels.length;
+}
+
+canvasEl = null;
+function initAvatarCanvasEvents() {
+  const canvasEl = document.getElementById('avatar-canvas');
+  let isDown = false;
+  
+  canvasEl.addEventListener('mousedown', e => {
+    isDown = true;
+    const rect = canvasEl.getBoundingClientRect();
+    const x = Math.floor((e.clientX - rect.left) / 3);
+    const y = Math.floor((e.clientY - rect.top) / 3);
+    if (x < 0 || x >= 128 || y < 0 || y >= 128) return;
+    
+    if (avatarTool === 'eyedropper') {
+      const c = getAvatarPixel(e.clientX - rect.left, e.clientY - rect.top);
+      if (c) {
+        // Set as selected color - need to find closest built-in/custom color
+        // For now just set directly
+        setAvatarPixel(x, y, c);
+      }
+      return;
+    }
+    if (avatarTool === 'fill') {
+      const target = getAvatarPixel(e.clientX - rect.left, e.clientY - rect.top);
+      fillAvatar(x, y, target, getSelectedColor());
+      return;
+    }
+    setAvatarPixel(x, y, getSelectedColor());
+  });
+  
+  canvasEl.addEventListener('mousemove', e => {
+    if (!isDown) return;
+    if (avatarTool !== 'brush' && avatarTool !== 'eraser') return;
+    const rect = canvasEl.getBoundingClientRect();
+    const x = Math.floor((e.clientX - rect.left) / 3);
+    const y = Math.floor((e.clientY - rect.top) / 3);
+    if (x < 0 || x >= 128 || y < 0 || y >= 128) return;
+    setAvatarPixel(x, y, avatarTool === 'eraser' ? '#292945' : getSelectedColor());
+  });
+  
+  canvasEl.addEventListener('mouseup', () => { isDown = false; });
+  canvasEl.addEventListener('mouseleave', () => { isDown = false; });
+}
+
+document.getElementById('avatar-stencil-import').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      avatarStencilImg = img;
+      renderAvatarStencil();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+};
+
+function saveAvatar() {
+  const dataUrl = avatarCanvas.toDataURL('image/png');
+  if (!dataUrl.startsWith('data:image/png;base64,')) {
+    alert('Failed to generate avatar image.');
+    return;
+  }
+  const base64 = dataUrl.substring('data:image/png;base64,'.length);
+  const sizeKB = Math.ceil(base64.length * 3 / 4 / 1024);
+  if (sizeKB > 60) {
+    alert('Avatar too large (' + sizeKB + ' KB). Max 60 KB.');
+    return;
+  }
+  fetch(API_URL + '/api/user/avatar', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+    body: JSON.stringify({ avatarData: dataUrl })
+  }).then(r => r.json()).then(d => {
+    if (d.error) { alert(d.error); return; }
+    currentUser.avatarData = d.avatarData;
+    const avatarEl = document.getElementById('profile-avatar');
+    if (avatarEl) {
+      avatarEl.style.backgroundImage = 'url(' + d.avatarData + ')';
+      avatarEl.style.backgroundSize = 'cover';
+      avatarEl.style.backgroundPosition = 'center';
+    }
+    closeModals();
+    alert('Avatar saved!');
+  });
+}
+
+// Initialize avatar canvas events once
+document.addEventListener('DOMContentLoaded', () => {
+  initAvatarCanvasEvents();
+});
 
 function openMobileColorPicker() {
   if (activeRow !== 1) { activeRow = 1; renderPalette(); }
@@ -2245,12 +2819,37 @@ function loadLeaderboard() {
       (d.leaderboard || []).forEach((entry, idx) => {
         const div = document.createElement('div');
         div.className = 'leaderboard-row';
+        const badgeHtml = entry.equippedBadge ? '<img src="badges/' + entry.equippedBadge + '.png" class="badge-icon" alt="' + entry.equippedBadge + '">' : '';
         const vipBadge = entry.role && entry.role !== 'normal' ? '<span class="vip-badge">' + entry.role.toUpperCase() + '</span>' : '';
         const clanTag = entry.clanName ? '[' + entry.clanName + '] ' : '';
-        div.innerHTML = '<span class="leaderboard-rank">#' + (idx + 1) + '</span><div class="leaderboard-user">' + clanTag + '<strong>' + entry.username + '</strong>' + vipBadge + '</div><span class="leaderboard-val">' + entry.totalPixelsPlaced + '</span>';
+        div.innerHTML = '<span class="leaderboard-rank">#' + (idx + 1) + '</span><div class="leaderboard-user">' + badgeHtml + clanTag + '<strong>' + entry.username + '</strong>' + vipBadge + '</div><span class="leaderboard-val">' + entry.totalPixelsPlaced + '</span>';
         cont.appendChild(div);
       });
     });
+}
+
+function showBadgeToast(badges) {
+  const container = document.getElementById('badge-toast-container') || createBadgeToastContainer();
+  badges.forEach(b => {
+    const div = document.createElement('div');
+    div.className = 'badge-toast';
+    div.innerHTML = '<img src="badges/' + b.id + '.png" class="badge-toast-icon" alt="' + b.id + '"><div class="badge-toast-text"><strong>Badge Unlocked!</strong><div>' + b.id.replace(/_/g, ' ').toUpperCase() + '</div></div>';
+    container.appendChild(div);
+    setTimeout(() => div.remove(), 5000);
+  });
+}
+function createBadgeToastContainer() {
+  const div = document.createElement('div');
+  div.id = 'badge-toast-container';
+  div.style.position = 'fixed';
+  div.style.bottom = '20px';
+  div.style.right = '20px';
+  div.style.zIndex = '1000';
+  div.style.display = 'flex';
+  div.style.flexDirection = 'column-reverse';
+  div.style.gap = '8px';
+  document.body.appendChild(div);
+  return div;
 }
 
 function loadChatRooms() {
@@ -2354,7 +2953,6 @@ function appendChatMessage(m) {
   if (m.msgId) {
     seenChatIds.add(m.msgId);
     if (seenChatIds.size > 200) {
-      // Trim oldest - simple approach: clear and re-add recent
       const arr = Array.from(seenChatIds);
       seenChatIds = new Set(arr.slice(-100));
       seenChatIds.add(m.msgId);
@@ -2363,8 +2961,10 @@ function appendChatMessage(m) {
   const cont = document.getElementById('chat-messages');
   const div = document.createElement('div');
   div.className = 'chat-msg ' + (m.roomId === 'global' ? 'global' : (m.roomId.startsWith('clan_') ? 'clan' : 'private'));
+  const badgeHtml = m.equippedBadge ? '<img src="badges/' + m.equippedBadge + '.png" class="badge-icon" alt="' + m.equippedBadge + '">' : '';
   const nameColor = m.nameColor ? 'style="color:' + m.nameColor + '"' : '';
-  div.innerHTML = `<span class="who" ${nameColor}>${escapeHtml(m.username)}:</span> <span class="text">${escapeHtml(m.text)}</span>`;
+  const usernameHtml = m.userId ? '<span style="text-decoration:underline;cursor:pointer;" onclick="openPublicProfile(' + m.userId + ')" ' + nameColor + '>' + escapeHtml(m.username) + '</span>' : escapeHtml(m.username);
+  div.innerHTML = '<span class="who" ' + nameColor + '>' + badgeHtml + usernameHtml + ':</span> <span class="text">' + escapeHtml(m.text) + '</span>';
   cont.appendChild(div);
   cont.scrollTop = cont.scrollHeight;
 }
@@ -2387,6 +2987,20 @@ function escapeHtml(t) { return t.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
 
 // Init — wrapped in DOMContentLoaded with try/catch so the render loop
 // always starts even if API is unreachable or not logged in.
+function initTheme() {
+  const darkRadio = document.getElementById('theme-dark');
+  const lightRadio = document.getElementById('theme-light');
+  if (darkRadio && lightRadio) {
+    if (canvasTheme === 'light') {
+      lightRadio.checked = true;
+    } else {
+      darkRadio.checked = true;
+    }
+    darkRadio.onchange = () => { canvasTheme = 'dark'; localStorage.setItem('canvasTheme', 'dark'); };
+    lightRadio.onchange = () => { canvasTheme = 'light'; localStorage.setItem('canvasTheme', 'light'); };
+  }
+}
+
 function initApp() {
   try { renderPalette(); } catch (e) { console.error('renderPalette error:', e); }
   try { resize(); } catch (e) { console.error('resize error:', e); }
@@ -2397,6 +3011,8 @@ function initApp() {
   try { renderStencilList(); } catch (e) { console.error('renderStencilList error:', e); }
   try { loadLeaderboard(); } catch (e) { console.error('loadLeaderboard error:', e); }
   try { detectMobile(); } catch (e) { console.error('detectMobile error:', e); }
+  try { initTheme(); } catch (e) { console.error('initTheme error:', e); }
+  try { initTheme(); } catch (e) { console.error('initTheme error:', e); }
 
   setInterval(() => {
     try {
