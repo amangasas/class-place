@@ -98,7 +98,7 @@
       align-items: center; justify-content: center; z-index: 50;
     }
     .modal-bg.open { display: flex; }
-    .modal { background: #1f2937; padding: 24px; border-radius: 12px; width: 340px; border: 1px solid #374151; }
+    .modal { background: #1f2937; padding: 24px; border-radius: 12px; width: 340px; border: 1px solid #374151; max-height: 85vh; overflow-y: auto; min-height: 0; }
     .modal h2 { margin-bottom: 12px; font-size: 18px; }
     .modal input, .modal select {
       width: 100%; padding: 8px 10px; margin-bottom: 10px; border-radius: 6px;
@@ -202,6 +202,7 @@
     .profile-stat { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #334155; font-size: 13px; }
     .profile-stat .val { font-weight: 700; color: #60a5fa; }
     .leaderboard-list { max-height: 300px; overflow-y: auto; border: 1px solid #334155; border-radius: 6px; }
+    .leaderboard-list { max-height: 300px; overflow-y: auto; border: 1px solid #334155; border-radius: 6px; }
     .leaderboard-row { display: flex; padding: 8px 10px; border-bottom: 1px solid #334155; font-size: 13px; align-items: center; }
     .leaderboard-row:last-child { border-bottom: none; }
     .leaderboard-rank { width: 24px; font-weight: 700; color: #64748b; }
@@ -225,6 +226,30 @@
     .badge-item .badge-lock { position: absolute; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; font-size: 10px; color: #94a3b8; }
     .badge-item .badge-check { position: absolute; top: 4px; right: 4px; background: #22c55e; color: #fff; border-radius: 50%; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; }
     .badge-item .badge-name { position: absolute; bottom: 2px; left: 0; right: 0; font-size: 9px; color: #fff; text-align: center; background: rgba(0,0,0,0.5); padding: 1px 4px; border-radius: 3px; }
+
+    /* Steam-style achievements list */
+    .badges-grid { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; max-height: 400px; overflow-y: auto; }
+    .badge-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+    .badge-row .badge-icon { width: 32px; height: 32px; border-radius: 4px; flex-shrink: 0; border: 2px solid #334155; }
+    .badge-row .badge-info { flex: 1; }
+    .badge-row .badge-name { font-weight: 700; color: #fff; font-size: 13px; margin-bottom: 2px; }
+    .badge-row .badge-desc { font-size: 11px; color: rgba(255,255,255,0.6); }
+    .badge-row .badge-locked { opacity: 0.4; filter: grayscale(1); }
+    .badge-row .equip-btn { background: #2563eb; color: #fff; border: none; padding: 4px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; }
+    .badge-row .equip-btn:hover { background: #1d4ed8; }
+    .badge-row .equipped-badge { color: #fbbf24; font-weight: 700; margin-left: 8px; }
+
+    /* Steam-style achievements list */
+    .badges-list { display: flex; flex-direction: column; gap: 8px; }
+    .badge-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+    .badge-row .badge-icon { width: 32px; height: 32px; border-radius: 4px; flex-shrink: 0; border: 2px solid #334155; }
+    .badge-row .badge-info { flex: 1; }
+    .badge-row .badge-name { font-weight: 700; color: #fff; font-size: 13px; margin-bottom: 2px; }
+    .badge-row .badge-desc { font-size: 11px; color: rgba(255,255,255,0.6); }
+    .badge-row .badge-locked { opacity: 0.4; filter: grayscale(1); }
+    .badge-row .equip-btn { background: #2563eb; color: #fff; border: none; padding: 4px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; }
+    .badge-row .equip-btn:hover { background: #1d4ed8; }
+    .badge-row .equipped-badge { color: #fbbf24; font-weight: 700; margin-left: 8px; }
 
     #mobile-color-edit { display: none !important; }
     /* Desktop layout (min-width: 769px) */
@@ -335,11 +360,51 @@
       .dpad-btn { width: 26px !important; height: 26px !important; font-size: 12px !important; }
       #mobile-color-edit { display: block !important; margin-top: 4px; }
     }
+    .settings-radio-group { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+    .settings-radio-group input[type="radio"] { width: 0 !important; height: 0 !important; margin: 0 !important; cursor: pointer; position: absolute !important; opacity: 0 !important; }
+    .settings-radio-group label { font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+    .settings-radio-group label span { width: 26px !important; height: 26px !important; background: #374151 !important; border: 2px solid #fff !important; border-radius: 8px !important; position: relative !important; cursor: pointer !important; }
+    .settings-radio-group label span::after { content: '' !important; position: absolute; top: 6px !important; left: 6px !important; width: 14px !important; height: 14px !important; background: #fff !important; border-radius: 50% !important; transition: left 0.2s; }
+    .settings-radio-group input[type="radio"]:checked + span { background: #2563eb !important; border-color: #2563eb !important; }
+    .settings-radio-group { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+    .settings-radio-group input[type="radio"] { width: 0 !important; height: 0 !important; margin: 0 !important; cursor: pointer; position: absolute !important; opacity: 0 !important; }
+    .settings-radio-group label { font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+    .settings-radio-group label span { width: 24px !important; height: 24px !important; background: #374151 !important; border: 2px solid #fff !important; border-radius: 50% !important; position: relative !important; cursor: pointer !important; }
+    .settings-radio-group label span::after { content: '' !important; position: absolute; top: 5px !important; left: 5px !important; width: 14px !important; height: 14px !important; background: #fff !important; border-radius: 50% !important; transition: left 0.2s; }
+    .settings-radio-group input[type="radio"]:checked + span { background: #2563eb !important; border-color: #2563eb !important; }
+    .settings-radio-group input[type="radio"]:checked + span::after { left: 11px !important; background: #fff !important; }
+    .settings-radio-group input[type="radio"]:checked + span { background: #2563eb !important; border-color: #2563eb !important; }
+    .settings-radio-group input[type="radio"] { width: 0 !important; height: 0 !important; margin: 0 !important; cursor: pointer; position: absolute !important; opacity: 0 !important; }
+    .settings-radio-group label { font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+      .settings-radio-group label span { width: 26px !important; height: 26px !important; background: #374151 !important; border: 2px solid #fff !important; border-radius: 8px !important; position: relative !important; cursor: pointer !important; }
   </style>
   <style>
     /* Desktop palette override - ensure all 16 swatches per row on PC */
     @media (min-width: 769px) {
+      /* Desktop style for settings radio buttons */
+      .settings-radio-group { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+      .settings-radio-group input[type="radio"] { width: 0 !important; height: 0 !important; margin: 0 !important; cursor: pointer; position: absolute !important; opacity: 0 !important; }
+      .settings-radio-group label { font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+      .settings-radio-group label span { width: 26px !important; height: 26px !important; background: #374151 !important; border: 2px solid #fff !important; border-radius: 8px !important; position: relative !important; cursor: pointer !important; }
+      .settings-radio-group label span::after { content: '' !important; position: absolute; top: 1px !important; left: 1px !important; width: 14px !important; height: 14px !important; background: #fff !important; border-radius: 50% !important; transition: left 0.2s; }
+      .settings-radio-group input[type="radio"]:checked + span { background: #2563eb !important; border-color: #2563eb !important; }
+      .settings-radio-group input[type="radio"]:checked + span::after { left: 11px !important; background: #fff !important; }
       #palette-panel {
+        bottom: 14px !important; left: 50% !important; transform: translateX(-50%) !important;
+        bottom: 14px !important; left: 50% !important; transform: translateX(-50%) !important;
+        width: max-content !important; max-width: none !important; height: auto !important;
+        padding: 6px !important; border-radius: 10px !important;
+        display: flex !important; flex-direction: column !important; gap: 6px !important;
+      }
+      #palette-panel .palette-header { display: flex !important; }
+      .settings-radio-group { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+      .settings-radio-group input[type="radio"] { width: 0 !important; height: 0 !important; margin: 0 !important; cursor: pointer; position: absolute !important; opacity: 0 !important; }
+    .settings-radio-group label { font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+    .settings-radio-group label span { width: 26px !important; height: 26px !important; background: #374151 !important; border: 2px solid #fff !important; border-radius: 8px !important; position: relative !important; cursor: pointer !important; }
+    .settings-radio-group label span::after { content: '' !important; position: absolute; top: 1px !important; left: 1px !important; width: 14px !important; height: 14px !important; background: #fff !important; border-radius: 50% !important; transition: left 0.2s; }
+    .settings-radio-group input[type="radio"]:checked + span { background: #2563eb !important; border-color: #2563eb !important; }
+    .settings-radio-group input[type="radio"]:checked + span::after { left: 11px !important; background: #fff !important; }
+      .settings-radio-group input[type="radio"]:checked + span::after { left: 11px !important; background: #fff !important; }
         bottom: 14px !important; left: 50% !important; transform: translateX(-50%) !important;
         width: max-content !important; max-width: none !important; height: auto !important;
         padding: 6px !important; border-radius: 10px !important;
@@ -589,7 +654,6 @@
     <div class="profile-stat"><span>Username</span><span class="val" id="profile-username">-</span></div>
     <div class="profile-stat"><span>Role</span><span class="val" id="profile-role">-</span></div>
     <div class="profile-stat"><span>Level</span><span class="val" id="profile-level">-</span></div>
-    <div class="profile-stat"><span>Role</span><span class="val" id="profile-role">-</span></div>
     <div class="profile-stat"><span>XP</span><span class="val" id="profile-xp">-</span></div>
     <div class="profile-stat"><span>Coins</span><span class="val" id="profile-coins">-</span></div>
     <div class="profile-stat"><span>Total Pixels Painted</span><span class="val" id="profile-pixels">-</span></div>
@@ -599,7 +663,7 @@
     <input type="color" id="profile-name-color" />
     <p style="font-size:11px;color:#94a3b8;margin-top:6px;">VIPs can set a custom chat name color.</p>
     <button id="profile-avatar-btn" class="success" onclick="openAvatarEditor()" style="width:100%;margin-top:10px;">Edit 128x128 Avatar</button>
-    <button class="success" onclick="saveProfileSettings()" style="width:100%;margin-top:10px;">Save Settings</button>
+    <button id="profile-save-btn" class="success" onclick="saveProfileSettings()" style="width:100%;margin-top:10px;">Save Settings</button>
     <div id="profile-badges-section" style="margin-top:14px;">
       <div style="font-weight:700; margin-bottom:6px; font-size:12px;">Achievements</div>
       <div id="profile-badges-grid" class="badges-grid"></div>
@@ -610,14 +674,24 @@
 
 <!-- Avatar Editor Modal -->
 <div id="avatar-editor-modal" class="modal-bg">
-  <div class="modal" style="width:480px;">
+  <div class="modal" style="width:720px;max-width:95vw;overflow-x:hidden;">
     <h2>Avatar Editor (128x128)</h2>
     <div style="display:flex; gap:20px; align-items:flex-start; margin-bottom:14px;">
-      <div style="flex:1;">
-        <div style="font-size:12px;color:#94a3b8;margin-bottom:6px;">Canvas</div>
-        <canvas id="avatar-canvas" width="384" height="384" style="width:384px;height:384px;background:#292945;border:2px solid #374151;cursor:crosshair;touch-action:none;" oncontextmenu="event.preventDefault()"></canvas>
+      <!-- Left: Canvas + Zoom + Palette -->
+      <div style="flex:0 0 384px; display:flex; flex-direction:column; gap:10px;">
+        <div style="font-size:12px;color:#94a3b8;margin-bottom:2px;">Canvas</div>
+        <div id="avatar-canvas-wrapper" style="overflow:hidden; width:384px; height:384px; background:#292945; border:2px solid #374151;">
+          <canvas id="avatar-canvas" width="384" height="384" style="cursor:crosshair; touch-action:none;" oncontextmenu="event.preventDefault()"></canvas>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <button class="secondary small" onclick="avatarZoomIn()" style="flex:1;">Zoom In</button>
+          <button class="secondary small" onclick="avatarZoomOut()" style="flex:1;">Zoom Out</button>
+        </div>
+        <div style="font-size:12px;color:#94a3b8;margin-bottom:6px;margin-top:6px;">Palette</div>
+        <div id="avatar-palette" style="display:flex; flex-wrap:wrap; gap:4px;"></div>
       </div>
-      <div style="flex:0 0 140px;">
+      <!-- Right: Tools + Stencil -->
+      <div style="flex:1; min-width:190px;">
         <div style="font-size:12px;color:#94a3b8;margin-bottom:6px;">Tools</div>
         <button class="tool-btn active" onclick="setAvatarTool('brush')" style="width:100%;margin-bottom:4px;">Brush</button>
         <button class="tool-btn" onclick="setAvatarTool('eraser')" style="width:100%;margin-bottom:4px;">Eraser</button>
@@ -625,6 +699,12 @@
         <button class="tool-btn" onclick="setAvatarTool('fill')" style="width:100%;margin-bottom:10px;">Fill</button>
         <div style="font-size:11px;color:#94a3b8;margin-bottom:6px;">Stencil (optional)</div>
         <input type="file" id="avatar-stencil-import" accept="image/*" style="width:100%;margin-bottom:8px;"/>
+        <button class="secondary small" onclick="toggleAvatarStencilLock()" style="width:100%;margin-bottom:6px;">Stencil: Locked</button>
+        <input type="number" id="stencil-x-input" placeholder="X" style="width:100%;margin-bottom:4px;"/>
+        <input type="number" id="stencil-y-input" placeholder="Y" style="width:100%;margin-bottom:8px;"/>
+        <input type="number" id="stencil-w-input" placeholder="W" style="width:100%;margin-bottom:4px;"/>
+        <input type="number" id="stencil-h-input" placeholder="H" style="width:100%;margin-bottom:8px;"/>
+        <button class="secondary small" onclick="applyStencilTransform()" style="width:100%;margin-bottom:10px;">Apply Transform</button>
         <button class="secondary small" onclick="clearAvatarStencil()" style="width:100%;margin-bottom:10px;">Clear Stencil</button>
         <button class="secondary small" onclick="clearAvatarCanvas()" style="width:100%;">Clear All</button>
       </div>
@@ -647,19 +727,16 @@
   <div class="modal">
     <h2>Settings</h2>
     <div style="margin-bottom:12px;"><strong>Canvas Theme</strong></div>
-    <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
-      <label style="font-size:13px;">Dark Mode (#292945)</label>
-      <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-        <input type="radio" name="canvasTheme" value="dark" id="theme-dark" />
-        <span style="width:24px; height:14px; background:#292945; border:2px solid #fff; border-radius:7px; position:relative;">
-          <span id="theme-dark-knob" style="position:absolute; top:1px; left:1px; width:12px; height:12px; background:#fff; border-radius:50%; transition:left 0.2s;"></span>
-        </span>
+    <div class="settings-radio-group">
+      <label style="font-size:13px; cursor:pointer; display:flex; align-items:center; gap:8px;">
+        <input type="radio" name="canvasTheme" value="dark" id="theme-dark" class="theme-radio" />
+        <span class="theme-toggle" id="theme-dark-toggle"></span>
+        Dark Mode (#292945)
       </label>
-      <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-        <input type="radio" name="canvasTheme" value="light" id="theme-light" />
-        <span style="width:24px; height:14px; background:#ffffff; border:2px solid #333; border-radius:7px; position:relative;">
-          <span id="theme-light-knob" style="position:absolute; top:1px; right:1px; width:12px; height:12px; background:#333; border-radius:50%; transition:left 0.2s;"></span>
-        </span>
+      <label style="font-size:13px; cursor:pointer; display:flex; align-items:center; gap:8px;">
+        <input type="radio" name="canvasTheme" value="light" id="theme-light" class="theme-radio" />
+        <span class="theme-toggle" id="theme-light-toggle"></span>
+        Light Mode (#FFFFFF)
       </label>
     </div>
     <p style="font-size:11px;color:#94a3b8;">Choose your canvas background theme. Preference is saved locally.</p>
@@ -672,6 +749,34 @@
 const API_URL = "https://yes.tail98d3c2.ts.net";
 const CANVAS_SIZE = 10000;
 const CHUNK_SIZE = 256;
+
+// Achievement definitions (24 badges)
+const ACHIEVEMENTS = [
+  { id: 'pixels_1', type: 'pixels', threshold: 1, name: 'Your first steps.' },
+  { id: 'pixels_100', type: 'pixels', threshold: 100, name: 'Would you look at that?' },
+  { id: 'pixels_10000', type: 'pixels', threshold: 10000, name: 'Congrats on your art.' },
+  { id: 'pixels_100000', type: 'pixels', threshold: 100000, name: 'Experienced painter here.' },
+  { id: 'pixels_1000000', type: 'pixels', threshold: 1000000, name: 'Now that is a addiction.' },
+  { id: 'pixels_10000000', type: 'pixels', threshold: 10000000, name: 'Woah. You got some talent.' },
+  { id: 'pixels_100000000', type: 'pixels', threshold: 100000000, name: 'You love spending time here dont you?' },
+  { id: 'pixels_1000000000', type: 'pixels', threshold: 1000000000, name: 'I wont bug you anymore. You won.' },
+  { id: 'coins_1', type: 'coins', threshold: 1, name: 'Your first money, spend it wisely.' },
+  { id: 'coins_100', type: 'coins', threshold: 100, name: 'You like to hold onto the money?' },
+  { id: 'coins_1000', type: 'coins', threshold: 1000, name: 'Hey you can buy VIP now!' },
+  { id: 'coins_10000', type: 'coins', threshold: 10000, name: 'You are playing bank?' },
+  { id: 'coins_100000', type: 'coins', threshold: 100000, name: 'You REALLY love your coins.' },
+  { id: 'coins_1000000', type: 'coins', threshold: 1000000, name: 'Economy crysis right here.' },
+  { id: 'coins_10000000', type: 'coins', threshold: 10000000, name: 'Ok you have to stop at some point right? ...right?' },
+  { id: 'coins_100000000', type: 'coins', threshold: 100000000, name: 'Ok i give up you clearly like money.' },
+  { id: 'level_250', type: 'level', threshold: 250, name: 'You do like to draw some pixels.' },
+  { id: 'level_500', type: 'level', threshold: 500, name: 'Dont lie, have you used stencils?' },
+  { id: 'level_750', type: 'level', threshold: 750, name: 'Impressive.' },
+  { id: 'level_1000', type: 'level', threshold: 1000, name: 'Now that is a legend.' },
+  { id: 'level_2000', type: 'level', threshold: 2000, name: 'You had some fun there?' },
+  { id: 'level_3000', type: 'level', threshold: 3000, name: 'You spend a lot of time here.' },
+  { id: 'level_4000', type: 'level', threshold: 4000, name: 'You contribute a lot you know.' },
+  { id: 'level_5000', type: 'level', threshold: 5000, name: 'Remember you matter more then you think.' }
+];
 
 const BUILTIN_COLORS = [
   "#FFFFFF", "#E4E4E4", "#888888", "#222222", "#FFA7D1", "#E50000", "#E59500", "#A06A42",
@@ -772,6 +877,7 @@ let stencilLastMouse = { x: 0, y: 0 };
 // Achievement badges
 let unlockedBadges = []; // badge IDs unlocked by current user
 let equippedBadge = null; // currently equipped badge id
+let viewingOwnProfile = false; // whether current modal shows own profile
 
 // Mobile detection
 let isMobile = false;
@@ -784,6 +890,9 @@ let consecutiveHealthFails = 0;
 
 // Canvas theme (dark/light)
 let canvasTheme = localStorage.getItem('canvasTheme') || 'dark';
+
+// Role hierarchy (matches server.js)
+const ROLE_RANK = { normal: 0, vip: 1, premium: 2, admin: 3, owner: 4 };
 
 // Double-tap pixel inspect tracking
 let lastInspectedPixel = { x: -1, y: -1, time: 0 };
@@ -1742,6 +1851,8 @@ function updateHUD() {
   document.getElementById('btn-leaderboard').style.display = 'inline-block';
     document.getElementById('chat-toggle').style.display = 'inline-block';
     document.getElementById('online-counter').style.display = 'block';
+    document.getElementById('btn-profile').style.display = 'inline-block';
+    document.getElementById('btn-settings').style.display = 'inline-block';
     document.getElementById('blik-code').textContent = 'USER' + currentUser.id;
 }
 
@@ -2426,7 +2537,6 @@ function openProfile() {
   document.getElementById('profile-xp').textContent = currentUser.xp;
   document.getElementById('profile-coins').textContent = currentUser.coins;
   document.getElementById('profile-pixels').textContent = currentUser.totalPixelsPlaced || 0;
-  document.getElementById('profile-vip').textContent = currentUser.role === 'normal' ? 'No' : currentUser.role.toUpperCase();
   document.getElementById('profile-role').textContent = currentUser.role.toUpperCase();
   document.getElementById('profile-name-color').value = currentUser.nameColor || '#ffffff';
   const userRank = ROLE_RANK[currentUser.role] || 0;
@@ -2465,6 +2575,11 @@ function openProfile() {
   // Show avatar editor only for self
   document.getElementById('profile-avatar-btn').style.display = currentUser ? 'block' : 'none';
   
+  // Show VIP settings only for self
+  document.getElementById('profile-name-color').style.display = currentUser ? 'block' : 'none';
+  document.getElementById('profile-save-btn').style.display = currentUser ? 'block' : 'none';
+  
+  viewingOwnProfile = true;
   renderBadgesGrid(currentUser.id);
   openModal('profile-modal');
 }
@@ -2479,7 +2594,6 @@ function openPublicProfile(userId) {
       document.getElementById('profile-xp').textContent = d.xp;
       document.getElementById('profile-coins').textContent = d.coins;
       document.getElementById('profile-pixels').textContent = d.totalPixelsPlaced || 0;
-      document.getElementById('profile-vip').textContent = d.role === 'normal' ? 'No' : d.role.toUpperCase();
       document.getElementById('profile-role').textContent = d.role.toUpperCase();
       document.getElementById('profile-name-color').value = '#ffffff';
       document.getElementById('profile-name-color').disabled = true;
@@ -2504,6 +2618,8 @@ function openPublicProfile(userId) {
       
       document.getElementById('profile-badge-count').textContent = (d.unlockedBadges || []).length;
       document.getElementById('profile-avatar-btn').style.display = 'none';
+      document.getElementById('profile-name-color').style.display = 'none';
+      document.getElementById('profile-save-btn').style.display = 'none';
       unlockedBadges = d.unlockedBadges || [];
       equippedBadge = d.equippedBadge || null;
       renderBadgesGrid(d.id);
@@ -2528,11 +2644,43 @@ function renderBadgesGrid(userId) {
   ACHIEVEMENTS.forEach(ach => {
     const isUnlocked = userBadges.includes(ach.id);
     const isEquipped = userEquipped === ach.id;
-    const div = document.createElement('div');
-    div.className = 'badge-item' + (isUnlocked ? '' : ' locked') + (isEquipped ? ' equipped' : '');
-    if (isUnlocked) {
-      div.onclick = () => {
-        if (!isUnlocked) return;
+    const row = document.createElement('div');
+    row.className = 'badge-row';
+    row.style.padding = '8px 0';
+    row.style.borderBottom = '1px solid rgba(255,255,255,0.05)';
+    row.style.display = 'flex';
+    row.style.alignItems = 'center';
+    row.style.gap = '12px';
+    
+    const img = document.createElement('img');
+    img.src = 'badges/' + ach.id + '.png';
+    img.alt = ach.id;
+    img.style.width = '32px';
+    img.style.height = '32px';
+    img.style.borderRadius = '4px';
+    img.style.border = '2px solid ' + (isEquipped ? '#fbbf24' : 'rgba(255,255,255,0.1)');
+    img.style.opacity = isUnlocked ? '1' : '0.3';
+    row.appendChild(img);
+    
+    const info = document.createElement('div');
+    info.style.flex = '1';
+    const name = document.createElement('div');
+    name.textContent = ach.name;
+    name.style.fontWeight = '700';
+    name.style.color = isUnlocked ? '#fff' : 'rgba(255,255,255,0.3)';
+    info.appendChild(name);
+    const desc = document.createElement('div');
+    desc.textContent = ach.name;
+    desc.style.fontSize = '11px';
+    desc.style.color = isUnlocked ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.3)';
+    info.appendChild(desc);
+    row.appendChild(info);
+    
+    if (isUnlocked && userId === currentUser.id) {
+      const btn = document.createElement('button');
+      btn.textContent = isEquipped ? 'Equipped' : 'Equip';
+      btn.className = 'secondary small';
+      btn.onclick = () => {
         equippedBadge = ach.id;
         fetch(API_URL + '/api/user/settings', {
           method: 'POST',
@@ -2544,28 +2692,15 @@ function renderBadgesGrid(userId) {
           updateHUD();
         });
       };
+      row.appendChild(btn);
+    } else if (isUnlocked) {
+      const locked = document.createElement('div');
+      locked.textContent = 'Locked';
+      locked.style.fontSize = '11px';
+      locked.style.color = 'rgba(255,255,255,0.3)';
+      row.appendChild(locked);
     }
-    const img = document.createElement('img');
-    img.src = 'badges/' + ach.id + '.png';
-    img.alt = ach.id;
-    div.appendChild(img);
-    if (!isUnlocked) {
-      const lock = document.createElement('div');
-      lock.className = 'badge-lock';
-      lock.textContent = 'LOCKED';
-      div.appendChild(lock);
-    }
-    if (isEquipped) {
-      const check = document.createElement('div');
-      check.className = 'badge-check';
-      check.textContent = '✓';
-      div.appendChild(check);
-    }
-    const name = document.createElement('div');
-    name.className = 'badge-name';
-    name.textContent = ach.name;
-    div.appendChild(name);
-    cont.appendChild(div);
+    cont.appendChild(row);
   });
 }
 function saveProfileSettings() {
@@ -2589,37 +2724,75 @@ let avatarCanvas = null;
 let avatarCtx = null;
 let avatarTool = 'brush';
 let avatarStencilImg = null;
-let avatarStencilData = null;
+let avatarStencilX = 0;
+let avatarStencilY = 0;
+let avatarStencilW = 128;
+let avatarStencilH = 128;
+let avatarZoom = 3;
+let avatarCamX = 64;
+let avatarCamY = 64;
+let avatarPixels = new Map(); // x,y -> color (128x128 grid)
+let avatarSelectedColor = '#ffffff';
+let avatarPanning = false;
+let avatarLastMouse = { x: 0, y: 0 };
+let avatarStencilLocked = true;
+let avatarStencilPixels = [];
+let avatarPrevStencilX = 0;
+let avatarPrevStencilY = 0;
+let avatarPrevStencilW = 128;
+let avatarPrevStencilH = 128;
 
 function openAvatarEditor() {
   if (!currentUser) return;
   const modal = document.getElementById('avatar-editor-modal');
   modal.classList.add('open');
-  const canvasEl = document.getElementById('avatar-canvas');
-  avatarCanvas = canvasEl;
-  avatarCtx = canvasEl.getContext('2d');
-  // Draw current avatar or blank
-  avatarCtx.fillStyle = '#292945';
-  avatarCtx.fillRect(0, 0, 384, 384);
+  avatarCanvas = document.getElementById('avatar-canvas');
+  avatarCtx = avatarCanvas.getContext('2d');
+  avatarZoom = 3;
+  avatarCamX = 64;
+  avatarCamY = 64;
+  avatarPixels.clear();
   if (currentUser.avatarData) {
     const img = new Image();
-    img.onload = () => avatarCtx.drawImage(img, 0, 0, 384, 384);
+    img.onload = () => {
+      const off = document.createElement('canvas');
+      off.width = 128; off.height = 128;
+      const octx = off.getContext('2d', { willReadFrequently: true });
+      octx.drawImage(img, 0, 0, 128, 128);
+      const data = octx.getImageData(0, 0, 128, 128);
+      for (let y = 0; y < 128; y++) {
+        for (let x = 0; x < 128; x++) {
+          const i = (y * 128 + x) * 4;
+          if (data.data[i + 3] > 0) {
+            avatarPixels.set(x + ',' + y, '#' + data.data[i].toString(16).padStart(2,'0') + data.data[i+1].toString(16).padStart(2,'0') + data.data[i+2].toString(16).padStart(2,'0'));
+          }
+        }
+      }
+      drawAvatar();
+    };
     img.src = currentUser.avatarData;
+  } else {
+    drawAvatar();
   }
-  // Draw grid
-  avatarCtx.strokeStyle = 'rgba(255,255,255,0.08)';
-  avatarCtx.lineWidth = 1;
-  for (let i = 0; i <= 128; i++) {
-    const pos = i * 3;
-    avatarCtx.beginPath();
-    avatarCtx.moveTo(pos, 0);
-    avatarCtx.lineTo(pos, 384);
-    avatarCtx.stroke();
-    avatarCtx.beginPath();
-    avatarCtx.moveTo(0, pos);
-    avatarCtx.lineTo(384, pos);
-    avatarCtx.stroke();
-  }
+  avatarStencilX = 0;
+  avatarStencilY = 0;
+  avatarStencilW = 128;
+  avatarStencilH = 128;
+  document.getElementById('stencil-x-input').value = avatarStencilX;
+  document.getElementById('stencil-y-input').value = avatarStencilY;
+  document.getElementById('stencil-w-input').value = avatarStencilW;
+  document.getElementById('stencil-h-input').value = avatarStencilH;
+  renderAvatarPalette();
+}
+
+function avatarZoomIn() {
+  avatarZoom = Math.min(24, avatarZoom + 1);
+  drawAvatar();
+}
+
+function avatarZoomOut() {
+  avatarZoom = Math.max(1, avatarZoom - 1);
+  drawAvatar();
 }
 
 function setAvatarTool(tool) {
@@ -2629,12 +2802,24 @@ function setAvatarTool(tool) {
   if (btn) btn.classList.add('active');
 }
 
-function clearAvatarCanvas() {
+function toggleAvatarStencilLock() {
+  avatarStencilLocked = !avatarStencilLocked;
+  const btn = document.querySelector('#avatar-editor-modal button[onclick="toggleAvatarStencilLock()"]');
+  if (btn) btn.textContent = 'Stencil: ' + (avatarStencilLocked ? 'Locked' : 'Unlocked');
+}
+
+function drawAvatar() {
+  // Clear canvas before every redraw (fixes stencil ghost trails)
+  avatarCtx.clearRect(0, 0, 384, 384);
   avatarCtx.fillStyle = '#292945';
   avatarCtx.fillRect(0, 0, 384, 384);
-  // Redraw grid
+  avatarCtx.save();
+  avatarCtx.translate(192, 192);
+  avatarCtx.scale(avatarZoom, avatarZoom);
+  avatarCtx.translate(-avatarCamX * 3, -avatarCamY * 3);
+  // Grid
   avatarCtx.strokeStyle = 'rgba(255,255,255,0.08)';
-  avatarCtx.lineWidth = 1;
+  avatarCtx.lineWidth = 1 / avatarZoom;
   for (let i = 0; i <= 128; i++) {
     const pos = i * 3;
     avatarCtx.beginPath();
@@ -2646,106 +2831,268 @@ function clearAvatarCanvas() {
     avatarCtx.lineTo(384, pos);
     avatarCtx.stroke();
   }
+  // Painted avatar pixels
+  for (const [key, color] of avatarPixels) {
+    const [x, y] = key.split(',').map(Number);
+    avatarCtx.fillStyle = color;
+    avatarCtx.fillRect(x * 3, y * 3, 3, 3);
+  }
+  // Stencil overlay
+  if (avatarStencilImg && avatarStencilPixels.length > 0) {
+    avatarCtx.globalAlpha = 0.6;
+    for (const p of avatarStencilPixels) {
+      const gx = avatarStencilX + p.dx;
+      const gy = avatarStencilY + p.dy;
+      if (gx < 0 || gx >= 128 || gy < 0 || gy >= 128) continue;
+      if (gx < avatarStencilX || gx >= avatarStencilX + avatarStencilW || gy < avatarStencilY || gy >= avatarStencilY + avatarStencilH) continue;
+      const existing = avatarPixels.get(gx + ',' + gy);
+      if (existing && existing.toLowerCase() === p.color.toLowerCase()) continue;
+      avatarCtx.fillStyle = p.color;
+      avatarCtx.fillRect(gx * 3, gy * 3, 3, 3);
+    }
+    avatarCtx.globalAlpha = 1.0;
+    avatarCtx.strokeStyle = '#2563eb';
+    avatarCtx.lineWidth = 2 / avatarZoom;
+    avatarCtx.setLineDash([4, 4]);
+    avatarCtx.strokeRect(avatarStencilX * 3, avatarStencilY * 3, avatarStencilW * 3, avatarStencilH * 3);
+    avatarCtx.setLineDash([]);
+    avatarCtx.fillStyle = '#2563eb';
+    avatarCtx.fillRect(avatarStencilX * 3 + avatarStencilW * 3 - 8, avatarStencilY * 3 + avatarStencilH * 3 - 8, 8, 8);
+    avatarCtx.fillStyle = '#fff';
+    avatarCtx.fillRect(avatarStencilX * 3 + avatarStencilW * 3 - 6, avatarStencilY * 3 + avatarStencilH * 3 - 6, 4, 4);
+  }
+  avatarCtx.restore();
+}
+
+function clearAvatarCanvas() {
+  avatarPixels.clear();
+  drawAvatar();
 }
 
 function clearAvatarStencil() {
   avatarStencilImg = null;
-  avatarStencilData = null;
-  renderAvatarStencil();
+  avatarStencilPixels = [];
+  drawAvatar();
 }
 
-function renderAvatarStencil() {
+function resampleAvatarStencil() {
   if (!avatarStencilImg) return;
-  avatarCtx.globalAlpha = 0.4;
-  avatarCtx.drawImage(avatarStencilImg, 0, 0, 384, 384);
-  avatarCtx.globalAlpha = 1.0;
+  const off = document.createElement('canvas');
+  off.width = avatarStencilW;
+  off.height = avatarStencilH;
+  const octx = off.getContext('2d', { willReadFrequently: true });
+  octx.imageSmoothingEnabled = false;
+  octx.drawImage(avatarStencilImg, 0, 0, avatarStencilW, avatarStencilH);
+  const data = octx.getImageData(0, 0, avatarStencilW, avatarStencilH);
+  avatarStencilPixels = [];
+  for (let py = 0; py < avatarStencilH; py++) {
+    for (let px = 0; px < avatarStencilW; px++) {
+      const i = (py * avatarStencilW + px) * 4;
+      if (data.data[i + 3] > 128) {
+        avatarStencilPixels.push({ dx: px, dy: py, color: '#' + data.data[i].toString(16).padStart(2,'0') + data.data[i+1].toString(16).padStart(2,'0') + data.data[i+2].toString(16).padStart(2,'0') });
+      }
+    }
+  }
+}
+
+function applyStencilTransform() {
+  const x = parseInt(document.getElementById('stencil-x-input').value) || 0;
+  const y = parseInt(document.getElementById('stencil-y-input').value) || 0;
+  const w = parseInt(document.getElementById('stencil-w-input').value) || 128;
+  const h = parseInt(document.getElementById('stencil-h-input').value) || 128;
+  avatarStencilX = Math.max(0, Math.min(128 - w, x));
+  avatarStencilY = Math.max(0, Math.min(128 - h, y));
+  avatarStencilW = Math.max(1, Math.min(128, w));
+  avatarStencilH = Math.max(1, Math.min(128, h));
+  document.getElementById('stencil-x-input').value = avatarStencilX;
+  document.getElementById('stencil-y-input').value = avatarStencilY;
+  document.getElementById('stencil-w-input').value = avatarStencilW;
+  document.getElementById('stencil-h-input').value = avatarStencilH;
+  resampleAvatarStencil();
+  drawAvatar();
+}
+
+function renderAvatarPalette() {
+  const cont = document.getElementById('avatar-palette');
+  cont.innerHTML = '';
+  const colors = [...BUILTIN_COLORS, ...customColors];
+  colors.forEach((color, i) => {
+    const sw = document.createElement('div');
+    sw.className = 'swatch';
+    sw.style.width = '22px';
+    sw.style.height = '22px';
+    sw.style.backgroundColor = color;
+    sw.style.border = avatarSelectedColor === color ? '2px solid #fff' : '2px solid #333';
+    sw.title = color;
+    sw.onclick = () => {
+      avatarSelectedColor = color;
+      renderAvatarPalette();
+    };
+    cont.appendChild(sw);
+  });
 }
 
 function getAvatarPixel(x, y) {
-  const scale = 384 / 128;
-  const px = Math.floor(x / scale);
-  const py = Math.floor(y / scale);
-  const p = avatarCtx.getImageData(px, py, 1, 1).data;
-  return p[3] > 0 ? 'rgb(' + p[0] + ',' + p[1] + ',' + p[2] + ')' : null;
+  return avatarPixels.get(x + ',' + y) || null;
 }
 
 function setAvatarPixel(x, y, color) {
-  const scale = 384 / 128;
-  avatarCtx.fillStyle = color;
-  avatarCtx.fillRect(x * scale, y * scale, scale, scale);
+  avatarPixels.set(x + ',' + y, color);
+  drawAvatar();
 }
 
 function fillAvatar(x, y, targetColor, fillColor) {
-  // Simple flood fill on the 128x128 canvas
   const visited = new Set();
   const queue = [{ x, y }];
   const pixels = [];
-  
   while (queue.length > 0) {
     const cur = queue.shift();
     const key = cur.x + ',' + cur.y;
     if (visited.has(key)) continue;
     visited.add(key);
-    
-    const c = getAvatarPixel(cur.x * 3, cur.y * 3);
+    const c = avatarPixels.get(key);
     if (c !== targetColor) continue;
-    
     pixels.push({ x: cur.x, y: cur.y });
-    
     for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
       const nx = cur.x + dx, ny = cur.y + dy;
       if (nx < 0 || nx >= 128 || ny < 0 || ny >= 128) continue;
       queue.push({ x: nx, y: ny });
     }
   }
-  
-  for (const p of pixels) {
-    setAvatarPixel(p.x, p.y, fillColor);
-  }
+  for (const p of pixels) avatarPixels.set(p.x + ',' + p.y, fillColor);
+  drawAvatar();
   return pixels.length;
 }
 
-canvasEl = null;
+function avatarCellFromScreen(mx, my) {
+  const scale = 3 * avatarZoom;
+  return {
+    x: Math.floor(avatarCamX + (mx - 192) / scale),
+    y: Math.floor(avatarCamY + (my - 192) / scale)
+  };
+}
+
+let canvasEl = null;
 function initAvatarCanvasEvents() {
   const canvasEl = document.getElementById('avatar-canvas');
   let isDown = false;
-  
+  let isDragging = false;
+  let isResizing = false;
+  let dragStartX = 0, dragStartY = 0;
+  let dragStartX0 = 0, dragStartY0 = 0;
+  let resizeStartX = 0, resizeStartY = 0;
+  let resizeStartW = 0, resizeStartH = 0;
+
   canvasEl.addEventListener('mousedown', e => {
-    isDown = true;
     const rect = canvasEl.getBoundingClientRect();
-    const x = Math.floor((e.clientX - rect.left) / 3);
-    const y = Math.floor((e.clientY - rect.top) / 3);
-    if (x < 0 || x >= 128 || y < 0 || y >= 128) return;
-    
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    if (e.button === 2) {
+      avatarPanning = true;
+      avatarLastMouse = { x: e.clientX, y: e.clientY };
+      return;
+    }
+    // Stencil bounds in screen space (canvas is 384px CSS, centered at 192,192; scaled by zoom, panned by cam)
+    const sx = 192 + (avatarStencilX * 3 - avatarCamX * 3) * avatarZoom;
+    const sy = 192 + (avatarStencilY * 3 - avatarCamY * 3) * avatarZoom;
+    const sw = avatarStencilW * 3 * avatarZoom;
+    const sh = avatarStencilH * 3 * avatarZoom;
+    const handleSize = 12;
+    if (mx >= sx + sw - handleSize && mx <= sx + sw && my >= sy + sh - handleSize && my <= sy + sh) {
+      isResizing = true;
+      resizeStartX = mx;
+      resizeStartY = my;
+      resizeStartW = avatarStencilW;
+      resizeStartH = avatarStencilH;
+      return;
+    }
+    if (!avatarStencilLocked && mx >= sx && mx <= sx + sw && my >= sy && my <= sy + sh) {
+      isDragging = true;
+      dragStartX = mx;
+      dragStartY = my;
+      dragStartX0 = avatarStencilX;
+      dragStartY0 = avatarStencilY;
+      return;
+    }
+    isDown = true;
+    const cell = avatarCellFromScreen(mx, my);
+    if (cell.x < 0 || cell.x >= 128 || cell.y < 0 || cell.y >= 128) return;
     if (avatarTool === 'eyedropper') {
-      const c = getAvatarPixel(e.clientX - rect.left, e.clientY - rect.top);
-      if (c) {
-        // Set as selected color - need to find closest built-in/custom color
-        // For now just set directly
-        setAvatarPixel(x, y, c);
-      }
+      const c = avatarPixels.get(cell.x + ',' + cell.y);
+      if (c) { avatarSelectedColor = c; renderAvatarPalette(); }
       return;
     }
     if (avatarTool === 'fill') {
-      const target = getAvatarPixel(e.clientX - rect.left, e.clientY - rect.top);
-      fillAvatar(x, y, target, getSelectedColor());
+      const target = avatarPixels.get(cell.x + ',' + cell.y);
+      fillAvatar(cell.x, cell.y, target, avatarSelectedColor);
       return;
     }
-    setAvatarPixel(x, y, getSelectedColor());
+    setAvatarPixel(cell.x, cell.y, avatarTool === 'eraser' ? '#292945' : avatarSelectedColor);
   });
-  
+
   canvasEl.addEventListener('mousemove', e => {
+    const rect = canvasEl.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    if (avatarPanning) {
+      const scale = 3 * avatarZoom;
+      avatarCamX = Math.max(0, Math.min(128, avatarCamX - (e.clientX - avatarLastMouse.x) / scale));
+      avatarCamY = Math.max(0, Math.min(128, avatarCamY - (e.clientY - avatarLastMouse.y) / scale));
+      avatarLastMouse = { x: e.clientX, y: e.clientY };
+      drawAvatar();
+      return;
+    }
+    if (isResizing) {
+      const dx = mx - resizeStartX;
+      const dy = my - resizeStartY;
+      let nw = Math.max(1, Math.min(128 - avatarStencilX, resizeStartW + Math.floor(dx / (3 * avatarZoom))));
+      let nh = Math.max(1, Math.min(128 - avatarStencilY, resizeStartH + Math.floor(dy / (3 * avatarZoom))));
+      avatarStencilW = nw;
+      avatarStencilH = nh;
+      document.getElementById('stencil-w-input').value = avatarStencilW;
+      document.getElementById('stencil-h-input').value = avatarStencilH;
+      resampleAvatarStencil();
+      drawAvatar();
+      return;
+    }
+    if (isDragging) {
+      const dx = mx - dragStartX;
+      const dy = my - dragStartY;
+      let nx = Math.max(0, Math.min(128 - avatarStencilW, dragStartX0 + Math.floor(dx / (3 * avatarZoom))));
+      let ny = Math.max(0, Math.min(128 - avatarStencilH, dragStartY0 + Math.floor(dy / (3 * avatarZoom))));
+      avatarStencilX = nx;
+      avatarStencilY = ny;
+      document.getElementById('stencil-x-input').value = avatarStencilX;
+      document.getElementById('stencil-y-input').value = avatarStencilY;
+      drawAvatar();
+      return;
+    }
     if (!isDown) return;
     if (avatarTool !== 'brush' && avatarTool !== 'eraser') return;
-    const rect = canvasEl.getBoundingClientRect();
-    const x = Math.floor((e.clientX - rect.left) / 3);
-    const y = Math.floor((e.clientY - rect.top) / 3);
-    if (x < 0 || x >= 128 || y < 0 || y >= 128) return;
-    setAvatarPixel(x, y, avatarTool === 'eraser' ? '#292945' : getSelectedColor());
+    const cell = avatarCellFromScreen(mx, my);
+    if (cell.x < 0 || cell.x >= 128 || cell.y < 0 || cell.y >= 128) return;
+    setAvatarPixel(cell.x, cell.y, avatarTool === 'eraser' ? '#292945' : avatarSelectedColor);
   });
-  
-  canvasEl.addEventListener('mouseup', () => { isDown = false; });
-  canvasEl.addEventListener('mouseleave', () => { isDown = false; });
+
+  window.addEventListener('mouseup', () => {
+    avatarPanning = false;
+    isDown = false;
+    isDragging = false;
+    isResizing = false;
+  });
+  canvasEl.addEventListener('mouseleave', () => {
+    avatarPanning = false;
+    isDown = false;
+    isDragging = false;
+    isResizing = false;
+  });
+
+  canvasEl.addEventListener('wheel', e => {
+    e.preventDefault();
+    const oldZoom = avatarZoom;
+    avatarZoom = Math.min(24, Math.max(1, e.deltaY < 0 ? avatarZoom + 1 : avatarZoom - 1));
+    if (avatarZoom !== oldZoom) drawAvatar();
+  }, { passive: false });
 }
 
 document.getElementById('avatar-stencil-import').onchange = (e) => {
@@ -2756,7 +3103,22 @@ document.getElementById('avatar-stencil-import').onchange = (e) => {
     const img = new Image();
     img.onload = () => {
       avatarStencilImg = img;
-      renderAvatarStencil();
+      const off = document.createElement('canvas');
+      off.width = avatarStencilW;
+      off.height = avatarStencilH;
+      const octx = off.getContext('2d', { willReadFrequently: true });
+      octx.drawImage(img, 0, 0, avatarStencilW, avatarStencilH);
+      const data = octx.getImageData(0, 0, avatarStencilW, avatarStencilH);
+      avatarStencilPixels = [];
+      for (let py = 0; py < avatarStencilH; py++) {
+        for (let px = 0; px < avatarStencilW; px++) {
+          const i = (py * avatarStencilW + px) * 4;
+          if (data.data[i + 3] > 128) {
+            avatarStencilPixels.push({ dx: px, dy: py, color: '#' + data.data[i].toString(16).padStart(2,'0') + data.data[i+1].toString(16).padStart(2,'0') + data.data[i+2].toString(16).padStart(2,'0') });
+          }
+        }
+      }
+      drawAvatar();
     };
     img.src = ev.target.result;
   };
@@ -2764,7 +3126,17 @@ document.getElementById('avatar-stencil-import').onchange = (e) => {
 };
 
 function saveAvatar() {
-  const dataUrl = avatarCanvas.toDataURL('image/png');
+  const off = document.createElement('canvas');
+  off.width = 384; off.height = 384;
+  const octx = off.getContext('2d');
+  octx.fillStyle = '#292945';
+  octx.fillRect(0, 0, 384, 384);
+  for (const [key, color] of avatarPixels) {
+    const [x, y] = key.split(',').map(Number);
+    octx.fillStyle = color;
+    octx.fillRect(x * 3, y * 3, 3, 3);
+  }
+  const dataUrl = off.toDataURL('image/png');
   if (!dataUrl.startsWith('data:image/png;base64,')) {
     alert('Failed to generate avatar image.');
     return;
@@ -3011,7 +3383,6 @@ function initApp() {
   try { renderStencilList(); } catch (e) { console.error('renderStencilList error:', e); }
   try { loadLeaderboard(); } catch (e) { console.error('loadLeaderboard error:', e); }
   try { detectMobile(); } catch (e) { console.error('detectMobile error:', e); }
-  try { initTheme(); } catch (e) { console.error('initTheme error:', e); }
   try { initTheme(); } catch (e) { console.error('initTheme error:', e); }
 
   setInterval(() => {
