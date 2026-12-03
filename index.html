@@ -516,6 +516,7 @@
       aspect-ratio: 1 / 1 !important;
       display: block !important;
       margin: 0 auto !important;
+      touch-action: none !important;
     }
     body.phone-mode #avatar-editor-modal div {
       max-width: 100% !important;
@@ -3278,12 +3279,15 @@ function fillAvatar(x, y, targetColor, fillColor) {
   return pixels.length;
 }
 
-function avatarCellFromScreen(mx, my) {
-  const scale = 3 * avatarZoom;
-  return {
-    x: Math.floor(avatarCamX + (mx - 192) / scale),
-    y: Math.floor(avatarCamY + (my - 192) / scale)
-  };
+function getAvatarGridCoords(clientX, clientY) {
+  const rect = avatarCanvas.getBoundingClientRect();
+  const scaleX = avatarCanvas.width / rect.width;
+  const scaleY = avatarCanvas.height / rect.height;
+  const canvasX = (clientX - rect.left) * scaleX;
+  const canvasY = (clientY - rect.top) * scaleY;
+  const gx = Math.floor((canvasX - avatarCanvas.width / 2) / avatarZoom + avatarCamX);
+  const gy = Math.floor((canvasY - avatarCanvas.height / 2) / avatarZoom + avatarCamY);
+  return { x: gx, y: gy };
 }
 
 let canvasEl = null;
@@ -3296,6 +3300,23 @@ function initAvatarCanvasEvents() {
   let dragStartX0 = 0, dragStartY0 = 0;
   let resizeStartX = 0, resizeStartY = 0;
   let resizeStartW = 0, resizeStartH = 0;
+
+  function handleCell(gx, gy) {
+    if (gx < 0 || gx >= 128 || gy < 0 || gy >= 128) return null;
+    const cell = { x: gx, y: gy };
+    if (avatarTool === 'eyedropper') {
+      const c = avatarPixels.get(gx + ',' + gy);
+      if (c) { avatarSelectedColor = c; renderAvatarPalette(); }
+      return cell;
+    }
+    if (avatarTool === 'fill') {
+      const target = avatarPixels.get(gx + ',' + gy);
+      fillAvatar(gx, gy, target, avatarSelectedColor);
+      return cell;
+    }
+    setAvatarPixel(gx, gy, avatarTool === 'eraser' ? '#292945' : avatarSelectedColor);
+    return cell;
+  }
 
   canvasEl.addEventListener('mousedown', e => {
     const rect = canvasEl.getBoundingClientRect();
@@ -3329,19 +3350,8 @@ function initAvatarCanvasEvents() {
       return;
     }
     isDown = true;
-    const cell = avatarCellFromScreen(mx, my);
-    if (cell.x < 0 || cell.x >= 128 || cell.y < 0 || cell.y >= 128) return;
-    if (avatarTool === 'eyedropper') {
-      const c = avatarPixels.get(cell.x + ',' + cell.y);
-      if (c) { avatarSelectedColor = c; renderAvatarPalette(); }
-      return;
-    }
-    if (avatarTool === 'fill') {
-      const target = avatarPixels.get(cell.x + ',' + cell.y);
-      fillAvatar(cell.x, cell.y, target, avatarSelectedColor);
-      return;
-    }
-    setAvatarPixel(cell.x, cell.y, avatarTool === 'eraser' ? '#292945' : avatarSelectedColor);
+    const cell = getAvatarGridCoords(e.clientX, e.clientY);
+    handleCell(cell.x, cell.y);
   });
 
   canvasEl.addEventListener('mousemove', e => {
@@ -3383,10 +3393,28 @@ function initAvatarCanvasEvents() {
     }
     if (!isDown) return;
     if (avatarTool !== 'brush' && avatarTool !== 'eraser') return;
-    const cell = avatarCellFromScreen(mx, my);
-    if (cell.x < 0 || cell.x >= 128 || cell.y < 0 || cell.y >= 128) return;
-    setAvatarPixel(cell.x, cell.y, avatarTool === 'eraser' ? '#292945' : avatarSelectedColor);
+    const cell = getAvatarGridCoords(e.clientX, e.clientY);
+    handleCell(cell.x, cell.y);
   });
+
+  // Touch support for mobile painting
+  canvasEl.addEventListener('touchstart', e => {
+    e.preventDefault();
+    const touch = e.touches[0];
+    const cell = getAvatarGridCoords(touch.clientX, touch.clientY);
+    handleCell(cell.x, cell.y);
+  }, { passive: false });
+
+  canvasEl.addEventListener('touchmove', e => {
+    e.preventDefault();
+    const touch = e.touches[0];
+    const cell = getAvatarGridCoords(touch.clientX, touch.clientY);
+    handleCell(cell.x, cell.y);
+  }, { passive: false });
+
+  canvasEl.addEventListener('touchend', e => {
+    e.preventDefault();
+  }, { passive: false });
 
   window.addEventListener('mouseup', () => {
     avatarPanning = false;
