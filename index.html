@@ -365,8 +365,8 @@
         display: flex !important;
         flex-direction: column !important;
         width: 28px !important;
-        height: 136px !important;
-        max-height: 136px !important;
+        height: 132px !important;
+        max-height: 132px !important;
         overflow-y: auto !important;
         overflow-x: hidden !important;
         gap: 4px !important;
@@ -583,8 +583,8 @@
       display: flex !important;
       flex-direction: column !important;
       width: 28px !important;
-      height: 136px !important;
-      max-height: 136px !important;
+      height: 132px !important;
+      max-height: 132px !important;
       overflow-y: auto !important;
       overflow-x: hidden !important;
       gap: 4px !important;
@@ -956,7 +956,7 @@
     <div style="margin-bottom:12px;"><strong>Phone Mode</strong></div>
     <label style="font-size:13px; cursor:pointer; display:flex; align-items:center; gap:8px;">
       <input type="checkbox" id="phone-mode-toggle" />
-      Use phone layout (5-color palette, compact controls)
+      Use phone layout (left vertical color columns, compact controls)
     </label>
     <p style="font-size:11px;color:#94a3b8;">When on, palette shows 5 colors per row instead of 16. Preference is saved locally.</p>
     <button class="secondary" style="width:100%;" onclick="closeModals()">Close</button>
@@ -3109,18 +3109,30 @@ function toggleAvatarStencilLock() {
 function drawAvatar() {
   // Clear canvas before every redraw (fixes stencil ghost trails)
   avatarCtx.clearRect(0, 0, 384, 384);
-  avatarCtx.fillStyle = canvasTheme === 'light' ? '#ffffff' : '#292945';
+  const halfW = 192;
+  const halfH = 192;
+  const cellSize = 3 * avatarZoom;
+  const bgColor = canvasTheme === 'light' ? '#ffffff' : '#292945';
+  avatarCtx.fillStyle = bgColor;
   avatarCtx.fillRect(0, 0, 384, 384);
-  avatarCtx.save();
-  avatarCtx.translate(192, 192);
-  avatarCtx.scale(avatarZoom, avatarZoom);
-  avatarCtx.translate(-avatarCamX * 3, -avatarCamY * 3);
+
+  // Painted avatar pixels (per-pixel camera projection, no ctx.scale)
+  for (const [key, color] of avatarPixels) {
+    const [x, y] = key.split(',').map(Number);
+    const sx = Math.floor((x - avatarCamX) * cellSize + halfW);
+    const sy = Math.floor((y - avatarCamY) * cellSize + halfH);
+    const sw = Math.ceil(cellSize);
+    const sh = Math.ceil(cellSize);
+    avatarCtx.fillStyle = color;
+    avatarCtx.fillRect(sx, sy, sw, sh);
+  }
+
   // Grid lines (only at higher zoom levels)
-  if (avatarZoom >= 4) {
-    avatarCtx.strokeStyle = canvasTheme === 'light' ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.12)';
-    avatarCtx.lineWidth = 1 / avatarZoom;
+  if (avatarZoom >= 3) {
+    avatarCtx.strokeStyle = canvasTheme === 'light' ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.16)';
+    avatarCtx.lineWidth = 1;
     for (let i = 0; i <= 128; i++) {
-      const pos = Math.floor(i * 3) + 0.5;
+      const pos = Math.floor((i - avatarCamX) * cellSize + halfW) + 0.5;
       avatarCtx.beginPath();
       avatarCtx.moveTo(pos, 0.5);
       avatarCtx.lineTo(pos, 384.5);
@@ -3131,12 +3143,7 @@ function drawAvatar() {
       avatarCtx.stroke();
     }
   }
-  // Painted avatar pixels
-  for (const [key, color] of avatarPixels) {
-    const [x, y] = key.split(',').map(Number);
-    avatarCtx.fillStyle = color;
-    avatarCtx.fillRect(x * 3, y * 3, 3, 3);
-  }
+
   // Stencil overlay
   if (avatarStencilImg && avatarStencilPixels.length > 0) {
     avatarCtx.globalAlpha = 0.6;
@@ -3147,21 +3154,28 @@ function drawAvatar() {
       if (gx < avatarStencilX || gx >= avatarStencilX + avatarStencilW || gy < avatarStencilY || gy >= avatarStencilY + avatarStencilH) continue;
       const existing = avatarPixels.get(gx + ',' + gy);
       if (existing && existing.toLowerCase() === p.color.toLowerCase()) continue;
+      const sx = Math.floor((gx - avatarCamX) * cellSize + halfW);
+      const sy = Math.floor((gy - avatarCamY) * cellSize + halfH);
+      const sw = Math.ceil(cellSize);
+      const sh = Math.ceil(cellSize);
       avatarCtx.fillStyle = p.color;
-      avatarCtx.fillRect(gx * 3, gy * 3, 3, 3);
+      avatarCtx.fillRect(sx, sy, sw, sh);
     }
     avatarCtx.globalAlpha = 1.0;
     avatarCtx.strokeStyle = '#2563eb';
-    avatarCtx.lineWidth = 2 / avatarZoom;
+    avatarCtx.lineWidth = 2;
     avatarCtx.setLineDash([4, 4]);
-    avatarCtx.strokeRect(avatarStencilX * 3, avatarStencilY * 3, avatarStencilW * 3, avatarStencilH * 3);
+    const sx0 = Math.floor((avatarStencilX - avatarCamX) * cellSize + halfW);
+    const sy0 = Math.floor((avatarStencilY - avatarCamY) * cellSize + halfH);
+    const sw0 = Math.ceil(avatarStencilW * cellSize);
+    const sh0 = Math.ceil(avatarStencilH * cellSize);
+    avatarCtx.strokeRect(sx0, sy0, sw0, sh0);
     avatarCtx.setLineDash([]);
     avatarCtx.fillStyle = '#2563eb';
-    avatarCtx.fillRect(avatarStencilX * 3 + avatarStencilW * 3 - 8, avatarStencilY * 3 + avatarStencilH * 3 - 8, 8, 8);
+    avatarCtx.fillRect(sx0 + sw0 - 8, sy0 + sh0 - 8, 8, 8);
     avatarCtx.fillStyle = '#fff';
-    avatarCtx.fillRect(avatarStencilX * 3 + avatarStencilW * 3 - 6, avatarStencilY * 3 + avatarStencilH * 3 - 6, 4, 4);
+    avatarCtx.fillRect(sx0 + sw0 - 6, sy0 + sh0 - 6, 4, 4);
   }
-  avatarCtx.restore();
 }
 
 function clearAvatarCanvas() {
