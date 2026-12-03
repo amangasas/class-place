@@ -339,14 +339,14 @@
       #palette-panel {
         position: fixed !important;
         left: 6px !important;
-        right: 6px !important;
-        bottom: 92px !important;
-        top: auto !important;
-        transform: none !important;
+        right: auto !important;
+        bottom: auto !important;
+        top: 52% !important;
+        transform: translateY(-50%) !important;
         width: auto !important;
         max-width: none !important;
         height: auto !important;
-        padding: 6px 8px !important;
+        padding: 6px 5px !important;
         display: flex !important;
         flex-direction: column !important;
         gap: 5px !important;
@@ -355,24 +355,49 @@
       #palette-panel .palette-header {
         display: none !important;
       }
-      #row-builtin, #row-custom {
+      #palette-panel .swatch-row {
         display: flex !important;
         flex-direction: row !important;
-        flex-wrap: nowrap !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        height: auto !important;
-        overflow-x: auto !important;
-        overflow-y: hidden !important;
-        justify-content: flex-start !important;
-        gap: 6px !important;
+        gap: 5px !important;
+        width: auto !important;
       }
-      .swatch {
+      #row-builtin, #row-custom {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 28px !important;
+        height: 136px !important;
+        max-height: 136px !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        gap: 4px !important;
+      }
+      #row-builtin::-webkit-scrollbar, #row-custom::-webkit-scrollbar {
+        width: 4px !important;
+      }
+      #row-builtin::-webkit-scrollbar-thumb, #row-custom::-webkit-scrollbar-thumb {
+        background: #475569 !important;
+        border-radius: 2px !important;
+      }
+      #palette-panel .swatch {
         width: 30px !important;
         height: 30px !important;
         min-width: 30px !important;
         min-height: 30px !important;
         flex-shrink: 0 !important;
+      }
+      #palette-panel .palette-edit-btn {
+        margin-top: 4px !important;
+        font-size: 14px !important;
+        width: 28px !important;
+        height: 28px !important;
+        border-radius: 6px !important;
+        border: none !important;
+        background: #2563eb !important;
+        color: #fff !important;
+        cursor: pointer !important;
+      }
+      #palette-panel .palette-edit-btn:hover {
+        background: #1d4ed8 !important;
       }
 
       /* Right Side: Floating D-Pad */
@@ -531,14 +556,14 @@
     body.phone-mode #palette-panel {
       position: fixed !important;
       left: 6px !important;
-      right: 6px !important;
-      bottom: 92px !important;
-      top: auto !important;
-      transform: none !important;
+      right: auto !important;
+      bottom: auto !important;
+      top: 52% !important;
+      transform: translateY(-50%) !important;
       width: auto !important;
       max-width: none !important;
       height: auto !important;
-      padding: 6px 8px !important;
+      padding: 6px 5px !important;
       display: flex !important;
       flex-direction: column !important;
       gap: 5px !important;
@@ -547,18 +572,31 @@
     body.phone-mode #palette-panel .palette-header {
       display: none !important;
     }
+    body.phone-mode #palette-panel .swatch-row {
+      display: flex !important;
+      flex-direction: row !important;
+      gap: 5px !important;
+      width: auto !important;
+    }
     body.phone-mode #row-builtin,
     body.phone-mode #row-custom {
       display: flex !important;
-      flex-direction: row !important;
-      flex-wrap: nowrap !important;
-      width: 100% !important;
-      max-width: 100% !important;
-      height: auto !important;
-      overflow-x: auto !important;
-      overflow-y: hidden !important;
-      justify-content: flex-start !important;
-      gap: 6px !important;
+      flex-direction: column !important;
+      width: 28px !important;
+      height: 136px !important;
+      max-height: 136px !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      gap: 4px !important;
+    }
+    body.phone-mode #row-builtin::-webkit-scrollbar,
+    body.phone-mode #row-custom::-webkit-scrollbar {
+      width: 4px !important;
+    }
+    body.phone-mode #row-builtin::-webkit-scrollbar-thumb,
+    body.phone-mode #row-custom::-webkit-scrollbar-thumb {
+      background: #475569 !important;
+      border-radius: 2px !important;
     }
     body.phone-mode .swatch {
       width: 30px !important;
@@ -567,15 +605,22 @@
       min-height: 30px !important;
       flex-shrink: 0 !important;
     }
+    body.phone-mode #avatar-editor-modal {
+      align-items: flex-start !important;
+      overflow-y: auto !important;
+      padding: 12px 0 !important;
+    }
     body.phone-mode #avatar-editor-modal > div,
     body.phone-mode #avatar-editor-modal .modal {
       width: 94vw !important;
       max-width: 94vw !important;
-      max-height: 85vh !important;
-      overflow-y: auto !important;
+      max-height: none !important;
+      overflow-y: visible !important;
       overflow-x: hidden !important;
       padding: 14px !important;
       box-sizing: border-box !important;
+      margin: auto !important;
+      touch-action: pan-y !important;
     }
     body.phone-mode #avatar-editor-modal canvas {
       width: 100% !important;
@@ -848,6 +893,12 @@
         <div style="display:flex; gap:4px;">
           <button class="secondary small" onclick="avatarZoomIn()" style="flex:1;">Zoom In</button>
           <button class="secondary small" onclick="avatarZoomOut()" style="flex:1;">Zoom Out</button>
+        </div>
+        <div style="display:flex; gap:2px; margin-top:4px;">
+          <button class="secondary small" onclick="panAvatar(0, -1)" style="flex:1; padding:2px 4px; font-size:10px;">▲</button>
+          <button class="secondary small" onclick="panAvatar(0, 1)" style="flex:1; padding:2px 4px; font-size:10px;">▼</button>
+          <button class="secondary small" onclick="panAvatar(-1, 0)" style="flex:1; padding:2px 4px; font-size:10px;">◀</button>
+          <button class="secondary small" onclick="panAvatar(1, 0)" style="flex:1; padding:2px 4px; font-size:10px;">▶</button>
         </div>
         <div style="font-size:12px;color:#94a3b8;margin-bottom:6px;margin-top:6px;">Palette</div>
         <div id="avatar-palette" style="display:flex; flex-wrap:wrap; gap:4px;"></div>
@@ -3018,11 +3069,27 @@ function openAvatarEditor() {
 
 function avatarZoomIn() {
   avatarZoom = Math.min(24, avatarZoom + 1);
+  clampAvatarCam();
   drawAvatar();
 }
 
 function avatarZoomOut() {
   avatarZoom = Math.max(1, avatarZoom - 1);
+  clampAvatarCam();
+  drawAvatar();
+}
+
+function clampAvatarCam() {
+  const camLimit = 64 / avatarZoom;
+  avatarCamX = Math.max(camLimit, Math.min(128 - camLimit, avatarCamX));
+  avatarCamY = Math.max(camLimit, Math.min(128 - camLimit, avatarCamY));
+}
+
+function panAvatar(dx, dy) {
+  const scale = 3 * avatarZoom;
+  avatarCamX = Math.max(0, Math.min(128, avatarCamX - dx / scale));
+  avatarCamY = Math.max(0, Math.min(128, avatarCamY - dy / scale));
+  clampAvatarCam();
   drawAvatar();
 }
 
@@ -3042,25 +3109,27 @@ function toggleAvatarStencilLock() {
 function drawAvatar() {
   // Clear canvas before every redraw (fixes stencil ghost trails)
   avatarCtx.clearRect(0, 0, 384, 384);
-  avatarCtx.fillStyle = '#292945';
+  avatarCtx.fillStyle = canvasTheme === 'light' ? '#ffffff' : '#292945';
   avatarCtx.fillRect(0, 0, 384, 384);
   avatarCtx.save();
   avatarCtx.translate(192, 192);
   avatarCtx.scale(avatarZoom, avatarZoom);
   avatarCtx.translate(-avatarCamX * 3, -avatarCamY * 3);
-  // Grid
-  avatarCtx.strokeStyle = 'rgba(255,255,255,0.08)';
-  avatarCtx.lineWidth = 1 / avatarZoom;
-  for (let i = 0; i <= 128; i++) {
-    const pos = i * 3;
-    avatarCtx.beginPath();
-    avatarCtx.moveTo(pos, 0);
-    avatarCtx.lineTo(pos, 384);
-    avatarCtx.stroke();
-    avatarCtx.beginPath();
-    avatarCtx.moveTo(0, pos);
-    avatarCtx.lineTo(384, pos);
-    avatarCtx.stroke();
+  // Grid lines (only at higher zoom levels)
+  if (avatarZoom >= 4) {
+    avatarCtx.strokeStyle = canvasTheme === 'light' ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.12)';
+    avatarCtx.lineWidth = 1 / avatarZoom;
+    for (let i = 0; i <= 128; i++) {
+      const pos = Math.floor(i * 3) + 0.5;
+      avatarCtx.beginPath();
+      avatarCtx.moveTo(pos, 0.5);
+      avatarCtx.lineTo(pos, 384.5);
+      avatarCtx.stroke();
+      avatarCtx.beginPath();
+      avatarCtx.moveTo(0.5, pos);
+      avatarCtx.lineTo(384.5, pos);
+      avatarCtx.stroke();
+    }
   }
   // Painted avatar pixels
   for (const [key, color] of avatarPixels) {
