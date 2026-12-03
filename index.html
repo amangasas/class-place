@@ -104,6 +104,56 @@
       width: 100%; padding: 8px 10px; margin-bottom: 10px; border-radius: 6px;
       border: 1px solid #4b5563; background: #111827; color: #fff;
     }
+    .modal input[type="radio"] {
+      -webkit-appearance: none !important;
+      appearance: none !important;
+      width: 38px !important;
+      height: 20px !important;
+      min-width: 38px !important;
+      padding: 0 !important;
+      margin: 0 8px 0 0 !important;
+      background: #374151 !important;
+      border: 1px solid #4b5563 !important;
+      border-radius: 999px !important;
+      position: relative !important;
+      cursor: pointer !important;
+      vertical-align: middle !important;
+      transition: background 0.2s !important;
+    }
+    .modal input[type="radio"]::before {
+      content: "" !important;
+      position: absolute !important;
+      width: 14px !important;
+      height: 14px !important;
+      border-radius: 50% !important;
+      background: #fff !important;
+      top: 2px !important;
+      left: 2px !important;
+      transition: transform 0.2s !important;
+    }
+    .modal input[type="radio"]:checked {
+      background: #2563eb !important;
+      border-color: #3b82f6 !important;
+    }
+    .modal input[type="radio"]:checked::before {
+      transform: translateX(18px) !important;
+    }
+    .modal input[type="checkbox"] {
+      width: 16px !important;
+      height: 16px !important;
+      padding: 0 !important;
+      accent-color: #2563eb;
+    }
+    .modal .settings-radio-group input[type="radio"] {
+      width: 38px !important;
+      height: 20px !important;
+      min-width: 38px !important;
+      opacity: 1 !important;
+      position: relative !important;
+    }
+    .modal .settings-radio-group label span {
+      display: none !important;
+    }
     .blik-box { background: #111827; padding: 12px; border-radius: 8px; border: 1px dashed #fbbf24; margin: 12px 0; font-size: 13px; line-height: 1.6; }
     .code-highlight { color: #fbbf24; font-weight: bold; font-size: 16px; }
 
@@ -740,6 +790,12 @@
       </label>
     </div>
     <p style="font-size:11px;color:#94a3b8;">Choose your canvas background theme. Preference is saved locally.</p>
+    <div style="margin-bottom:12px;"><strong>Phone Mode</strong></div>
+    <label style="font-size:13px; cursor:pointer; display:flex; align-items:center; gap:8px;">
+      <input type="checkbox" id="phone-mode-toggle" />
+      Use phone layout (5-color palette, compact controls)
+    </label>
+    <p style="font-size:11px;color:#94a3b8;">When on, palette shows 5 colors per row instead of 16. Preference is saved locally.</p>
     <button class="secondary" style="width:100%;" onclick="closeModals()">Close</button>
   </div>
 </div>
@@ -780,7 +836,7 @@ const ACHIEVEMENTS = [
 
 const BUILTIN_COLORS = [
   "#FFFFFF", "#E4E4E4", "#888888", "#222222", "#FFA7D1", "#E50000", "#E59500", "#A06A42",
-  "#E5D900", "#94E044", "#02BE01", "#00D3DD", "#0083C7", "#0000EA", "#CF6EE4", "#820080"
+  "#E5D900", "#94E044", "#02BE01", "#00D3DD", "#0083C7", "#0000EA", "#CF6EE4", "transparent"
 ];
 
 let customColors = [
@@ -880,7 +936,7 @@ let equippedBadge = null; // currently equipped badge id
 let viewingOwnProfile = false; // whether current modal shows own profile
 
 // Mobile detection
-let isMobile = false;
+let isMobile = localStorage.getItem('phoneMode') === 'true';
 
 // Chat dedup
 let seenChatIds = new Set();
@@ -961,7 +1017,11 @@ function renderPalette() {
   // On mobile show fewer default colors (5 instead of 16)
   const builtinLimit = isMobile ? 5 : BUILTIN_COLORS.length;
   const customLimit = isMobile ? 5 : customColors.length;
-  for (let i = 0; i < builtinLimit; i++) r0.appendChild(createSwatch(BUILTIN_COLORS[i], i, 0));
+  for (let i = 0; i < builtinLimit; i++) {
+    let color = BUILTIN_COLORS[i];
+    if (i === builtinLimit - 1) color = 'transparent'; // last slot is blank/transparent
+    r0.appendChild(createSwatch(color, i, 0));
+  }
   for (let i = 0; i < customLimit; i++) {
     const el = createSwatch(customColors[i], i, 1);
     el.oncontextmenu = (e) => {
@@ -977,7 +1037,13 @@ function renderPalette() {
 function createSwatch(color, index, row) {
   const div = document.createElement('div');
   div.className = 'swatch' + (!eraserMode && activeRow === row && selectedSlot === index ? ' selected' : '');
-  div.style.backgroundColor = color;
+  if (color === 'transparent') {
+    div.style.background = '#222222';
+    div.style.backgroundImage = 'repeating-linear-gradient(45deg, #374151, #374151 4px, #4b5563 4px, #4b5563 8px)';
+    div.style.backgroundSize = '100% 100%';
+  } else {
+    div.style.backgroundColor = color;
+  }
   if (index < 10) div.textContent = (index + 1) % 10;
   div.onclick = () => {
     activeRow = row;
@@ -1040,7 +1106,6 @@ function zoomCamera(delta) {
 
 // Show mobile D-pad on touch-capable devices
 function detectMobile() {
-  isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   const dpad = document.getElementById('mobile-dpad');
   if (isMobile && dpad) dpad.style.display = 'flex';
 }
@@ -1061,16 +1126,21 @@ function setTool(tool) {
   }
 }
 
+// Count all draft entries (both color placements and transparent wipes consume pixels)
+function placementCount() {
+  return draftPixels.size;
+}
+
 // Remaining available pixels for drafting
 function remainingAvailablePixels() {
   if (!currentUser) return 0;
-  return Math.max(0, currentUser.pixels - draftPixels.size);
+  return Math.max(0, currentUser.pixels - placementCount());
 }
 
 // Get effective pixel color at world coords (draftPixels first, then loadedChunks, 'BLANK' if unpainted)
 function getEffectivePixelColor(x, y) {
   const draft = draftPixels.get(x + ',' + y);
-  if (draft) return draft.toUpperCase();
+  if (draft) return draft === 'CLEAR' ? 'BLANK' : draft.toUpperCase();
   const chunkKey = Math.floor(x / CHUNK_SIZE) + '_' + Math.floor(y / CHUNK_SIZE);
   const chunk = loadedChunks.get(chunkKey);
   if (chunk) {
@@ -1195,12 +1265,15 @@ function applyFill(x, y) {
   const maxPixels = remainingAvailablePixels();
   if (maxPixels <= 0) return;
   const filled = floodFill(x, y, targetState, maxPixels);
-  const color = getSelectedColor();
+  const activePaintColor = getSelectedColor() === 'transparent' ? 'CLEAR' : getSelectedColor();
   pushUndoSnapshot();
   let added = 0;
   for (const p of filled) {
     if (draftPixels.size >= currentUser.pixels) break;
-    draftPixels.set(p.x + ',' + p.y, color);
+    if (activePaintColor === 'CLEAR' && !loadedChunks.has(Math.floor(p.x / CHUNK_SIZE) + '_' + Math.floor(p.y / CHUNK_SIZE))) continue;
+    const chunk = loadedChunks.get(Math.floor(p.x / CHUNK_SIZE) + '_' + Math.floor(p.y / CHUNK_SIZE));
+    if (activePaintColor === 'CLEAR' && (!chunk || !chunk.has(p.x + ',' + p.y))) continue;
+    draftPixels.set(p.x + ',' + p.y, activePaintColor);
     added++;
   }
   updateDraftUI();
@@ -1261,18 +1334,31 @@ function updateShapePreview() {
   }
   // Cap at remaining available pixels
   if (pixels.length > maxPixels) pixels = pixels.slice(0, maxPixels);
+  // When CLEAR tool is active, only preview pixels that currently exist in chunks
+  if (getSelectedColor() === 'transparent') {
+    pixels = pixels.filter(p => {
+      const chunkKey = Math.floor(p.x / CHUNK_SIZE) + '_' + Math.floor(p.y / CHUNK_SIZE);
+      const chunk = loadedChunks.get(chunkKey);
+      return chunk && chunk.has(p.x + ',' + p.y);
+    });
+  }
   livePreviewPixels = pixels;
 }
 
 // Commit shape preview to draftPixels
 function commitShape() {
   if (!shapeStart || !shapeEnd) return;
-  const color = getSelectedColor();
+  const activePaintColor = getSelectedColor() === 'transparent' ? 'CLEAR' : getSelectedColor();
   pushUndoSnapshot();
   let added = 0;
   for (const p of livePreviewPixels) {
     if (draftPixels.size >= currentUser.pixels) break;
-    draftPixels.set(p.x + ',' + p.y, color);
+    if (activePaintColor === 'CLEAR') {
+      const chunkKey = Math.floor(p.x / CHUNK_SIZE) + '_' + Math.floor(p.y / CHUNK_SIZE);
+      const chunk = loadedChunks.get(chunkKey);
+      if (!chunk || !chunk.has(p.x + ',' + p.y)) continue;
+    }
+    draftPixels.set(p.x + ',' + p.y, activePaintColor);
     added++;
   }
   shapeStart = null;
@@ -1383,23 +1469,43 @@ function render() {
     const y0 = Math.floor((py - camY) * zoom + halfH);
     const x1 = Math.floor((px + 1 - camX) * zoom + halfW);
     const y1 = Math.floor((py + 1 - camY) * zoom + halfH);
-    ctx.fillStyle = color;
-    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-    ctx.strokeStyle = '#000';
+    if (color === 'CLEAR') {
+      ctx.fillStyle = canvasTheme === 'light' ? '#ffffff' : '#292945';
+      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      ctx.strokeStyle = '#dc2626';
+      ctx.setLineDash([4, 4]);
+    } else {
+      ctx.fillStyle = color;
+      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      ctx.strokeStyle = '#000';
+      ctx.setLineDash([]);
+    }
     ctx.lineWidth = 1;
     ctx.strokeRect(x0 + 0.5, y0 + 0.5, Math.max(0, x1 - x0 - 1), Math.max(0, y1 - y0 - 1));
+    ctx.setLineDash([]);
   }
 
   // Live shape preview (line, box, circle) - drawn before commit
   if (livePreviewPixels.length > 0) {
-    const color = getSelectedColor();
+  const activePaintColor = getSelectedColor() === 'transparent' ? 'CLEAR' : getSelectedColor();
     for (const p of livePreviewPixels) {
       const x0 = Math.floor((p.x - camX) * zoom + halfW);
       const y0 = Math.floor((p.y - camY) * zoom + halfH);
       const x1 = Math.floor((p.x + 1 - camX) * zoom + halfW);
       const y1 = Math.floor((p.y + 1 - camY) * zoom + halfH);
-      ctx.fillStyle = color;
+      if (activePaintColor === 'CLEAR') {
+        ctx.fillStyle = canvasTheme === 'light' ? '#ffffff' : '#292945';
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = '#dc2626';
+      } else {
+        ctx.fillStyle = activePaintColor;
+        ctx.setLineDash([]);
+        ctx.strokeStyle = '#000';
+      }
       ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x0 + 0.5, y0 + 0.5, Math.max(0, x1 - x0 - 1), Math.max(0, y1 - y0 - 1));
+      ctx.setLineDash([]);
     }
   }
 
@@ -1730,14 +1836,24 @@ function applyToolAtMouse(clientX, clientY) {
   const w = worldFromClient(clientX, clientY);
   if (w.x < 0 || w.x >= CANVAS_SIZE || w.y < 0 || w.y >= CANVAS_SIZE) return;
   const key = w.x + ',' + w.y;
-    if (mode === 'ERASE' || eraserMode) {
-    if (draftPixels.delete(key)) { pushUndoSnapshot(); updateDraftUI(); }
-  } else {
-    if (!draftPixels.has(key) && draftPixels.size >= currentUser.pixels) return;
+  const selectedColor = getSelectedColor();
+  if (mode === 'ERASE' || eraserMode || selectedColor === 'transparent') {
+    if (selectedColor === 'transparent') {
+      // Clear Pixel: only store if coordinate currently has a painted pixel
+      if (getEffectivePixelColor(w.x, w.y) === 'BLANK') return;
+      if (!draftPixels.has(key) && draftPixels.size >= currentUser.pixels) return;
+      draftPixels.set(key, 'CLEAR');
+    } else {
+      draftPixels.delete(key);
+    }
     pushUndoSnapshot();
-    draftPixels.set(key, getSelectedColor());
     updateDraftUI();
+    return;
   }
+  if (!draftPixels.has(key) && placementCount() >= currentUser.pixels) return;
+  pushUndoSnapshot();
+  draftPixels.set(key, selectedColor);
+  updateDraftUI();
 }
 
 function updateDraftUI() {
@@ -1750,7 +1866,7 @@ function updateDraftUI() {
     if (eraserMode) toggleEraser(false);
   }
   if (currentUser) {
-    document.getElementById('pixel-count').textContent = Math.max(0, currentUser.pixels - draftPixels.size);
+    document.getElementById('pixel-count').textContent = remainingAvailablePixels();
   }
 }
 
@@ -1763,10 +1879,11 @@ function clearDraft() {
 
 function confirmDraft() {
   if (!ws || ws.readyState !== WebSocket.OPEN || draftPixels.size === 0) return;
-  const pixels = Array.from(draftPixels.entries()).map(([coord, color]) => {
+  const pixels = [];
+  for (const [coord, color] of draftPixels.entries()) {
     const [x, y] = coord.split(',').map(Number);
-    return { x, y, color };
-  });
+    pixels.push({ x, y, color });
+  }
   ws.send(JSON.stringify({ type: 'PLACE_BATCH', token, pixels }));
   draftPixels.clear();
   undoStack.length = 0;
@@ -1836,7 +1953,7 @@ function updateHUD() {
   }
   const vipChip = currentUser.role === 'vip' || currentUser.role === 'premium' || currentUser.role === 'admin' || currentUser.role === 'owner' ? '<span class="vip-chip">' + (currentUser.role === 'owner' ? 'OWNER' : currentUser.role === 'admin' ? 'ADMIN' : currentUser.role === 'premium' ? 'PREMIUM' : 'VIP') + '</span>' : '';
   document.getElementById('user-info').innerHTML = 'Logged in as: <strong style="color:' + (currentUser.nameColor || '#fff') + ';">' + currentUser.username + '</strong> (#' + currentUser.id + ')' + vipChip;
-  document.getElementById('pixel-count').textContent = Math.max(0, currentUser.pixels - draftPixels.size);
+  document.getElementById('pixel-count').textContent = remainingAvailablePixels();
   document.getElementById('pixel-cap').textContent = currentUser.maxCap;
   document.getElementById('level-row').style.display = 'block';
   document.getElementById('level-disp').textContent = currentUser.level;
@@ -2922,6 +3039,10 @@ function renderAvatarPalette() {
     sw.style.width = '22px';
     sw.style.height = '22px';
     sw.style.backgroundColor = color;
+    if (color === 'transparent') {
+      sw.style.backgroundImage = 'repeating-linear-gradient(45deg, #374151, #374151 4px, #4b5563 4px, #4b5563 8px)';
+      sw.style.backgroundSize = '100% 100%';
+    }
     sw.style.border = avatarSelectedColor === color ? '2px solid #fff' : '2px solid #333';
     sw.title = color;
     sw.onclick = () => {
@@ -2937,7 +3058,11 @@ function getAvatarPixel(x, y) {
 }
 
 function setAvatarPixel(x, y, color) {
-  avatarPixels.set(x + ',' + y, color);
+  if (color === 'transparent' || color === null || color === undefined) {
+    avatarPixels.delete(x + ',' + y);
+  } else {
+    avatarPixels.set(x + ',' + y, color);
+  }
   drawAvatar();
 }
 
@@ -2959,7 +3084,13 @@ function fillAvatar(x, y, targetColor, fillColor) {
       queue.push({ x: nx, y: ny });
     }
   }
-  for (const p of pixels) avatarPixels.set(p.x + ',' + p.y, fillColor);
+  for (const p of pixels) {
+    if (fillColor === 'transparent' || fillColor === null || fillColor === undefined) {
+      avatarPixels.delete(p.x + ',' + p.y);
+    } else {
+      avatarPixels.set(p.x + ',' + p.y, fillColor);
+    }
+  }
   drawAvatar();
   return pixels.length;
 }
@@ -3370,6 +3501,14 @@ function initTheme() {
     }
     darkRadio.onchange = () => { canvasTheme = 'dark'; localStorage.setItem('canvasTheme', 'dark'); };
     lightRadio.onchange = () => { canvasTheme = 'light'; localStorage.setItem('canvasTheme', 'light'); };
+  }
+  const phoneToggle = document.getElementById('phone-mode-toggle');
+  if (phoneToggle) {
+    phoneToggle.checked = isMobile;
+    phoneToggle.onchange = () => {
+      isMobile = phoneToggle.checked;
+      localStorage.setItem('phoneMode', isMobile);
+    };
   }
 }
 
