@@ -695,7 +695,6 @@
     <button class="tool-btn" id="tool-circle" onclick="setTool('circle')" title="Circle (C)">Circle</button>
     <button class="tool-btn" id="tool-eyedropper" onclick="setTool('eyedropper')" title="Eyedropper (I)">Pick</button>
     <button class="tool-btn" id="tool-fill" onclick="setTool('fill')" title="Fill (G)">Fill</button>
-    <button class="tool-btn" id="tool-text" onclick="setTool('text')" title="Text (T)">Text</button>
     <label style="font-size:11px;color:#94a3b8;margin-left:8px;">Filled:</label>
     <input type="checkbox" id="box-filled-cb" onclick="boxFilled=this.checked" style="margin-left:4px;"/>
   </div>
@@ -1269,13 +1268,6 @@ function setTool(tool) {
     shapeEnd = null;
     livePreviewPixels = [];
   }
-  // Clear text draft when switching away from text tool
-  if (tool !== 'text') cancelTextDraft();
-  // Open text input bar when selecting text tool
-  if (tool === 'text' && !activeTextDraft) {
-    const cx = Math.floor(camX), cy = Math.floor(camY);
-    openTextInputBar(cx, cy);
-  }
 }
 
 // Count all draft entries (both color placements and transparent wipes consume pixels)
@@ -1283,119 +1275,6 @@ function placementCount() {
   return draftPixels.size;
 }
 
-// ================= PIXEL TEXT TOOL =================
-let activeTextDraft = null; // { text, x, y, scale, pixels: [] }
-let textDraftEl = null;
-
-function rasterizeText(text, scale) {
-  if (!text) return { pixels: [], width: 0, height: 0 };
-  const off = document.createElement('canvas');
-  off.width = 256;
-  off.height = 64;
-  const octx = off.getContext('2d', { willReadFrequently: true });
-  octx.clearRect(0, 0, 256, 64);
-  octx.font = 'bold 12px monospace';
-  octx.textBaseline = 'top';
-  octx.fillStyle = '#FFFFFF';
-  octx.fillText(text, 0, 0);
-  const data = octx.getImageData(0, 0, 256, 64);
-  const pixels = [];
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (let y = 0; y < 64; y++) {
-    for (let x = 0; x < 256; x++) {
-      const i = (y * 256 + x) * 4 + 3;
-      if (data.data[i] > 128) {
-        pixels.push({ dx: x, dy: y });
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-      }
-    }
-  }
-  if (pixels.length === 0) return { pixels: [], width: 0, height: 0 };
-  // Crop tightly around letter pixels
-  const cropped = pixels.map(p => ({ dx: p.dx - minX, dy: p.dy - minY }));
-  return { pixels: cropped, width: maxX - minX + 1, height: maxY - minY + 1 };
-}
-
-function openTextInputBar(x, y) {
-  if (!currentUser) return openModal('auth-modal');
-  let text = activeTextDraft ? activeTextDraft.text : '';
-  let scale = activeTextDraft ? activeTextDraft.scale : 1;
-  textDraftEl = document.createElement('div');
-  textDraftEl.style.cssText = 'position:fixed; left:20px; top:20px; z-index:1000; background:#111827; border:1px solid #374151; border-radius:8px; padding:8px; display:flex; flex-direction:column; gap:6px; width:260px; box-shadow:0 8px 24px rgba(0,0,0,0.6);';
-  textDraftEl.innerHTML = '<div style="font-size:11px;color:#94a3b8;">Pixel Text Tool</div>' +
-    '<input type="text" id="text-input" style="width:100%;padding:6px 8px;border-radius:6px;border:1px solid #4b5563;background:#020617;color:#fff;font-size:12px;font-family:monospace;" value="' + text + '">' +
-    '<div style="font-size:11px;color:#94a3b8;">Scale: <span id="text-scale-val">' + scale + 'x</span></div>' +
-    '<input type="range" id="text-scale" min="1" max="8" step="1" value="' + scale + '" style="width:100%;">' +
-    '<div style="display:flex;gap:6px;">' +
-    '<button class="success" onclick="confirmTextDraft()" style="flex:1;padding:6px;font-size:12px;">Apply Text to Draft</button>' +
-    '<button class="secondary" onclick="cancelTextDraft()" style="flex:1;padding:6px;font-size:12px;">Cancel Text</button>' +
-    '</div>';
-  document.body.appendChild(textDraftEl);
-  const inp = document.getElementById('text-input');
-  inp.focus();
-  inp.select();
-  const range = document.getElementById('text-scale');
-  range.oninput = () => {
-    scale = parseInt(range.value);
-    document.getElementById('text-scale-val').textContent = scale + 'x';
-    updateActiveTextDraft(text, x, y, scale);
-  };
-  inp.oninput = () => {
-    updateActiveTextDraft(inp.value, x, y, scale);
-  };
-  activeTextDraft = { text, x, y, scale, pixels: [], baseWidth: 0, baseHeight: 0 };
-  updateActiveTextDraft(text, x, y, scale);
-}
-
-function updateActiveTextDraft(text, x, y, scale) {
-  if (!activeTextDraft) return;
-  activeTextDraft.text = text;
-  activeTextDraft.x = x;
-  activeTextDraft.y = y;
-  activeTextDraft.scale = scale;
-  const ras = rasterizeText(text, scale);
-  activeTextDraft.pixels = ras.pixels;
-  activeTextDraft.baseWidth = ras.width;
-  activeTextDraft.baseHeight = ras.height;
-  if (textDraftEl) {
-    document.getElementById('text-input').value = text;
-    document.getElementById('text-scale').value = scale;
-    document.getElementById('text-scale-val').textContent = scale + 'x';
-  }
-}
-
-function confirmTextDraft() {
-  if (!activeTextDraft || !currentUser) return;
-  const ras = rasterizeText(activeTextDraft.text, activeTextDraft.scale);
-  const remaining = remainingAvailablePixels();
-  let added = 0;
-  for (const p of ras.pixels) {
-    if (draftPixels.size >= currentUser.pixels) break;
-    draftPixels.set((activeTextDraft.x + Math.floor(p.dx / activeTextDraft.scale)) + ',' + (activeTextDraft.y + Math.floor(p.dy / activeTextDraft.scale)), activePaintColor());
-    added++;
-  }
-  if (added > 0) {
-    pushUndoSnapshot();
-    updateDraftUI();
-  }
-  cancelTextDraft();
-}
-
-function activePaintColor() {
-  return getSelectedColor() === 'transparent' ? 'CLEAR' : getSelectedColor();
-}
-
-function cancelTextDraft() {
-  activeTextDraft = null;
-  if (textDraftEl) {
-    textDraftEl.remove();
-    textDraftEl = null;
-  }
-  updateDraftUI();
-}
 
 // Remaining available pixels for drafting
 function remainingAvailablePixels() {
@@ -1775,49 +1654,6 @@ function render() {
     }
   }
 
-  // Active Text draft overlay
-  if (activeTextDraft && activeTextDraft.text) {
-    const tc = activeTextDraft;
-    const paintColor = getSelectedColor() === 'transparent' ? 'CLEAR' : getSelectedColor();
-    for (const p of tc.pixels) {
-      const gx = tc.x + Math.floor(p.dx / tc.scale);
-      const gy = tc.y + Math.floor(p.dy / tc.scale);
-      const x0 = Math.floor((gx - camX) * zoom + halfW);
-      const y0 = Math.floor((gy - camY) * zoom + halfH);
-      const x1 = Math.floor((gx + 1 - camX) * zoom + halfW);
-      const y1 = Math.floor((gy + 1 - camY) * zoom + halfH);
-      if (gx < 0 || gx >= CANVAS_SIZE || gy < 0 || gy >= CANVAS_SIZE) continue;
-      if (paintColor === 'CLEAR') {
-        ctx.fillStyle = canvasTheme === 'light' ? '#ffffff' : '#292945';
-        ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = '#dc2626';
-      } else {
-        ctx.fillStyle = paintColor;
-        ctx.setLineDash([]);
-        ctx.strokeStyle = '#000';
-      }
-      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x0 + 0.5, y0 + 0.5, Math.max(0, x1 - x0 - 1), Math.max(0, y1 - y0 - 1));
-      ctx.setLineDash([]);
-    }
-    // Bounding box + resize handle
-    if (tc.baseWidth > 0 && tc.baseHeight > 0) {
-      const bw = Math.ceil(tc.baseWidth / tc.scale);
-      const bh = Math.ceil(tc.baseHeight / tc.scale);
-      const bx0 = Math.floor((tc.x - camX) * zoom + halfW);
-      const by0 = Math.floor((tc.y - camY) * zoom + halfH);
-      const bx1 = Math.floor((tc.x + bw - camX) * zoom + halfW);
-      const by1 = Math.floor((tc.y + bh - camY) * zoom + halfH);
-      ctx.strokeStyle = '#22d3ee';
-      ctx.setLineDash([4, 4]);
-      ctx.lineWidth = 1;
-      ctx.strokeRect(bx0, by0, bx1 - bx0, by1 - by0);
-      ctx.fillStyle = '#22d3ee';
-      ctx.fillRect(bx1 - 8, by1 - 8, 8, 8);
-      ctx.setLineDash([]);
-    }
-  }
 
   // Active Stencil overlay (half-transparent centered dots + edit box/handle)
   if (stencilVisible && activeStencil) {
@@ -1924,6 +1760,13 @@ canvas.addEventListener('mousedown', e => {
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
   } else if (e.button === 0) {
+    // Camera panning takes priority if in MOVE mode
+    if (mode === 'MOVE') {
+      isPanning = true;
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+      return;
+    }
     // Stencil placing/editing takes priority
     if (stencilPlacing && activeStencil) {
       const w = worldFromClient(e.clientX, e.clientY);
@@ -1942,16 +1785,6 @@ canvas.addEventListener('mousedown', e => {
         stencilDrag = true;
       }
       stencilLastMouse = { x: e.clientX, y: e.clientY };
-      return;
-    }
-    if (mode === 'MOVE') return;
-    // Text tool: open input bar at clicked location
-    if (activeTool === 'text') {
-      const w = worldFromClient(e.clientX, e.clientY);
-      if (!activeTextDraft) openTextInputBar(w.x, w.y);
-      else { activeTextDraft.x = w.x; activeTextDraft.y = w.y; updateDraftUI(); }
-      if (textDraftEl) textDraftEl.style.display = '';
-      render();
       return;
     }
     isDrawing = true;
@@ -2024,39 +1857,6 @@ window.addEventListener('mousemove', e => {
       activeStencil.y = Math.round(Math.max(0, Math.min(CANVAS_SIZE - activeStencil.height, activeStencil.y + worldDy)));
     }
     stencilLastMouse = { x: e.clientX, y: e.clientY };
-    return;
-  }
-  // Text tool: drag/resize floating text draft
-  if (activeTextDraft) {
-    const tc = activeTextDraft;
-    const bw = Math.ceil(tc.baseWidth / tc.scale);
-    const bh = Math.ceil(tc.baseHeight / tc.scale);
-    const halfW = canvas.width / 2;
-    const halfH = canvas.height / 2;
-    const bx0 = Math.floor((tc.x - camX) * zoom + halfW);
-    const by0 = Math.floor((tc.y - camY) * zoom + halfH);
-    const bx1 = Math.floor((tc.x + bw - camX) * zoom + halfW);
-    const by1 = Math.floor((tc.y + bh - camY) * zoom + halfH);
-    const handle = 16;
-    const hx = bx1 - handle / 2, hy = by1 - handle / 2;
-    if (e.button === 0 && !isPanning) {
-      const resizeHandle = e.clientX >= hx && e.clientX <= hx + handle && e.clientY >= hy && e.clientY <= hy + handle;
-      const worldDx = (e.clientX - lastMouseX) / zoom;
-      const worldDy = (e.clientY - lastMouseY) / zoom;
-      if (resizeHandle) {
-        let newScale = tc.scale + worldDx;
-        if (newScale < 1) newScale = 1;
-        if (newScale > 8) newScale = 8;
-        newScale = Math.max(1, Math.round(newScale));
-        if (newScale !== tc.scale) updateActiveTextDraft(tc.text, tc.x, tc.y, newScale);
-      } else {
-        let nx = Math.max(0, Math.min(CANVAS_SIZE - bw, tc.x + worldDx));
-        let ny = Math.max(0, Math.min(CANVAS_SIZE - bh, tc.y + worldDy));
-        updateActiveTextDraft(tc.text, nx, ny, tc.scale);
-      }
-      lastMouseX = e.clientX;
-      lastMouseY = e.clientY;
-    }
     return;
   }
   if (isPanning) {
@@ -2274,7 +2074,6 @@ window.addEventListener('keydown', e => {
   else if (key.toLowerCase() === 'c') { setTool('circle'); }
   else if (key.toLowerCase() === 'i') { setTool('eyedropper'); }
   else if (key.toLowerCase() === 'g') { setTool('fill'); }
-else if (key.toLowerCase() === 't') { setTool('text'); if (!activeTextDraft) openTextInputBar(Math.floor(camX), Math.floor(camY)); }
   else if (e.key.toLowerCase() === 'z' && e.ctrlKey) { e.preventDefault(); doUndo(); }
   else if (key.toLowerCase() === 'y' && e.ctrlKey) { e.preventDefault(); doRedo(); }
 });
