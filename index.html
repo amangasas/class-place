@@ -337,19 +337,43 @@
 
       /* Left Side: Vertical Color Column */
       #palette-panel {
-        left: 8px !important; top: 52% !important; transform: translateY(-50%) !important; width: 68px !important; height: 150px !important;
-        padding: 8px 6px !important; border-radius: 10px; z-index: 40;
-        display: flex !important; flex-direction: row !important; gap: 6px !important;
+        position: fixed !important;
+        left: 6px !important;
+        right: 6px !important;
+        bottom: 92px !important;
+        top: auto !important;
+        transform: none !important;
+        width: auto !important;
+        max-width: none !important;
+        height: auto !important;
+        padding: 6px 8px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 5px !important;
+        z-index: 25 !important;
       }
-      #palette-panel .palette-header { display: none !important; }
-      #palette-panel .swatch-row {
-        display: flex !important; flex-direction: column !important; gap: 4px; overflow-y: auto;
-        width: 28px !important; height: 128px !important; max-height: 128px;
+      #palette-panel .palette-header {
+        display: none !important;
       }
-      #palette-panel .swatch { width: 26px !important; height: 26px !important; min-width: 26px !important; min-height: 26px !important; font-size: 9px !important; flex-shrink: 0; }
-      #row-builtin, #row-custom { display: flex !important; flex-direction: column !important; width: 28px !important; height: 128px !important; max-height: 128px; overflow-y: auto; gap: 4px; }
-      #row-builtin::-webkit-scrollbar, #row-custom::-webkit-scrollbar { width: 6px; }
-      #row-builtin::-webkit-scrollbar-thumb, #row-custom::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+      #row-builtin, #row-custom {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        justify-content: flex-start !important;
+        gap: 6px !important;
+      }
+      .swatch {
+        width: 30px !important;
+        height: 30px !important;
+        min-width: 30px !important;
+        min-height: 30px !important;
+        flex-shrink: 0 !important;
+      }
 
       /* Right Side: Floating D-Pad */
       #mobile-dpad {
@@ -409,6 +433,30 @@
 
       .dpad-btn { width: 26px !important; height: 26px !important; font-size: 12px !important; }
       #mobile-color-edit { display: block !important; margin-top: 4px; }
+
+      /* Avatar Editor: fit inside 94vw on phones */
+      #avatar-editor-modal > div,
+      #avatar-editor-modal .modal {
+        width: 94vw !important;
+        max-width: 94vw !important;
+        max-height: 85vh !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        padding: 14px !important;
+        box-sizing: border-box !important;
+      }
+      #avatar-editor-modal canvas {
+        width: 100% !important;
+        max-width: 260px !important;
+        height: auto !important;
+        aspect-ratio: 1 / 1 !important;
+        display: block !important;
+        margin: 0 auto !important;
+      }
+      #avatar-editor-modal div {
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+      }
     }
 
     .settings-radio-group { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
@@ -519,6 +567,7 @@
       min-height: 30px !important;
       flex-shrink: 0 !important;
     }
+    body.phone-mode #avatar-editor-modal > div,
     body.phone-mode #avatar-editor-modal .modal {
       width: 94vw !important;
       max-width: 94vw !important;
@@ -526,21 +575,19 @@
       overflow-y: auto !important;
       overflow-x: hidden !important;
       padding: 14px !important;
+      box-sizing: border-box !important;
     }
     body.phone-mode #avatar-editor-modal canvas {
       width: 100% !important;
-      max-width: 280px !important;
+      max-width: 260px !important;
       height: auto !important;
       aspect-ratio: 1 / 1 !important;
       display: block !important;
       margin: 0 auto !important;
     }
-    body.phone-mode #avatar-editor-modal .swatch-row,
-    body.phone-mode #avatar-palette {
-      display: flex !important;
-      flex-wrap: nowrap !important;
-      overflow-x: auto !important;
+    body.phone-mode #avatar-editor-modal div {
       max-width: 100% !important;
+      box-sizing: border-box !important;
     }
   </style>
 </head>
