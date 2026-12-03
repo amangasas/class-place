@@ -313,7 +313,7 @@
         display: flex !important; flex-direction: column !important; gap: 6px !important;
       }
       #palette-panel .palette-header { display: flex !important; }
-      #palette-panel .swatch-row {
+      #palette-panel #palette-swatches-wrap {
         display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; gap: 5px; overflow: visible !important;
         width: max-content !important; height: auto !important; max-height: none !important;
       }
@@ -474,9 +474,9 @@
         align-items: center !important;
       }
       #palette-panel .palette-header { display: flex !important; }
-      #palette-panel .swatch-row {
-        display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important;
-        gap: 5px !important; overflow: visible !important; width: max-content !important;
+      #palette-panel #palette-swatches-wrap {
+        display: flex !important; flex-direction: column !important; flex-wrap: nowrap !important;
+        gap: 6px !important; overflow: visible !important; width: max-content !important;
         height: auto !important; max-height: none !important;
       }
       #palette-panel .swatch {
@@ -521,8 +521,53 @@
       max-width: 100% !important;
       box-sizing: border-box !important;
     }
-    @media (max-width: 768px), body.phone-mode {
-      body.phone-mode #palette-panel,
+  </style>
+  <style>
+    body.phone-mode #palette-panel {
+      position: fixed !important;
+      left: 8px !important;
+      top: 52% !important;
+      transform: translateY(-50%) !important;
+      right: auto !important;
+      bottom: auto !important;
+      width: auto !important;
+      max-width: none !important;
+      height: auto !important;
+      padding: 8px 6px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      gap: 6px !important;
+      z-index: 25 !important;
+    }
+    body.phone-mode #palette-panel .palette-header {
+      display: none !important;
+    }
+    body.phone-mode #palette-swatches-wrap {
+      display: flex !important;
+      flex-direction: row !important;
+      gap: 6px !important;
+    }
+    body.phone-mode #row-builtin,
+    body.phone-mode #row-custom {
+      display: flex !important;
+      flex-direction: column !important;
+      flex-wrap: nowrap !important;
+      width: 28px !important;
+      height: 132px !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      gap: 4px !important;
+    }
+    body.phone-mode .swatch {
+      width: 26px !important;
+      height: 26px !important;
+      min-width: 26px !important;
+      min-height: 26px !important;
+      flex-shrink: 0 !important;
+    }
+
+    @media (max-width: 768px) {
       #palette-panel {
         position: fixed !important;
         left: 8px !important;
@@ -540,16 +585,16 @@
         gap: 6px !important;
         z-index: 25 !important;
       }
-      body.phone-mode #palette-panel .palette-header {
+      #palette-panel .palette-header {
         display: none !important;
       }
-      body.phone-mode #palette-swatches-wrap {
+      #palette-swatches-wrap {
         display: flex !important;
         flex-direction: row !important;
         gap: 6px !important;
       }
-      body.phone-mode #row-builtin,
-      body.phone-mode #row-custom {
+      #row-builtin,
+      #row-custom {
         display: flex !important;
         flex-direction: column !important;
         flex-wrap: nowrap !important;
@@ -559,7 +604,7 @@
         overflow-x: hidden !important;
         gap: 4px !important;
       }
-      body.phone-mode .swatch {
+      .swatch {
         width: 26px !important;
         height: 26px !important;
         min-width: 26px !important;
@@ -3070,17 +3115,19 @@ function drawAvatar() {
   if (avatarZoom >= 4) {
     avatarCtx.strokeStyle = canvasTheme === 'light' ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.16)';
     avatarCtx.lineWidth = 1;
-    for (let i = 0; i <= 128; i++) {
-      const pos = Math.floor((i - avatarCamX) * avatarZoom + halfW) + 0.5;
-      avatarCtx.beginPath();
-      avatarCtx.moveTo(pos, boardTop + 0.5);
-      avatarCtx.lineTo(pos, boardBottom + 0.5);
-      avatarCtx.stroke();
-      avatarCtx.beginPath();
-      avatarCtx.moveTo(boardLeft + 0.5, pos);
-      avatarCtx.lineTo(boardRight + 0.5, pos);
-      avatarCtx.stroke();
+    avatarCtx.beginPath();
+    const minX = 0, maxX = 127, minY = 0, maxY = 127;
+    for (let x = minX; x <= maxX + 1; x++) {
+      const sx = Math.floor((x - avatarCamX) * avatarZoom + halfW) + 0.5;
+      avatarCtx.moveTo(sx, boardTop);
+      avatarCtx.lineTo(sx, boardBottom);
     }
+    for (let y = minY; y <= maxY + 1; y++) {
+      const sy = Math.floor((y - avatarCamY) * avatarZoom + halfH) + 0.5;
+      avatarCtx.moveTo(boardLeft, sy);
+      avatarCtx.lineTo(boardRight, sy);
+    }
+    avatarCtx.stroke();
   }
 
   // Stencil overlay
