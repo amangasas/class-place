@@ -411,77 +411,6 @@
       #mobile-color-edit { display: block !important; margin-top: 4px; }
     }
 
-    /* Phone Mode overrides (user-toggleable) */
-    body.phone-mode #palette-panel {
-      position: fixed !important;
-      left: 6px !important;
-      right: 6px !important;
-      bottom: 6px !important;
-      top: auto !important;
-      transform: none !important;
-      width: auto !important;
-      max-width: none !important;
-      padding: 6px 8px !important;
-      z-index: 30 !important;
-    }
-    body.phone-mode .swatch-row {
-      display: flex !important;
-      flex-direction: row !important;
-      flex-wrap: nowrap !important;
-      width: 100% !important;
-      overflow-x: auto !important;
-      justify-content: flex-start !important;
-      gap: 6px !important;
-      padding-bottom: 3px !important;
-    }
-    body.phone-mode .swatch {
-      width: 32px !important;
-      height: 32px !important;
-      min-width: 32px !important;
-      flex-shrink: 0 !important;
-    }
-    body.phone-mode #tool-bar {
-      bottom: 106px !important;
-      left: 6px !important;
-      right: 6px !important;
-      width: auto !important;
-      transform: none !important;
-      overflow-x: auto !important;
-      flex-wrap: nowrap !important;
-    }
-    body.phone-mode #mode-bar {
-      bottom: 150px !important;
-      left: 50% !important;
-      transform: translateX(-50%) !important;
-    }
-    body.phone-mode #draft-controls {
-      bottom: 192px !important;
-      left: 50% !important;
-      transform: translateX(-50%) !important;
-    }
-    body.phone-mode #avatar-editor-modal .modal {
-      width: 94vw !important;
-      max-height: 85vh !important;
-      overflow-y: auto !important;
-      flex-direction: column !important;
-    }
-    body.phone-mode #avatar-editor-modal #avatar-canvas-wrapper {
-      width: 100% !important;
-      height: auto !important;
-      display: flex !important;
-      justify-content: center !important;
-      margin: 8px 0 !important;
-    }
-    body.phone-mode #avatar-canvas {
-      width: min(280px, 78vw) !important;
-      height: min(280px, 78vw) !important;
-    }
-    body.phone-mode #avatar-palette {
-      overflow-x: auto !important;
-      flex-wrap: nowrap !important;
-      justify-content: flex-start !important;
-    }
-
     .settings-radio-group { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
     .settings-radio-group input[type="radio"] { width: 0 !important; height: 0 !important; margin: 0 !important; cursor: pointer; position: absolute !important; opacity: 0 !important; }
     .settings-radio-group label { font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
@@ -548,6 +477,70 @@
         height: auto !important; max-height: none !important; overflow: visible !important;
         gap: 5px !important;
       }
+    }
+  </style>
+  <style>
+    body.phone-mode #palette-panel {
+      position: fixed !important;
+      left: 6px !important;
+      right: 6px !important;
+      bottom: 92px !important;
+      top: auto !important;
+      transform: none !important;
+      width: auto !important;
+      max-width: none !important;
+      height: auto !important;
+      padding: 6px 8px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 5px !important;
+      z-index: 25 !important;
+    }
+    body.phone-mode #palette-panel .palette-header {
+      display: none !important;
+    }
+    body.phone-mode #row-builtin,
+    body.phone-mode #row-custom {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: auto !important;
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
+      justify-content: flex-start !important;
+      gap: 6px !important;
+    }
+    body.phone-mode .swatch {
+      width: 30px !important;
+      height: 30px !important;
+      min-width: 30px !important;
+      min-height: 30px !important;
+      flex-shrink: 0 !important;
+    }
+    body.phone-mode #avatar-editor-modal .modal {
+      width: 94vw !important;
+      max-width: 94vw !important;
+      max-height: 85vh !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      padding: 14px !important;
+    }
+    body.phone-mode #avatar-editor-modal canvas {
+      width: 100% !important;
+      max-width: 280px !important;
+      height: auto !important;
+      aspect-ratio: 1 / 1 !important;
+      display: block !important;
+      margin: 0 auto !important;
+    }
+    body.phone-mode #avatar-editor-modal .swatch-row,
+    body.phone-mode #avatar-palette {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      max-width: 100% !important;
     }
   </style>
 </head>
