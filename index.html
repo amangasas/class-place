@@ -614,10 +614,70 @@
       }
     }
   </style>
+  <style>
+    /* Friends modal */
+    #friends-modal { z-index: 55; }
+    #friends-modal .modal { width: 520px; max-width: 94vw; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; }
+    .friends-tabs { display: flex; border-bottom: 1px solid #334155; margin-bottom: 10px; overflow-x: auto; }
+    .friends-tab { flex-shrink: 0; padding: 8px 12px; font-size: 12px; font-weight: 600; color: #94a3b8; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+    .friends-tab:hover { color: #fff; }
+    .friends-tab.active { color: #60a5fa; border-bottom-color: #60a5fa; }
+    .friends-tab-content { flex: 1; overflow-y: auto; padding: 4px 0; font-size: 12px; }
+    .friend-card { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #334155; border-radius: 8px; margin-bottom: 8px; background: rgba(15,23,42,0.4); }
+    .friend-card .avatar { width: 34px; height: 34px; border-radius: 6px; background: #292945; border: 1px solid #374151; background-size: cover; background-position: center; flex-shrink: 0; }
+    .friend-card .avatar.no-avatar { display: flex; align-items: center; justify-content: center; font-size: 14px; color: #94a3b8; }
+    .friend-info { flex: 1; min-width: 0; }
+    .friend-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .friend-meta { font-size: 10px; color: #94a3b8; margin-top: 2px; }
+    .friend-status { font-size: 10px; margin-left: 6px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 4px; background: #9ca3af; }
+    .status-dot.online { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+    .friend-pos { font-size: 10px; color: #64748b; margin-top: 1px; }
+    .friend-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .friend-actions button.small { padding: 4px 8px; font-size: 10px; }
+    .empty-state { text-align: center; color: #94a3b8; padding: 20px; font-size: 12px; }
+    .input-row { display: flex; gap: 6px; margin-bottom: 10px; }
+    .input-row input { flex: 1; }
+    .msg-list { max-height: 260px; overflow-y: auto; border: 1px solid #334155; border-radius: 8px; padding: 8px; margin-bottom: 8px; background: #020617; display: flex; flex-direction: column; gap: 6px; }
+    .msg-item { padding: 6px 8px; border-radius: 6px; max-width: 70%; }
+    .msg-item.self { align-self: flex-end; background: #2563eb; color: #fff; }
+    .msg-item.other { align-self: flex-start; background: #374151; color: #e2e8f0; }
+    .msg-sender { font-size: 10px; font-weight: 700; margin-bottom: 2px; opacity: 0.8; }
+    .msg-text { font-size: 12px; word-break: break-word; }
+    .msg-time { font-size: 9px; color: #94a3b8; margin-top: 2px; }
+    .msg-input-row { display: flex; gap: 6px; border-top: 1px solid #334155; padding-top: 8px; }
+    .msg-input-row input { flex: 1; }
+    .conversation-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #334155; border-radius: 8px; margin-bottom: 6px; cursor: pointer; background: rgba(15,23,42,0.3); }
+    .conversation-item:hover { background: rgba(255,255,255,0.03); }
+    .conversation-item.active { background: rgba(37,99,235,0.15); border-color: #60a5fa; }
+    .conversation-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .conversation-preview { font-size: 11px; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .conversation-meta { font-size: 10px; color: #64748b; margin-left: auto; }
+    .unread-pill { background: #ef4444; color: #fff; font-size: 9px; padding: 1px 6px; border-radius: 10px; margin-left: auto; }
+    .friends-toast {
+      background: #1f2937; border: 1px solid #374151; border-left: 4px solid #60a5fa; color: #fff;
+      padding: 8px 12px; border-radius: 6px; font-size: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      animation: slideIn 0.3s ease;
+    }
+    .friends-toast.success { border-left-color: #22c55e; }
+    .friends-toast.error { border-left-color: #ef4444; }
+  </style>
 </head>
 <body>
 
 <canvas id="canvas"></canvas>
+
+<!-- Pixel Message Overlay Canvas (renders message labels above canvas layer) -->
+<canvas id="message-render-canvas" style="position:absolute; top:0; left:0; pointer-events:none; display:none;" width="0" height="0"></canvas>
+
+<!-- Stamp selection panel (shown when stamp tool is active) -->
+<div id="stamp-panel" style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:60;display:none;background:rgba(24,24,28,0.95);border:1px solid #333;border-radius:10px;padding:10px 14px;gap:10px;align-items:center;min-width:260px;">
+  <div style="font-size:12px;color:#94a3b8;">Stamp Tool — select pixels, type message, then Apply</div>
+  <input type="text" id="stamp-text-input" placeholder="Message text..." style="flex:1;padding:6px 8px;border-radius:6px;border:1px solid #4b5563;background:#111827;color:#fff;font-size:12px;"/>
+  <div id="stamp-sel-count" style="font-size:11px;color:#4ade80;">Selected: 0</div>
+  <button class="success small" id="stamp-apply-btn" style="white-space:nowrap;">Apply Stamp</button>
+  <button class="secondary small" id="stamp-cancel-btn">Cancel</button>
+</div>
 
 <!-- Show UI restore button (mobile, appears when HUD is hidden) -->
 <button id="show-ui-btn" style="display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:1000; background:#2563eb; color:#fff; border:none; padding:12px 24px; border-radius:8px; font-weight:700; font-size:14px; box-shadow:0 4px 12px rgba(0,0,0,0.5);" onclick="toggleHud()">Show UI</button>
@@ -636,7 +696,7 @@
 </div>
 
 <!-- Top-center stencil progress HUD -->
-<div id="stencil-top-hud" style="position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:110; display:none; background:rgba(15,23,42,0.9); border:1px solid #334155; border-radius:8px; padding:6px 14px; font-size:12px; color:#fff; pointer-events:none;">
+<div id="stencil-top-hud" style="position:fixed; top:48px; left:50%; transform:translateX(-50%); z-index:110; display:none; background:rgba(15,23,42,0.9); border:1px solid #334155; border-radius:8px; padding:6px 14px; font-size:12px; color:#fff;">
   <span id="stencil-top-label" style="font-weight:700; margin-right:8px;">Stencil</span>
   <span id="stencil-top-prog">0%</span>
   <span id="stencil-top-count">(0/0)</span>
@@ -675,6 +735,7 @@
       <button id="btn-stencil" class="secondary" style="display:none;" onclick="openModal('stencil-modal')">Stencils</button>
   <button id="btn-leaderboard" class="secondary" style="display:none;" onclick="openModal('leaderboard-modal')">Ranking</button>
   <button id="btn-chat-mobile" class="secondary" onclick="toggleChat()" style="display:none;">Chat</button>
+  <button id="btn-friends" class="secondary" style="display:none;" onclick="openFriendsModal()">👥 Friends <span id="friends-unread-badge" style="background:#ef4444;border-radius:50%;padding:0 4px;font-size:10px;margin-left:4px;display:none;">0</span></button>
   <button id="btn-profile" class="secondary" style="display:none;" onclick="openProfile()">Profile</button>
   <button id="btn-settings" class="secondary" style="display:none;" onclick="openModal('settings-modal')">⚙️ Settings</button>
   <button class="secondary" onclick="toggleHud()">Hide UI (Tab)</button>
@@ -687,6 +748,13 @@
     <button class="mode-btn" id="mode-erase" onclick="setMode('ERASE')">ERASE</button>
   </div>
 
+  <!-- Text stencil HUD (shown above tool bar when a text stencil is active) -->
+  <div id="stencil-text-hud" style="position:fixed; bottom:72px; left:50%; transform:translateX(-50%); z-index:110; display:none; background:rgba(15,23,42,0.9); border:1px solid #334155; border-radius:8px; padding:6px 14px; font-size:12px; color:#fff;">
+    <span id="stencil-text-label" style="font-weight:700; margin-right:8px;">Text</span>
+    <button id="stencil-text-btn-lock" class="secondary small" style="margin-left:10px; pointer-events:auto;">Lock Position</button>
+    <button id="stencil-text-btn-delete" class="danger small" style="margin-left:6px; pointer-events:auto;">Delete</button>
+  </div>
+
   <div id="tool-bar" class="panel">
     <span style="font-size:11px;color:#94a3b8;margin-right:6px;">Tool:</span>
     <button class="tool-btn active" id="tool-brush" onclick="setTool('brush')" title="Brush (B)">Brush</button>
@@ -695,6 +763,7 @@
     <button class="tool-btn" id="tool-circle" onclick="setTool('circle')" title="Circle (C)">Circle</button>
     <button class="tool-btn" id="tool-eyedropper" onclick="setTool('eyedropper')" title="Eyedropper (I)">Pick</button>
     <button class="tool-btn" id="tool-fill" onclick="setTool('fill')" title="Fill (G)">Fill</button>
+    <button class="tool-btn" id="tool-text" onclick="openTextTool()" title="Text Tool">📝 Text</button>
     <label style="font-size:11px;color:#94a3b8;margin-left:8px;">Filled:</label>
     <input type="checkbox" id="box-filled-cb" onclick="boxFilled=this.checked" style="margin-left:4px;"/>
   </div>
@@ -765,6 +834,7 @@
     <p style="font-size:12px; color:#9ca3af; margin-bottom:10px;">No email required. Pick a username & password.</p>
     <input type="text" id="auth-user" placeholder="Username (letters, numbers, _)" />
     <input type="password" id="auth-pass" placeholder="Password" />
+    <input type="text" id="auth-invite" placeholder="Invite code (optional)" />
     <div id="auth-error" style="color:#f87171; font-size:12px; margin-bottom:8px;"></div>
     <div style="display:flex; gap:8px;">
       <button onclick="submitAuth('login')" style="flex:1;">Login</button>
@@ -833,6 +903,54 @@
   </div>
 </div>
 
+<!-- Text Tool Modal -->
+<div id="text-input-modal" class="modal-bg">
+  <div class="modal" style="width:400px;">
+    <h2>📝 Text Tool</h2>
+    <p style="font-size:12px;color:#9ca3af;margin-bottom:12px;">Type text to place on the canvas.</p>
+    <textarea id="text-content-input" rows="4" placeholder="Type your message here..." style="width:100%;padding:8px;border-radius:6px;border:1px solid #4b5563;background:#111827;color:#fff;font-family:inherit;font-size:13px;resize:vertical;" maxlength="500"></textarea>
+    <div style="margin-top:10px;">
+      <label style="display:block;font-size:12px;color:#9ca3af;margin-bottom:4px;">Font Size:</label>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <input type="range" id="font-size-slider" min="8" max="64" value="14" style="flex:1;"/>
+        <span id="font-size-value" style="font-size:12px;color:#4ade80;min-width:28px;">14px</span>
+      </div>
+    </div>
+    <div style="margin-top:10px;">
+      <label style="display:block;font-size:12px;color:#9ca3af;margin-bottom:4px;">Letter Spacing:</label>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <input type="range" id="letter-spacing-slider" min="-2" max="10" value="0" step="0.5" style="flex:1;"/>
+        <span id="letter-spacing-value" style="font-size:12px;color:#4ade80;min-width:28px;">0px</span>
+      </div>
+    </div>
+    <div style="margin-top:10px;">
+      <label style="display:block;font-size:12px;color:#9ca3af;margin-bottom:4px;">Font Family:</label>
+      <select id="font-family-select" style="width:100%;padding:6px 8px;border-radius:6px;border:1px solid #4b5563;background:#111827;color:#fff;font-size:12px;">
+        <option value="Arial">Arial</option>
+        <option value="Times New Roman">Times New Roman</option>
+        <option value="Courier New">Courier New</option>
+        <option value="Georgia">Georgia</option>
+        <option value="Verdana">Verdana</option>
+      </select>
+    </div>
+    <div style="margin-top:10px;">
+      <label style="display:block;font-size:12px;color:#9ca3af;margin-bottom:4px;">Text Color:</label>
+      <input type="color" id="text-color-picker" value="#ff6b35" style="width:100%;height:32px;border:none;border-radius:6px;background:none;cursor:pointer;"/>
+    </div>
+    <div style="margin-top:10px;">
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#9ca3af;">
+        <input type="checkbox" id="text-bold-cb" style="width:16px;height:16px;accent-color:#2563eb;"/>
+        Bold
+      </label>
+    </div>
+    <div id="text-preview-box" style="margin-top:10px;border:1px dashed #4b5563;padding:8px;border-radius:6px;min-height:24px;background:rgba(255,255,255,0.03);font-family:Arial;font-size:14px;color:#fff;overflow-wrap:break-word;word-wrap:break-word;"></div>
+    <div class="modal-actions" style="display:flex;gap:8px;margin-top:14px;">
+      <button class="success" id="apply-text-btn" style="flex:1;">Place Text</button>
+      <button class="secondary" id="cancel-text-btn" style="flex:1;">Cancel</button>
+    </div>
+  </div>
+</div>
+
 <!-- User Profile Modal -->
 <div id="profile-modal" class="modal-bg">
   <div class="modal">
@@ -846,6 +964,18 @@
     <div class="profile-stat"><span>Coins</span><span class="val" id="profile-coins">-</span></div>
     <div class="profile-stat"><span>Total Pixels Painted</span><span class="val" id="profile-pixels">-</span></div>
     <div class="profile-stat"><span>Unlocked Badges</span><span class="val" id="profile-badge-count">0</span></div>
+    <div id="profile-invite-section" style="margin-top:14px;padding-top:10px;border-top:1px solid #374151;display:none;">
+      <div style="font-weight:700; margin-bottom:6px; font-size:13px;">👥 Invite Friends</div>
+      <p style="font-size:11px;color:#94a3b8;margin-bottom:8px;">First 5 friends who join get 200 pixels instead of 100!</p>
+      <button class="success" onclick="generateInviteCode()" id="btn-generate-invite" style="width:100%;margin-bottom:8px;">👥 Invite Friends (+200 Pixels!)</button>
+      <div id="invite-code-wrap" style="display:flex;gap:6px;margin-bottom:8px;">
+        <input type="text" id="invite-code-display" readonly style="flex:1;padding:8px;font-family:monospace;letter-spacing:2px;background:#020617;border:1px solid #475569;color:#4ade80;font-size:13px;">
+        <button class="secondary small" onclick="copyInviteCode()" title="Copy invite code">Copy</button>
+      </div>
+      <div class="profile-stat"><span>Invited Friends</span><span class="val" id="invite-stats">-</span></div>
+      <div class="profile-stat"><span>Expires In</span><span class="val" id="invite-expiry">-</span></div>
+      <div id="invite-msg" style="font-size:11px;color:#94a3b8;margin-top:6px;"></div>
+    </div>
     <div id="profile-clan" style="margin-top:8px;"></div>
     <div style="margin-top:12px;"><strong>Chat Name Color</strong> (VIP only)</div>
     <input type="color" id="profile-name-color" />
@@ -857,6 +987,55 @@
       <div id="profile-badges-grid" class="badges-grid"></div>
     </div>
     <button class="secondary" style="width:100%;" onclick="closeModals()">Close</button>
+  </div>
+</div>
+
+<!-- Friends Modal -->
+<div id="friends-modal" class="modal-bg">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="margin:0;">👥 Friends</h2>
+      <button class="secondary small" onclick="closeModals()">Close</button>
+    </div>
+    <div class="friends-tabs">
+      <div class="friends-tab active" onclick="switchFriendTab('friends', this)">My Friends</div>
+      <div class="friends-tab" onclick="switchFriendTab('requests', this)">Requests</div>
+      <div class="friends-tab" onclick="switchFriendTab('nearby', this)">Nearby</div>
+      <div class="friends-tab" onclick="switchFriendTab('messages', this)">Messages</div>
+    </div>
+    <div class="friends-tab-content" id="friend-tab-friends">
+      <div class="input-row" style="margin-bottom:8px;">
+        <input type="text" id="friend-add-input" placeholder="Username or ID to add" />
+        <button class="success small" onclick="addFriendFromInput()">Add</button>
+      </div>
+      <div id="friends-list-wrap"></div>
+    </div>
+    <div class="friends-tab-content" id="friend-tab-requests" style="display:none;">
+      <div id="friend-requests-wrap"></div>
+    </div>
+    <div class="friends-tab-content" id="friend-tab-nearby" style="display:none;">
+      <div style="margin-bottom:8px; font-size:11px; color:#94a3b8;">Radius <span id="nearby-radius-val">200</span>px</div>
+      <input type="range" min="50" max="1000" step="50" value="200" id="nearby-radius" style="width:100%;margin-bottom:8px;" oninput="document.getElementById('nearby-radius-val').textContent=this.value+'px';" />
+      <div id="nearby-list-wrap"></div>
+    </div>
+    <div class="friends-tab-content" id="friend-tab-messages" style="display:none;">
+      <div style="display:flex; gap:8px; margin-bottom:8px;">
+        <div style="flex:1; border:1px solid #334155; border-radius:6px; overflow:hidden; display:flex;">
+          <input type="text" id="msg-conv-input" placeholder="Conversation (user_1-user_2)" style="flex:1;border:none;background:#020617;color:#fff;padding:6px 8px;" />
+          <button class="success small" onclick="openConversationInput()">Open</button>
+        </div>
+        <button class="secondary small" onclick="refreshConversations()">Refresh</button>
+      </div>
+      <div id="conversations-wrap"></div>
+      <div id="active-conv-wrap" style="border-top:1px solid #334155;margin-top:8px;padding-top:8px;display:none;">
+        <div id="active-conv-header" style="font-weight:700;margin-bottom:6px;"></div>
+        <div id="active-conv-messages" class="msg-list"></div>
+        <div class="msg-input-row">
+          <input type="text" id="msg-send-input" placeholder="Type a message..." onkeypress="if(event.key==='Enter')sendPrivateMessage()"/>
+          <button class="success small" onclick="sendPrivateMessage()">Send</button>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -907,6 +1086,50 @@
     <button class="secondary" style="width:100%;" onclick="closeModals()">Close</button>
   </div>
 </div>
+<div id="clan-logo-editor-modal" class="modal-bg">
+  <div class="modal" style="width:720px;max-width:95vw;overflow-x:hidden;">
+    <h2>Clan Logo Editor (128x128)</h2>
+    <div style="display:flex; gap:20px; align-items:flex-start; margin-bottom:14px;">
+      <div style="flex:0 0 384px; display:flex; flex-direction:column; gap:10px;">
+        <div style="font-size:12px;color:#94a3b8;margin-bottom:2px;">Canvas</div>
+        <div id="clanlogo-canvas-wrapper" style="overflow:hidden; width:384px; height:384px; background:#292945; border:2px solid #374151;">
+          <canvas id="clanlogo-canvas" width="384" height="384" style="cursor:crosshair; touch-action:none;" oncontextmenu="event.preventDefault()"></canvas>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <button class="secondary small" onclick="clanLogoZoomIn()" style="flex:1;">Zoom In</button>
+          <button class="secondary small" onclick="clanLogoZoomOut()" style="flex:1;">Zoom Out</button>
+        </div>
+        <div style="display:flex; gap:2px; margin-top:4px;">
+          <button class="secondary small" onclick="clanLogoPan(0, -1)" style="flex:1; padding:2px 4px; font-size:10px;">▲</button>
+          <button class="secondary small" onclick="clanLogoPan(0, 1)" style="flex:1; padding:2px 4px; font-size:10px;">▼</button>
+          <button class="secondary small" onclick="clanLogoPan(-1, 0)" style="flex:1; padding:2px 4px; font-size:10px;">◀</button>
+          <button class="secondary small" onclick="clanLogoPan(1, 0)" style="flex:1; padding:2px 4px; font-size:10px;">▶</button>
+        </div>
+        <div style="font-size:12px;color:#94a3b8;margin-bottom:6px;margin-top:6px;">Palette</div>
+        <div id="clanlogo-palette" style="display:flex; flex-wrap:wrap; gap:4px;"></div>
+      </div>
+      <div style="flex:1; min-width:190px;">
+        <div style="font-size:12px;color:#94a3b8;margin-bottom:6px;">Tools</div>
+        <button class="tool-btn active" onclick="clanLogoSetTool('brush')" id="clanlogo-tool-brush" style="width:100%;margin-bottom:4px;">Brush</button>
+        <button class="tool-btn" onclick="clanLogoSetTool('eraser')" id="clanlogo-tool-eraser" style="width:100%;margin-bottom:4px;">Eraser</button>
+        <button class="tool-btn" onclick="clanLogoSetTool('eyedropper')" id="clanlogo-tool-eyedropper" style="width:100%;margin-bottom:4px;">Pick</button>
+        <button class="tool-btn" onclick="clanLogoSetTool('fill')" id="clanlogo-tool-fill" style="width:100%;margin-bottom:10px;">Fill</button>
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:6px;">Stencil (optional)</div>
+        <input type="file" id="clanlogo-stencil-import" accept="image/*" style="width:100%;margin-bottom:8px;"/>
+        <button class="secondary small" onclick="clanLogoToggleStencilLock()" style="width:100%;margin-bottom:6px;">Stencil: Locked</button>
+        <input type="number" id="clanlogo-stencil-x-input" placeholder="X" style="width:100%;margin-bottom:4px;"/>
+        <input type="number" id="clanlogo-stencil-y-input" placeholder="Y" style="width:100%;margin-bottom:8px;"/>
+        <input type="number" id="clanlogo-stencil-w-input" placeholder="W" style="width:100%;margin-bottom:4px;"/>
+        <input type="number" id="clanlogo-stencil-h-input" placeholder="H" style="width:100%;margin-bottom:8px;"/>
+        <button class="secondary small" onclick="clanLogoApplyStencilTransform()" style="width:100%;margin-bottom:10px;">Apply Transform</button>
+        <button class="secondary small" onclick="clanLogoClearStencil()" style="width:100%;margin-bottom:10px;">Clear Stencil</button>
+        <button class="secondary small" onclick="clanLogoClearCanvas()" style="width:100%;">Clear All</button>
+      </div>
+    </div>
+    <button class="success" onclick="saveClanLogo()" style="width:100%;margin-top:10px;">Save Clan Logo</button>
+    <button class="secondary" style="width:100%;" onclick="closeModals()">Close</button>
+  </div>
+</div>
 <div id="leaderboard-modal" class="modal-bg">
   <div class="modal">
     <h2>Ranking</h2>
@@ -940,42 +1163,63 @@
       Use phone layout (left vertical color columns, compact controls)
     </label>
     <p style="font-size:11px;color:#94a3b8;">When on, palette shows 5 colors per row instead of 16. Preference is saved locally.</p>
+    <div style="margin-bottom:12px;"><strong>Show Other Users' Cursors</strong></div>
+    <label style="font-size:13px; cursor:pointer; display:flex; align-items:center; gap:8px;">
+      <input type="checkbox" id="cursor-toggle" />
+      Show cursor outlines for other users on canvas
+    </label>
+    <label style="font-size:13px; cursor:pointer; display:flex; align-items:center; gap:8px; margin-top:6px;">
+      <input type="checkbox" id="cursor-friends-toggle" />
+      Only show cursors for friends (hide everyone else)
+    </label>
+    <p style="font-size:11px;color:#94a3b8;">Your own cursor remains the default stock pointer.</p>
+    <div style="margin-top:14px;padding-top:10px;border-top:1px solid #374151;">
+      <div style="font-weight:700; margin-bottom:6px; font-size:13px;">👥 Invite System</div>
+      <p style="font-size:11px;color:#94a3b8;margin-bottom:8px;">Share your invite link. First 5 friends who join get 200 pixels instead of 100.</p>
+      <div id="settings-invite-wrap" style="display:flex;gap:6px;margin-bottom:8px;">
+        <input type="text" id="settings-invite-code" readonly style="flex:1;padding:8px;font-family:monospace;letter-spacing:2px;background:#020617;border:1px solid #475569;color:#4ade80;font-size:12px;">
+        <button class="secondary small" onclick="copySettingsInviteCode()" title="Copy invite code">Copy</button>
+        <button class="secondary small" onclick="generateInviteCode()" style="width:70px;">Regenerate</button>
+      </div>
+      <div class="profile-stat" style="font-size:12px;"><span>Invited</span><span class="val" id="settings-invite-stats">-</span></div>
+      <div class="profile-stat" style="font-size:12px;"><span>Expires</span><span class="val" id="settings-invite-expiry">-</span></div>
+      <div id="settings-invite-msg" style="font-size:11px;color:#94a3b8;margin-top:6px;"></div>
+    </div>
     <button class="secondary" style="width:100%;" onclick="closeModals()">Close</button>
   </div>
 </div>
 
 <script>
-// ================= CONFIGURATION =================
 const API_URL = "https://yes.tail98d3c2.ts.net";
 const CANVAS_SIZE = 10000;
 const CHUNK_SIZE = 256;
 
 // Achievement definitions (24 badges)
 const ACHIEVEMENTS = [
-  { id: 'pixels_1', type: 'pixels', threshold: 1, name: 'Your first steps.' },
-  { id: 'pixels_100', type: 'pixels', threshold: 100, name: 'Would you look at that?' },
-  { id: 'pixels_10000', type: 'pixels', threshold: 10000, name: 'Congrats on your art.' },
-  { id: 'pixels_100000', type: 'pixels', threshold: 100000, name: 'Experienced painter here.' },
-  { id: 'pixels_1000000', type: 'pixels', threshold: 1000000, name: 'Now that is a addiction.' },
-  { id: 'pixels_10000000', type: 'pixels', threshold: 10000000, name: 'Woah. You got some talent.' },
-  { id: 'pixels_100000000', type: 'pixels', threshold: 100000000, name: 'You love spending time here dont you?' },
-  { id: 'pixels_1000000000', type: 'pixels', threshold: 1000000000, name: 'I wont bug you anymore. You won.' },
-  { id: 'coins_1', type: 'coins', threshold: 1, name: 'Your first money, spend it wisely.' },
-  { id: 'coins_100', type: 'coins', threshold: 100, name: 'You like to hold onto the money?' },
-  { id: 'coins_1000', type: 'coins', threshold: 1000, name: 'Hey you can buy VIP now!' },
-  { id: 'coins_10000', type: 'coins', threshold: 10000, name: 'You are playing bank?' },
-  { id: 'coins_100000', type: 'coins', threshold: 100000, name: 'You REALLY love your coins.' },
-  { id: 'coins_1000000', type: 'coins', threshold: 1000000, name: 'Economy crysis right here.' },
-  { id: 'coins_10000000', type: 'coins', threshold: 10000000, name: 'Ok you have to stop at some point right? ...right?' },
-  { id: 'coins_100000000', type: 'coins', threshold: 100000000, name: 'Ok i give up you clearly like money.' },
-  { id: 'level_250', type: 'level', threshold: 250, name: 'You do like to draw some pixels.' },
-  { id: 'level_500', type: 'level', threshold: 500, name: 'Dont lie, have you used stencils?' },
-  { id: 'level_750', type: 'level', threshold: 750, name: 'Impressive.' },
-  { id: 'level_1000', type: 'level', threshold: 1000, name: 'Now that is a legend.' },
-  { id: 'level_2000', type: 'level', threshold: 2000, name: 'You had some fun there?' },
-  { id: 'level_3000', type: 'level', threshold: 3000, name: 'You spend a lot of time here.' },
-  { id: 'level_4000', type: 'level', threshold: 4000, name: 'You contribute a lot you know.' },
-  { id: 'level_5000', type: 'level', threshold: 5000, name: 'Remember you matter more then you think.' }
+  { id: 'pixels_1', type: 'pixels', threshold: 1, name: 'Your first steps.', description: 'Place 1 pixel.' },
+  { id: 'pixels_100', type: 'pixels', threshold: 100, name: 'Would you look at that?', description: 'Place 100 pixels.' },
+  { id: 'pixels_10000', type: 'pixels', threshold: 10000, name: 'Congrats on your art.', description: 'Place 10,000 pixels.' },
+  { id: 'pixels_100000', type: 'pixels', threshold: 100000, name: 'Experienced painter here.', description: 'Place 100,000 pixels.' },
+  { id: 'pixels_1000000', type: 'pixels', threshold: 1000000, name: 'Now that is a addiction.', description: 'Place 1,000,000 pixels.' },
+  { id: 'pixels_10000000', type: 'pixels', threshold: 10000000, name: 'Woah. You got some talent.', description: 'Place 10,000,000 pixels.' },
+  { id: 'pixels_100000000', type: 'pixels', threshold: 100000000, name: 'You love spending time here dont you?', description: 'Place 100,000,000 pixels.' },
+  { id: 'pixels_1000000000', type: 'pixels', threshold: 1000000000, name: 'I wont bug you anymore. You won.', description: 'Place 1,000,000,000 pixels.' },
+  { id: 'coins_1', type: 'coins', threshold: 1, name: 'Your first money, spend it wisely.', description: 'Earn 1 coin.' },
+  { id: 'coins_100', type: 'coins', threshold: 100, name: 'You like to hold onto the money?', description: 'Earn 100 coins.' },
+  { id: 'coins_1000', type: 'coins', threshold: 1000, name: 'Hey you can buy VIP now!', description: 'Earn 1,000 coins.' },
+  { id: 'coins_10000', type: 'coins', threshold: 10000, name: 'You are playing bank?', description: 'Earn 10,000 coins.' },
+  { id: 'coins_100000', type: 'coins', threshold: 100000, name: 'You REALLY love your coins.', description: 'Earn 100,000 coins.' },
+  { id: 'coins_1000000', type: 'coins', threshold: 1000000, name: 'Economy crysis right here.', description: 'Earn 1,000,000 coins.' },
+  { id: 'coins_10000000', type: 'coins', threshold: 10000000, name: 'Ok you have to stop at some point right? ...right?', description: 'Earn 10,000,000 coins.' },
+  { id: 'coins_100000000', type: 'coins', threshold: 100000000, name: 'Ok i give up you clearly like money.', description: 'Earn 100,000,000 coins.' },
+  { id: 'level_250', type: 'level', threshold: 250, name: 'You do like to draw some pixels.', description: 'Reach level 250.' },
+  { id: 'level_500', type: 'level', threshold: 500, name: 'Dont lie, have you used stencils?', description: 'Reach level 500.' },
+  { id: 'level_750', type: 'level', threshold: 750, name: 'Impressive.', description: 'Reach level 750.' },
+  { id: 'level_1000', type: 'level', threshold: 1000, name: 'Now that is a legend.', description: 'Reach level 1000.' },
+  { id: 'level_2000', type: 'level', threshold: 2000, name: 'You had some fun there?', description: 'Reach level 2000.' },
+  { id: 'level_3000', type: 'level', threshold: 3000, name: 'You spend a lot of time here.', description: 'Reach level 3000.' },
+  { id: 'level_4000', type: 'level', threshold: 4000, name: 'You contribute a lot you know.', description: 'Reach level 4000.' },
+  { id: 'level_5000', type: 'level', threshold: 5000, name: 'Remember you matter more then you think.', description: 'Reach level 5000.' }
 ];
 
 const BUILTIN_COLORS = [
@@ -1073,6 +1317,18 @@ let stencilPlacing = false; // true when actively placing/editing a stencil on c
 let stencilDrag = false;
 let stencilResizing = false;
 let stencilLastMouse = { x: 0, y: 0 };
+let stencilPlacedPixels = new Set(); // world keys "x,y" of stencil pixels already committed to canvas
+let lastActiveStencilId = null; // id of last selected stencil, persisted across refresh
+try { lastActiveStencilId = localStorage.getItem('last_active_stencil') || null; } catch (e) {}
+
+// Text tool state
+let textToolActive = false;
+let textStencils = []; // {id, ownerId, text_content, font_size, letter_spacing, font_family, color, is_bold, x, y, width, height, createdAt}
+let activeTextStencil = null;
+let textStencilDrag = false;
+let textStencilResizing = false;
+let textStencilLocked = false;
+let textStencilLastMouse = { x: 0, y: 0 };
 
 // Achievement badges
 let unlockedBadges = []; // badge IDs unlocked by current user
@@ -1090,6 +1346,15 @@ let consecutiveHealthFails = 0;
 
 // Canvas theme (dark/light)
 let canvasTheme = localStorage.getItem('canvasTheme') || 'dark';
+
+// Pixel Messages / Stamps state
+let pixelMessages = new Map(); // "x,y" -> {message_text, author_username, author_id, timestamp, chunk_id}
+let stampMode = false; // stamp selection tool active
+let stampSelection = new Set(); // selected pixel keys "x,y"
+let stampText = ''; // message to apply
+let stampDrag = false; // brush-style drag selection active
+let stampDragMoved = false; // true if drag moved beyond a single click
+let stampLastAdded = null; // last "x,y" added during drag
 
 // Role hierarchy (matches server.js)
 const ROLE_RANK = { normal: 0, vip: 1, premium: 2, admin: 3, owner: 4 };
@@ -1660,6 +1925,9 @@ function render() {
     drawStencil();
   }
 
+  // Text stencil overlays (rendered above pixels, below stencils)
+  renderTextStencils(ctx, halfW, halfH);
+
   // Hover rect
   if (hoverX >= 0 && hoverX < CANVAS_SIZE && hoverY >= 0 && hoverY < CANVAS_SIZE) {
     const hx = (hoverX - camX) * zoom + halfW;
@@ -1669,6 +1937,10 @@ function render() {
     ctx.lineWidth = 2;
     ctx.strokeRect(hx, hy, size, size);
   }
+
+  // Friend pings overlay
+  drawFriendPings();
+  drawRemoteCursors();
 
   requestAnimationFrame(render);
 }
@@ -1686,8 +1958,12 @@ function drawStencil() {
   const pixels = activeStencil.sampledPixels || activeStencil.pixels || [];
   // Draw stencil pixels as centered dots (grid-snapped, hide already-painted)
   for (const p of pixels) {
-    const worldX = activeStencil.x + p.dx;
-    const worldY = activeStencil.y + p.dy;
+    const dx = p.dx != null ? p.dx : p.x;
+    const dy = p.dy != null ? p.dy : p.y;
+    const worldX = activeStencil.x + dx;
+    const worldY = activeStencil.y + dy;
+    // Hide dots for stencil pixels already committed to the canvas
+    if (stencilPlacedPixels.has(worldX + ',' + worldY)) continue;
     if (worldX < minX || worldX > maxX || worldY < minY || worldY > maxY) continue;
 
     // Skip if already painted with target color (in chunks or draft)
@@ -1760,6 +2036,12 @@ canvas.addEventListener('mousedown', e => {
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
   } else if (e.button === 0) {
+    if (stampMode) {
+      stampDrag = true;
+      stampDragMoved = false;
+      stampLastAdded = null;
+      return;
+    }
     // Camera panning takes priority if in MOVE mode
     if (mode === 'MOVE') {
       isPanning = true;
@@ -1786,6 +2068,32 @@ canvas.addEventListener('mousedown', e => {
       }
       stencilLastMouse = { x: e.clientX, y: e.clientY };
       return;
+    }
+    // Text stencil drag/resize (only when not locked)
+    if (activeTextStencil && !textStencilLocked) {
+      const w = worldFromClient(e.clientX, e.clientY);
+      const halfW = canvas.width / 2;
+      const halfH = canvas.height / 2;
+      const tw = Math.max(activeTextStencil.width || 100, 40);
+      const th = Math.max(activeTextStencil.height || 30, 12);
+      const sx = (activeTextStencil.x - camX) * zoom + halfW;
+      const sy = (activeTextStencil.y - camY) * zoom + halfH;
+      const wPix = tw * zoom;
+      const hPix = th * zoom;
+      const handle = 16;
+      const hx = sx + wPix - handle / 2;
+      const hy = sy + hPix - handle / 2;
+      const onHandle = e.clientX >= hx && e.clientX <= hx + handle && e.clientY >= hy && e.clientY <= hy + handle;
+      const onTextArea = w.x >= activeTextStencil.x && w.x < activeTextStencil.x + tw && w.y >= activeTextStencil.y && w.y < activeTextStencil.y + th;
+      if (onHandle) {
+        textStencilResizing = true;
+        textStencilLastMouse = { x: e.clientX, y: e.clientY };
+        return;
+      } else if (onTextArea) {
+        textStencilDrag = true;
+        textStencilLastMouse = { x: e.clientX, y: e.clientY };
+        return;
+      }
     }
     isDrawing = true;
     lastMouseX = e.clientX;
@@ -1851,12 +2159,54 @@ window.addEventListener('mousemove', e => {
           }
         }
         activeStencil.sampledPixels = sp;
+        const targetMap = new Map();
+        for (const p of sp) targetMap.set(p.dx + ',' + p.dy, p.color);
+        activeStencil._targetMap = targetMap;
       }
     } else if (stencilDrag) {
       activeStencil.x = Math.round(Math.max(0, Math.min(CANVAS_SIZE - activeStencil.width, activeStencil.x + worldDx)));
       activeStencil.y = Math.round(Math.max(0, Math.min(CANVAS_SIZE - activeStencil.height, activeStencil.y + worldDy)));
     }
     stencilLastMouse = { x: e.clientX, y: e.clientY };
+    return;
+  }
+  // Text stencil drag/resize
+  if (activeTextStencil && !textStencilLocked && (textStencilDrag || textStencilResizing)) {
+    const dx = e.clientX - textStencilLastMouse.x;
+    const dy = e.clientY - textStencilLastMouse.y;
+    const worldDx = dx / zoom;
+    const worldDy = dy / zoom;
+    if (textStencilResizing) {
+      let newW = Math.max(activeTextStencil.width || 100, 40) + worldDx;
+      let newH = Math.max(activeTextStencil.height || 30, 12) + worldDy;
+      if (newW < 40) newW = 40;
+      if (newH < 12) newH = 12;
+      activeTextStencil.width = Math.round(newW);
+      activeTextStencil.height = Math.round(newH);
+      if (token) {
+        fetch(API_URL + '/api/text/' + activeTextStencil.id + '/resize', {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ width: activeTextStencil.width, height: activeTextStencil.height })
+        }).catch(() => {});
+      }
+    } else if (textStencilDrag) {
+      const tw = Math.max(activeTextStencil.width || 100, 40);
+      const th = Math.max(activeTextStencil.height || 30, 12);
+      activeTextStencil.x = Math.round(Math.max(0, Math.min(CANVAS_SIZE - tw, activeTextStencil.x + worldDx)));
+      activeTextStencil.y = Math.round(Math.max(0, Math.min(CANVAS_SIZE - th, activeTextStencil.y + worldDy)));
+      if (token) {
+        fetch(API_URL + '/api/text/' + activeTextStencil.id, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ x: activeTextStencil.x, y: activeTextStencil.y })
+        }).catch(() => {});
+      }
+    }
+    textStencilLastMouse = { x: e.clientX, y: e.clientY };
+    return;
+  }
+  if (stampDrag && stampMode) {
+    stampDragMoved = true;
+    addStampSelectionAt(e.clientX, e.clientY);
     return;
   }
   if (isPanning) {
@@ -1877,12 +2227,27 @@ window.addEventListener('mousemove', e => {
   }
 });
 
-window.addEventListener('mouseup', () => {
+window.addEventListener('mouseup', (e) => {
   if (isPanning) updateUrlHash();
   isPanning = false;
   isDrawing = false;
   stencilDrag = false;
   stencilResizing = false;
+  textStencilDrag = false;
+  textStencilResizing = false;
+  if (stampDrag && !stampDragMoved) {
+    // Single click in stamp mode: toggle this pixel
+    const w = worldFromClient(e.clientX, e.clientY);
+    const key = w.x + ',' + w.y;
+    if (stampSelection.has(key)) stampSelection.delete(key);
+    else stampSelection.add(key);
+    const sc = document.getElementById('stamp-sel-count');
+    if (sc) sc.textContent = 'Selected: ' + stampSelection.size;
+    renderMessagesOverlay();
+  }
+  stampDrag = false;
+  stampDragMoved = false;
+  stampLastAdded = null;
   // Commit shape preview to draftPixels
   if (shapeStart && shapeEnd && (activeTool === 'line' || activeTool === 'box' || activeTool === 'circle')) {
     commitShape();
@@ -1951,6 +2316,24 @@ canvas.addEventListener('click', e => {
     return;
   }
   if (!currentUser) return openModal('auth-modal');
+
+  const w = worldFromClient(e.clientX, e.clientY);
+  if (w.x < 0 || w.x >= CANVAS_SIZE || w.y < 0 || w.y >= CANVAS_SIZE) return;
+
+  // Stamp selection mode: handled via mousedown/mousemove/mouseup (brush drag + click toggle)
+  if (stampMode) return;
+
+  // If a message already exists here, show it instead of drawing over it
+  const existing = getPixelMessageAt(w.x, w.y);
+  if (existing && existing.message_text) {
+    if (mode === 'MOVE') {
+      inspectAt(e.clientX, e.clientY, w.x, w.y);
+    } else {
+      toast('Message: "' + existing.message_text + '" by ' + existing.author_username);
+    }
+    return;
+  }
+
   applyToolAtMouse(e.clientX, e.clientY);
 });
 
@@ -1969,7 +2352,12 @@ function inspectAt(clientX, clientY, x, y) {
   inspectEl.style.left = (clientX + 15) + 'px';
   inspectEl.style.top = (clientY + 15) + 'px';
   const ownerHtml = ownerId ? '<span style="text-decoration:underline;cursor:pointer;" onclick="openPublicProfile(' + ownerId + ')">' + escapeHtml(owner) + '</span>' : escapeHtml(owner);
-  inspectEl.innerHTML = clanTag + ownerHtml + '  (' + x + ', ' + y + ')  ' + color;
+  let msgHtml = '';
+  const existing = getPixelMessageAt(x, y);
+  if (existing && existing.message_text) {
+    msgHtml = ' <br><span style="font-size:11px;color:#4ade80;display:block;margin-top:3px;">&#34;' + escapeHtml(existing.message_text) + '&#34;</span>';
+  }
+  inspectEl.innerHTML = clanTag + ownerHtml + '  (' + x + ', ' + y + ')  ' + color + msgHtml;
   inspectEl.style.background = color;
   inspectEl.style.color = getContrastColor(color);
   inspectEl.classList.add('visible');
@@ -2035,6 +2423,28 @@ function confirmDraft() {
   for (const [coord, color] of draftPixels.entries()) {
     const [x, y] = coord.split(',').map(Number);
     pixels.push({ x, y, color });
+    // Remember stencil/text pixels that got committed so their guide dots disappear
+    const placedColor = String(color).toLowerCase();
+    const worldKey = x + ',' + y;
+    if (activeStencil) {
+      const tmap = activeStencil._targetMap;
+      if (tmap) {
+        const dx = x - activeStencil.x, dy = y - activeStencil.y;
+        const tc = tmap.get(dx + ',' + dy);
+        if (tc !== undefined && String(tc).toLowerCase() === placedColor) stencilPlacedPixels.add(worldKey);
+      }
+    }
+    if (activeTextStencil) {
+      const tmap = activeTextStencil._targetMap;
+      if (tmap) {
+        const tw = activeTextStencil.width || 100, th = activeTextStencil.height || 30;
+        if (x >= activeTextStencil.x && x < activeTextStencil.x + tw && y >= activeTextStencil.y && y < activeTextStencil.y + th) {
+          const dx = x - activeTextStencil.x, dy = y - activeTextStencil.y;
+          const tc = tmap.get(dx + ',' + dy);
+          if (tc !== undefined && String(tc).toLowerCase() === placedColor) stencilPlacedPixels.add(worldKey);
+        }
+      }
+    }
   }
   ws.send(JSON.stringify({ type: 'PLACE_BATCH', token, pixels }));
   draftPixels.clear();
@@ -2049,6 +2459,14 @@ window.addEventListener('keydown', e => {
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) {
     if (e.key === 'Escape') e.target.blur();
     return;
+  }
+  if (textToolActive) {
+    if (key === 'Escape') { e.preventDefault(); closeTextTool(); return; }
+    return; // disable canvas keybinds while text tool is active
+  }
+  if (stampMode) {
+    if (key === 'Escape') { e.preventDefault(); exitStampMode(); return; }
+    return; // disable keybinds while stamp tool is active
   }
   if (key === 'Shift') shiftDown = true;
   if (document.querySelector('.modal-bg.open')) {
@@ -2126,6 +2544,7 @@ function updateHUD() {
     document.getElementById('chat-toggle').style.display = 'inline-block';
     document.getElementById('online-counter').style.display = 'block';
     document.getElementById('btn-profile').style.display = 'inline-block';
+    document.getElementById('btn-friends').style.display = 'inline-block';
     document.getElementById('btn-settings').style.display = 'inline-block';
     document.getElementById('blik-code').textContent = 'USER' + currentUser.id;
 }
@@ -2137,7 +2556,11 @@ async function submitAuth(type) {
   const errEl = document.getElementById('auth-error');
   errEl.textContent = '';
   try {
-    const res = await fetch(API_URL + '/api/' + type, {
+    const inviteField = document.getElementById('auth-invite');
+    const inviteParam = inviteField ? inviteField.value.trim() : '';
+    const urlInvite = inviteParam || new URLSearchParams(window.location.search).get('invite');
+    const url = API_URL + '/api/' + type + (type === 'register' && urlInvite ? '?invite=' + encodeURIComponent(urlInvite) : '');
+    const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password })
@@ -2160,9 +2583,11 @@ function setUser(user) {
   updateHUD();
   fetchClanData();
   fetchStencils();
+  fetchStencil();
   loadChatRooms();
   joinChatRoom('global');
   renderStencilList();
+  loadFriends();
 }
 
 async function initSession() {
@@ -2198,6 +2623,8 @@ function connectWS() {
         if (!loadedChunks.has(key)) loadedChunks.set(key, new Map());
         loadedChunks.get(key).set(p.x + ',' + p.y, p);
       }
+      for (const p of msg.pixels) removePixelMessageAt(p.x, p.y);
+      renderMessagesOverlay();
     } else if (msg.type === 'BALANCE_UPDATE' && currentUser) {
       currentUser.pixels = msg.pixels;
       currentUser.xp = msg.xp;
@@ -2238,11 +2665,22 @@ function connectWS() {
         const key = Math.floor(p.x / CHUNK_SIZE) + '_' + Math.floor(p.y / CHUNK_SIZE);
         const chunk = loadedChunks.get(key);
         if (chunk) chunk.delete(p.x + ',' + p.y);
+        stencilPlacedPixels.delete(p.x + ',' + p.y);
       }
+      for (const p of msg.pixels) removePixelMessageAt(p.x, p.y);
+      renderMessagesOverlay();
     } else if (msg.type === 'ERROR') {
       alert(msg.error);
     } else if (msg.type === 'ONLINE_COUNT') {
       document.getElementById('online-counter').textContent = '🟢 Online: ' + msg.count;
+    } else if (msg.type === 'CURSOR_POSITION' && msg.userId && showOtherCursors && currentUser) {
+      // Live cursor position broadcast from another user
+      if (msg.userId === currentUser.id) return;
+      if (onlyFriendsCursors && !friendPings.some(f => f.id === msg.userId)) return;
+      remoteCursors.set(msg.userId, {
+        id: msg.userId, username: msg.username, x: msg.x, y: msg.y,
+        avatarData: msg.avatarData, role: msg.role || 'normal', nameColor: msg.nameColor || null, online: true, lastUpdate: Date.now()
+      });
     } else if (msg.type === 'BADGE_UNLOCKED') {
       const newBadges = msg.badges || [];
       newBadges.forEach(b => {
@@ -2252,6 +2690,101 @@ function connectWS() {
       // Update profile modal if open
       if (document.getElementById('profile-modal').classList.contains('open')) {
         renderBadgesGrid();
+      }
+    } else if (msg.type === 'TEXT_STENCIL_PLACED') {
+      const s = msg.stencil;
+      if (s) {
+        textStencils.push({
+          id: s.id, ownerId: currentUser ? currentUser.id : null,
+          text_content: s.text_content, font_size: s.font_size, letter_spacing: s.letter_spacing,
+          font_family: s.font_family || 'Arial', color: s.color, is_bold: s.is_bold,
+          x: s.position.x, y: s.position.y, width: 0, height: 0, createdAt: Date.now()
+        });
+      }
+    } else if (msg.type === 'TEXT_STENCIL_MOVED') {
+      const t = textStencils.find(s => String(s.id) === String(msg.id));
+      if (t) { t.x = msg.x; t.y = msg.y; }
+    } else if (msg.type === 'TEXT_STENCIL_RESIZED') {
+      const t = textStencils.find(s => String(s.id) === String(msg.id));
+      if (t) { t.width = msg.width; t.height = msg.height; }
+    } else if (msg.type === 'TEXT_STENCIL_DELETED') {
+      textStencils = textStencils.filter(s => String(s.id) !== String(msg.id));
+      if (activeTextStencil && String(activeTextStencil.id) === String(msg.id)) {
+        activeTextStencil = null;
+        const hudEl = document.getElementById('stencil-top-hud');
+        if (hudEl) hudEl.style.display = 'none';
+        const badgeEl = document.getElementById('stencil-badge');
+        if (badgeEl) badgeEl.style.display = 'none';
+        const thud = document.getElementById('stencil-text-hud');
+        if (thud) thud.style.display = 'none';
+      }
+    } else if (msg.type === 'CLAN_STENCIL_UPDATED') {
+      if (!currentUser || String(msg.clanId) !== String(currentUser.clanId)) return;
+      const d = msg.stencil;
+      if (!d) {
+        stencil = null;
+        // Only clear activeStencil if it is the clan stencil, never a personal stencil
+        if (activeStencil && activeStencil.isClanStencil) {
+          activeStencil = null;
+          stencilPlacedPixels.clear();
+          document.getElementById('stencil-top-hud').style.display = 'none';
+          document.getElementById('stencil-badge').style.display = 'none';
+        }
+        return;
+      }
+      stencil = d;
+      if (stencilPlacing) return; // don't override an actively-placed personal stencil
+      const cx = Math.max(0, Math.min(CANVAS_SIZE - 1, parseInt(d.x) || 0));
+      const cy = Math.max(0, Math.min(CANVAS_SIZE - 1, parseInt(d.y) || 0));
+      activeStencil = {
+        id: 'clan_' + currentUser.clanId,
+        name: 'Clan Stencil',
+        x: cx,
+        y: cy,
+        width: Math.max(4, Math.min(512, parseInt(d.width) || 32)),
+        height: Math.max(4, Math.min(512, parseInt(d.height) || 32)),
+        opacity: d.opacity != null ? parseFloat(d.opacity) : 0.65,
+        pixels: d.pixels || [], sampledPixels: (d.pixels || []).map(p => ({ dx: p.x, dy: p.y, color: p.color })),
+        isEditing: false, isClanStencil: true
+      };
+      const clanTargetMap = new Map();
+      (activeStencil.sampledPixels || []).forEach(p => clanTargetMap.set(p.dx + ',' + p.dy, p.color));
+      activeStencil._targetMap = clanTargetMap;
+      stencilVisible = true;
+      stencilPlacing = false;
+      document.getElementById('stencil-badge').style.display = 'block';
+      document.getElementById('stencil-top-hud').style.display = 'block';
+      document.getElementById('stencil-btn-lock').onclick = lockStencil;
+      document.getElementById('stencil-btn-delete').onclick = deleteStencil;
+      renderStencilList();
+      updateStencilTopHUD();
+    } else if (msg.type === 'FRIEND_REQUEST') {
+      notifyFriends('New friend request from ' + msg.request.from_username, 'info');
+      if (document.getElementById('friends-modal').classList.contains('open')) {
+        loadFriendRequests();
+      }
+    } else if (msg.type === 'PRIVATE_MESSAGE') {
+      const conv = msg.conversation_id;
+      const messageData = msg.message || msg;
+      // Show toast notification (steam-style, capped message)
+      const senderAvatar = msg.sender_avatar || null;
+      const displayText = (messageData.message_text || '').length > 60 ? (messageData.message_text || '').slice(0, 60) + '...' : (messageData.message_text || '');
+      const toastContainer = document.getElementById('friends-toast-container') || createFriendsToastContainer();
+      const div = document.createElement('div');
+      div.className = 'friends-toast';
+      div.innerHTML = (senderAvatar ? '<img src="' + senderAvatar + '" style="width:24px;height:24px;border-radius:50%;margin-right:8px;vertical-align:middle;border:1px solid #fff;">' : '') +
+        '<strong>' + escapeHtml(msg.sender_username || 'Someone') + '</strong>: ' + escapeHtml(displayText);
+      toastContainer.appendChild(div);
+      setTimeout(() => div.remove(), 5000);
+      // Increment unread badge
+      if (activeConversation !== conv) {
+        unreadMessageCount = (unreadMessageCount || 0) + 1;
+        updateFriendsBadge(unreadMessageCount);
+      }
+      // If this conversation is open, append the message live
+      if (activeConversation === conv) {
+        loadMessages(activeConversation);
+        refreshConversations();
       }
     }
   };
@@ -2314,7 +2847,7 @@ function fetchClanData() {
   if (!currentUser || !currentUser.clanId) return;
   fetch(API_URL + '/api/clans', { headers: { Authorization: 'Bearer ' + token } })
     .then(r => r.json()).then(d => {
-      const clan = d.clans.find(c => c.id === currentUser.clanId);
+      const clan = d.clans.find(c => String(c.id) === String(currentUser.clanId));
       if (clan) {
         document.getElementById('chat-room-badge').textContent = clan.tag;
         document.getElementById('chat-room-badge').style.display = 'inline-block';
@@ -2325,7 +2858,33 @@ function fetchClanData() {
 function fetchStencil() {
   if (!currentUser || !currentUser.clanId) return;
   fetch(API_URL + '/api/clans/stencil', { headers: { Authorization: 'Bearer ' + token } })
-    .then(r => r.json()).then(d => { stencil = d; });
+    .then(r => r.json()).then(d => {
+      stencil = d;
+      if (!d) return;
+      activeStencil = {
+        id: 'clan_' + currentUser.clanId,
+        name: 'Clan Stencil',
+        x: Math.max(0, Math.min(CANVAS_SIZE - 1, parseInt(d.x) || 0)),
+        y: Math.max(0, Math.min(CANVAS_SIZE - 1, parseInt(d.y) || 0)),
+        width: Math.max(4, Math.min(512, parseInt(d.width) || 32)),
+        height: Math.max(4, Math.min(512, parseInt(d.height) || 32)),
+        opacity: d.opacity != null ? parseFloat(d.opacity) : 0.65,
+        pixels: d.pixels || [],
+        sampledPixels: (d.pixels || []).map(p => ({ dx: p.x, dy: p.y, color: p.color })),
+        isEditing: false, isClanStencil: true
+      };
+      const clanTargetMap = new Map();
+      (activeStencil.sampledPixels || []).forEach(p => clanTargetMap.set(p.dx + ',' + p.dy, p.color));
+      activeStencil._targetMap = clanTargetMap;
+      stencilVisible = true;
+      stencilPlacing = false;
+      document.getElementById('stencil-badge').style.display = 'block';
+      document.getElementById('stencil-top-hud').style.display = 'block';
+      document.getElementById('stencil-btn-lock').onclick = lockStencil;
+      document.getElementById('stencil-btn-delete').onclick = deleteStencil;
+      renderStencilList();
+      updateStencilTopHUD();
+    }).catch(() => {});
 }
 
 // ================= SHOP =================
@@ -2394,21 +2953,29 @@ function renderClans(clans) {
   if (!cont) return;
   const inClan = currentUser && currentUser.clanId;
   let html = '';
+  let clanForMembersId = null;
   if (!currentUser) {
     html += '<div style="margin-bottom:8px;color:#f87171;">Please log in to create or join a clan.</div>';
   } else if (inClan) {
-    const c = clans.find(x => x.id === currentUser.clanId);
+    const c = clans.find(x => String(x.id) === String(currentUser.clanId));
     if (!c) {
       html += '<div style="margin-bottom:8px;color:#f87171;">Your clan was not found.</div>';
       html += `<button class="secondary" style="width:100%;margin-bottom:10px;" onclick="leaveClan()">Leave Clan</button>`;
     } else {
       const isOwner = c.ownerId === currentUser.id;
-      html += `<div style="margin-bottom:10px;"><strong>Your Clan:</strong> ${c.name} <span class="vip-badge">Members ${c.members.length}/${c.maxMembers}</span></div>`;
+      const logoHtml = c.logo ? `<img src="${c.logo}" class="clan-logo-sm" style="width:40px;height:40px;border-radius:6px;border:1px solid #333;margin-right:8px;vertical-align:middle;" alt="clan logo">` : '';
+      html += `<div style="margin-bottom:10px;display:flex;align-items:center;gap:8px;">${logoHtml}<strong>Your Clan:</strong> ${c.name} <span class="vip-badge">Members ${c.memberCount}/${c.maxMembers}</span></div>`;
       if (isOwner) {
-        html += `<button class="success" onclick="upgradeClan()" style="width:100%;margin-bottom:6px;">Upgrade Max Members (+2) (${CFG.CLAN_SLOT_UPGRADE_COST || 30} coins)</button>`;
+        const baseSlots = CFG.CLAN_BASE_SLOTS || 4;
+        const amount = CFG.CLAN_SLOT_UPGRADE_AMOUNT || 2;
+        const level = Math.max(0, Math.round((c.maxMembers - baseSlots) / amount));
+        const nextCost = 20 * (level + 1);
+        html += `<button class="success" onclick="upgradeClan()" style="width:100%;margin-bottom:6px;">Upgrade Max Members (+2) (${nextCost} coins)</button>`;
+        html += `<button class="success" onclick="openClanLogoEditor()" style="width:100%;margin-bottom:6px;">Edit Clan Logo</button>`;
       }
-      html += `<button class="success" onclick="openStencilPanel()" style="width:100%;margin-bottom:6px;">Clan Stencil</button>`;
+      html += `<div id="clan-members" style="margin-top:8px;"></div>`;
       html += `<button class="secondary" style="margin-top:6px;width:100%;" onclick="leaveClan()">Leave Clan</button>`;
+      clanForMembersId = c.id;
     }
   } else {
     html += `<div style="margin-bottom:8px;"><strong>Create Clan</strong> (${CFG.CLAN_CREATE_COST || 100} coins)</div>`;
@@ -2427,6 +2994,26 @@ function renderClans(clans) {
     });
   }
   cont.innerHTML = html;
+  if (clanForMembersId) loadClanMembers(clanForMembersId);
+}
+function loadClanMembers(clanId) {
+  const cont = document.getElementById('clan-members');
+  if (!cont) return;
+  cont.innerHTML = '<div style="font-size:11px;color:#94a3b8;">Loading members...</div>';
+  fetch(API_URL + '/api/clans/' + clanId + '/members', { headers: { Authorization: 'Bearer ' + token } })
+    .then(r => r.json()).then(d => {
+      const members = d.members || [];
+      if (members.length === 0) { cont.innerHTML = '<div style="font-size:11px;color:#94a3b8;">No members.</div>'; return; }
+      let html = '<div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Members</div><div style="display:flex;flex-wrap:wrap;gap:6px;">';
+      members.forEach(m => {
+        const avatar = m.avatarData ? '<div style="width:26px;height:26px;border-radius:50%;background-size:cover;background-position:center;background-image:url(' + m.avatarData + ');border:1px solid #333;"></div>' : '<div style="width:26px;height:26px;border-radius:50%;background:#292945;border:1px solid #333;display:flex;align-items:center;justify-content:center;font-size:11px;color:#94a3b8;">' + (m.username.charAt(0) || '?').toUpperCase() + '</div>';
+        html += `<div style="display:flex;flex-direction:column;align-items:center;"><div>${avatar}</div><div style="font-size:10px;color:#cbd5e1;margin-top:2px;overflow:hidden;text-overflow:ellipsis;max-width:70px;" title="${m.username}">${m.username}</div>${m.isOwner ? '<div style="font-size:9px;color:#4ade80;margin-top:1px;">owner</div>' : ''}</div>`;
+      });
+      html += '</div>';
+      cont.innerHTML = html;
+    }).catch(() => {
+      cont.innerHTML = '<div style="font-size:11px;color:#f87171;">Failed to load members.</div>';
+    });
 }
 function upgradeClan() {
   fetch(API_URL + '/api/clans/upgrade', {
@@ -2449,9 +3036,11 @@ function createClan() {
     body: JSON.stringify({ name, tag })
   }).then(r => r.json()).then(d => {
     if (d.error) { alert(d.error); return; }
+    currentUser.clanId = String(d.clan.id);
     closeModals();
     loadClans();
     fetchClanData();
+    fetchStencil();
     joinChatRoom('clan_' + d.clan.id);
   });
 }
@@ -2465,9 +3054,11 @@ function joinClan() {
     body: JSON.stringify({ name, tag })
   }).then(r => r.json()).then(d => {
     if (d.error) { alert(d.error); return; }
+    currentUser.clanId = String(d.clan.id);
     closeModals();
     loadClans();
     fetchClanData();
+    fetchStencil();
     joinChatRoom('clan_' + d.clan.id);
   });
 }
@@ -2478,6 +3069,11 @@ function leaveClan() {
     if (d.error) { alert(d.error); return; }
     closeModals();
     currentUser.clanId = null;
+    if (activeStencil && activeStencil.isClanStencil) {
+      activeStencil = null; stencilPlacedPixels.clear();
+      document.getElementById('stencil-top-hud').style.display = 'none';
+      document.getElementById('stencil-badge').style.display = 'none';
+    }
     updateHUD();
     loadClans();
     leaveChatRoom();
@@ -2485,69 +3081,17 @@ function leaveClan() {
     activeStencil = null;
   });
 }
-function openStencilPanel() {
-  closeModals();
-  const cont = document.getElementById('clans-view');
-  cont.innerHTML = `
-    <div style="margin-bottom:10px;"><strong>Clan Stencil (Ghost Preview)</strong></div>
-    <input type="number" id="stX" placeholder="Start X" style="width:100%;margin-bottom:6px;"/>
-    <input type="number" id="stY" placeholder="Start Y" style="width:100%;margin-bottom:6px;"/>
-    <input type="number" id="stW" placeholder="Width (px)" value="50" style="width:100%;margin-bottom:6px;"/>
-    <input type="number" id="stH" placeholder="Height (px)" value="50" style="width:100%;margin-bottom:6px;"/>
-    <input type="number" id="stO" placeholder="Opacity (0-1)" value="0.35" step="0.05" style="width:100%;margin-bottom:8px;"/>
-    <input type="file" id="stImg" accept="image/*" style="width:100%;margin-bottom:8px;"/>
-    <button class="success" onclick="uploadStencil()" style="width:100%;">Upload Stencil</button>
-    <button class="secondary" onclick="loadClans()" style="width:100%;margin-top:6px;">Back</button>
-    <div id="stMsg"></div>
-  `;
-}
-function uploadStencil() {
-  const file = document.getElementById('stImg').files[0];
-  if (!file) { alert('Select an image'); return; }
-  const x = parseInt(document.getElementById('stX').value) || 0;
-  const y = parseInt(document.getElementById('stY').value) || 0;
-  const w = parseInt(document.getElementById('stW').value) || 50;
-  const h = parseInt(document.getElementById('stH').value) || 50;
-  const o = parseFloat(document.getElementById('stO').value) || 0.35;
-  const img = new Image();
-  img.onload = () => {
-    const off = document.createElement('canvas');
-    off.width = w; off.height = h;
-    const octx = off.getContext('2d', { willReadFrequently: true });
-    octx.imageSmoothingEnabled = false;
-    octx.drawImage(img, 0, 0, w, h);
-    const data = octx.getImageData(0, 0, w, h);
-    const pixels = [];
-    for (let py = 0; py < h; py++) {
-      for (let px = 0; px < w; px++) {
-        const i = (py * w + px) * 4;
-        if (data.data[i + 3] > 128) {
-          pixels.push({ x: px, y: py, color: '#' + data.data[i].toString(16).padStart(2,'0') + data.data[i+1].toString(16).padStart(2,'0') + data.data[i+2].toString(16).padStart(2,'0') });
-        }
-      }
-    }
-    fetch(API_URL + '/api/clans/stencil', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-      body: JSON.stringify({ x, y, width: w, height: h, opacity: o, pixels })
-    }).then(r => r.json()).then(d => {
-      if (d.error) { document.getElementById('stMsg').textContent = d.error; return; }
-      stencil = { x, y, width: w, height: h, opacity: o, pixels, clanId: currentUser.clanId, updatedAt: Date.now() };
-      document.getElementById('stMsg').textContent = 'Stencil uploaded!';
-      loadClans();
-    });
-  };
-  img.src = URL.createObjectURL(file);
-}
-
 // ================= SERVER-BACKED STENCILS =================
 function fetchStencils() {
   if (!token) return;
   fetch(API_URL + '/api/stencils', { headers: { Authorization: 'Bearer ' + token } })
     .then(r => r.json()).then(d => {
-      savedStencils = (d.stencils || []).map(s => ({ id: s.id, name: s.name, x: s.x, y: s.y, width: s.width, height: s.height, opacity: s.opacity, mime: s.mime, clanId: s.clanId, fileName: s.fileName, sampledPixels: null }));
+      savedStencils = (d.stencils || []).map(s => ({ id: s.id, name: s.name, x: s.x, y: s.y, width: s.width, height: s.height, opacity: s.opacity, mime: s.mime, clanId: s.clanId, fileName: s.fileName, sampledPixels: s.sampledPixels || null, naturalWidth: s.naturalWidth, naturalHeight: s.naturalHeight }));
       renderStencilList();
-      if (activeStencil) updateStencilTopHUD();
+      restoreActiveStencil();
+    }).catch(() => {
+      // Still try to restore from localStorage even if server fetch failed
+      restoreActiveStencil();
     });
 }
 function saveStencilsToLocal() {
@@ -2565,6 +3109,105 @@ function renderStencilList() {
     div.innerHTML = `<span class="stencil-dot-preview" style="background:${dotColor}"></span>${s.name} (${s.width}x${s.height}) ${s.fileName ? '<span style="color:#64748b;font-size:10px;margin-left:6px;">[server]</span>' : ''}`;
     cont.appendChild(div);
   });
+  // Render text stencils below image stencils
+  if (textStencils && textStencils.length > 0) {
+    const sep = document.createElement('div');
+    sep.style.cssText = 'font-size:10px;color:#64748b;margin:8px 4px 4px;border-top:1px solid #334155;';
+    sep.textContent = 'Text Stencils';
+    cont.appendChild(sep);
+    textStencils.forEach((ts, idx) => {
+      const div = document.createElement('div');
+      div.className = 'stencil-item' + (activeTextStencil && activeTextStencil.id === ts.id ? ' selected' : '');
+      div.style.fontSize = '11px';
+      div.onclick = () => { selectTextStencil(ts); };
+      const preview = (ts.text_content || '').slice(0, 20) + (ts.text_content.length > 20 ? '...' : '');
+      div.innerHTML = `<span class="stencil-dot-preview" style="background:${ts.color || '#fff'}"></span>📝 "${preview}" (${ts.x},${ts.y})`;
+      cont.appendChild(div);
+    });
+  }
+}
+function selectTextStencil(ts) {
+  activeTextStencil = { ...ts };
+  textStencilLocked = false;
+  stencilVisible = true;
+  stencilPlacing = true;
+  stencilPlacedPixels.clear();
+  const targetMap = new Map();
+  (activeTextStencil.sampledPixels || []).forEach(p => targetMap.set(p.dx + ',' + p.dy, p.color));
+  activeTextStencil._targetMap = targetMap;
+  // Text stencil uses its own HUD above the tool bar; image stencil keeps the top HUD
+  document.getElementById('stencil-top-hud').style.display = 'none';
+  const thud = document.getElementById('stencil-text-hud');
+  if (thud) { thud.style.display = 'block'; }
+  const tl = document.getElementById('stencil-text-label');
+  if (tl) tl.textContent = 'Text Stencil';
+  document.getElementById('stencil-text-btn-lock').onclick = () => toggleTextStencilLock();
+  document.getElementById('stencil-text-btn-delete').onclick = deleteStencil;
+  renderStencilList();
+  updateStencilTopHUD();
+}
+function loadStencilImage(stencil) {
+  if (!stencil || !stencil.fileName || stencil.sampledPixels) return;
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onerror = () => {
+    console.error('Failed to load stencil image:', stencil.fileName);
+  };
+  img.onload = () => {
+    try {
+      const w = stencil.width || 32;
+      const h = stencil.height || 32;
+      stencil.img = img;
+      const off = document.createElement('canvas');
+      off.width = w; off.height = h;
+      const octx = off.getContext('2d', { willReadFrequently: true });
+      octx.imageSmoothingEnabled = false;
+      octx.drawImage(img, 0, 0, w, h);
+      const data = octx.getImageData(0, 0, w, h);
+      const sp = [];
+      const targetMap = new Map();
+      for (let py = 0; py < h; py++) {
+        for (let px = 0; px < w; px++) {
+          const i = (py * w + px) * 4;
+          if (data.data[i + 3] > 128) {
+            const color = '#' + data.data[i].toString(16).padStart(2,'0') + data.data[i+1].toString(16).padStart(2,'0') + data.data[i+2].toString(16).padStart(2,'0');
+            sp.push({ dx: px, dy: py, color });
+            targetMap.set(px + ',' + py, color);
+          }
+        }
+      }
+      stencil.sampledPixels = sp;
+      stencil._targetMap = targetMap;
+      stencil.width = w;
+      stencil.height = h;
+      updateStencilTopHUD();
+    } catch (e) {
+      console.error('Failed to sample stencil image:', e);
+    }
+  };
+  img.src = API_URL + '/stencils/' + stencil.fileName;
+}
+function restoreActiveStencil() {
+  if (!lastActiveStencilId) return;
+  const idx = savedStencils.findIndex(s => String(s.id) === String(lastActiveStencilId));
+  if (idx < 0) return;
+  const src = savedStencils[idx];
+  activeStencil = { ...src, id: src.id, isEditing: false };
+  activeStencil.naturalWidth = src.naturalWidth || activeStencil.width;
+  activeStencil.naturalHeight = src.naturalHeight || activeStencil.height;
+  stencilVisible = true;
+  stencilPlacing = false;
+  stencilPlacedPixels.clear();
+  document.getElementById('stencil-badge').style.display = 'block';
+  document.getElementById('stencil-top-hud').style.display = 'block';
+  document.getElementById('stencil-btn-lock').onclick = lockStencil;
+  document.getElementById('stencil-btn-delete').onclick = deleteStencil;
+  renderStencilList();
+  updateStencilTopHUD();
+  // Use server-provided sampledPixels directly; only load image if missing
+  if (!activeStencil.sampledPixels && activeStencil.fileName) {
+    loadStencilImage(activeStencil);
+  }
 }
 function selectStencil(idx) {
   const src = savedStencils[idx];
@@ -2574,41 +3217,18 @@ function selectStencil(idx) {
   activeStencil.naturalHeight = src.naturalHeight || activeStencil.height;
   stencilVisible = true;
   stencilPlacing = true;
+  stencilPlacedPixels.clear();
+  lastActiveStencilId = src.id;
+  try { localStorage.setItem('last_active_stencil', String(src.id)); } catch (e) {}
   document.getElementById('stencil-badge').style.display = 'block';
   document.getElementById('stencil-top-hud').style.display = 'block';
   document.getElementById('stencil-btn-lock').onclick = lockStencil;
   document.getElementById('stencil-btn-delete').onclick = deleteStencil;
   renderStencilList();
   updateStencilTopHUD();
-  // Load server-backed stencil image into sampledPixels for rendering
-  if (activeStencil.fileName && !activeStencil.sampledPixels) {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      const w = activeStencil.width || 32;
-      const h = activeStencil.height || 32;
-      activeStencil.img = img;
-      const off = document.createElement('canvas');
-      off.width = w; off.height = h;
-      const octx = off.getContext('2d', { willReadFrequently: true });
-      octx.imageSmoothingEnabled = false;
-      octx.drawImage(img, 0, 0, w, h);
-      const data = octx.getImageData(0, 0, w, h);
-      const sp = [];
-      for (let py = 0; py < h; py++) {
-        for (let px = 0; px < w; px++) {
-          const i = (py * w + px) * 4;
-          if (data.data[i + 3] > 128) {
-            sp.push({ dx: px, dy: py, color: '#' + data.data[i].toString(16).padStart(2,'0') + data.data[i+1].toString(16).padStart(2,'0') + data.data[i+2].toString(16).padStart(2,'0') });
-          }
-        }
-      }
-      activeStencil.sampledPixels = sp;
-      activeStencil.width = w;
-      activeStencil.height = h;
-      updateStencilTopHUD();
-    };
-    img.src = API_URL + '/stencils/' + activeStencil.fileName;
+  // Use server-provided sampledPixels directly; only load image if missing
+  if (!activeStencil.sampledPixels && activeStencil.fileName) {
+    loadStencilImage(activeStencil);
   }
 }
 function importStencilImage() {
@@ -2626,6 +3246,24 @@ function importStencilImage() {
       // Use original natural resolution, clamped to 512 max
       const defaultW = Math.min(img.naturalWidth, 512);
       const defaultH = Math.min(img.naturalHeight, 512);
+      // Sample pixels client-side so we can send them to server for reliable cross-session storage
+      const off = document.createElement('canvas');
+      off.width = defaultW; off.height = defaultH;
+      const octx = off.getContext('2d', { willReadFrequently: true });
+      octx.imageSmoothingEnabled = false;
+      octx.drawImage(img, 0, 0, defaultW, defaultH);
+      const data = octx.getImageData(0, 0, defaultW, defaultH);
+      const sp = [];
+      for (let py = 0; py < defaultH; py++) {
+        for (let px = 0; px < defaultW; px++) {
+          const i = (py * defaultW + px) * 4;
+          if (data.data[i + 3] > 128) {
+            sp.push({ dx: px, dy: py, color: '#' + data.data[i].toString(16).padStart(2,'0') + data.data[i+1].toString(16).padStart(2,'0') + data.data[i+2].toString(16).padStart(2,'0') });
+          }
+        }
+      }
+      const targetMap = new Map();
+      for (const p of sp) targetMap.set(p.dx + ',' + p.dy, p.color);
       fetch(API_URL + '/api/stencils/upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
@@ -2636,7 +3274,8 @@ function importStencilImage() {
           y: Math.floor(camY),
           width: defaultW,
           height: defaultH,
-          shareWithClan
+          shareWithClan,
+          sampledPixels: sp
         })
       }).then(async r => {
         if (!r.ok) { const d = await r.json().catch(() => ({})); alert(d.error || 'Upload failed (' + r.status + ')'); return; }
@@ -2648,23 +3287,8 @@ function importStencilImage() {
         st.naturalHeight = img.naturalHeight;
         st.isEditing = true;
         st.img = img;
-        // sample pixels immediately at default resolution
-        const off = document.createElement('canvas');
-        off.width = defaultW; off.height = defaultH;
-        const octx = off.getContext('2d', { willReadFrequently: true });
-        octx.imageSmoothingEnabled = false;
-        octx.drawImage(img, 0, 0, defaultW, defaultH);
-        const data = octx.getImageData(0, 0, defaultW, defaultH);
-        const sp = [];
-        for (let py = 0; py < defaultH; py++) {
-          for (let px = 0; px < defaultW; px++) {
-            const i = (py * defaultW + px) * 4;
-            if (data.data[i + 3] > 128) {
-              sp.push({ dx: px, dy: py, color: '#' + data.data[i].toString(16).padStart(2,'0') + data.data[i+1].toString(16).padStart(2,'0') + data.data[i+2].toString(16).padStart(2,'0') });
-            }
-          }
-        }
         st.sampledPixels = sp;
+        st._targetMap = targetMap;
         savedStencils.push(st);
         // close modal, enter placing mode at camera center
         closeModals();
@@ -2695,15 +3319,31 @@ function updateStencilTopHUD() {
   const hud = document.getElementById('stencil-top-hud');
   const prog = document.getElementById('stencil-top-prog');
   const count = document.getElementById('stencil-top-count');
-  if (!activeStencil) { hud.style.display = 'none'; return; }
+  const label = document.getElementById('stencil-top-label');
+  if (!activeStencil && !activeTextStencil) { hud.style.display = 'none'; return; }
+  if (label) label.textContent = activeTextStencil ? 'Text' : 'Stencil';
   prog.textContent = '--%';
   count.textContent = '(server)';
   hud.style.display = 'block';
 }
 function lockStencil() {
-  if (!activeStencil) { stencilPlacing = false; return; }
+  if (!activeStencil && !activeTextStencil) { stencilPlacing = false; return; }
+  if (activeTextStencil) {
+    textStencilLocked = !textStencilLocked;
+    const btn = document.getElementById('stencil-btn-lock');
+    if (btn) btn.textContent = textStencilLocked ? 'Unlock' : 'Lock Position';
+    return;
+  }
+  // Clan stencil is a read-only guide: never upload or delete it as a personal stencil
+  if (activeStencil.isClanStencil) {
+    stencilPlacing = false;
+    activeStencil.isEditing = false;
+    updateStencilTopHUD();
+    return;
+  }
   // If not yet uploaded to server, auto-upload now with final x/y/width/height
   if (!activeStencil.fileName) {
+    const prev = activeStencil;
     const imgData = activeStencil.img ? canvasToDataURL(activeStencil.img, activeStencil.width, activeStencil.height) : null;
     if (!imgData) { alert('Stencil image not available.'); return; }
     fetch(API_URL + '/api/stencils/upload', {
@@ -2716,7 +3356,8 @@ function lockStencil() {
         y: activeStencil.y,
         width: activeStencil.width,
         height: activeStencil.height,
-        shareWithClan: false
+        shareWithClan: false,
+        sampledPixels: prev.sampledPixels || null
       })
     }).then(r => r.json()).then(d => {
       if (d.error) { alert(d.error); return; }
@@ -2725,10 +3366,10 @@ function lockStencil() {
       st.naturalHeight = activeStencil.naturalHeight;
       st.img = activeStencil.img;
       st.isEditing = false;
-      // Replace local entry with server-backed one
+      // Replace local entry with server-backed one, keep sampled data for rendering
       const idx = savedStencils.findIndex(s => s.id === activeStencil.id);
       if (idx >= 0) savedStencils[idx] = st;
-      activeStencil = { ...st, isEditing: false };
+      activeStencil = { ...st, isEditing: false, sampledPixels: prev.sampledPixels, _targetMap: prev._targetMap };
       stencilPlacing = false;
       updateStencilTopHUD();
       renderStencilList();
@@ -2738,13 +3379,18 @@ function lockStencil() {
   fetch(API_URL + '/api/stencils/' + activeStencil.id, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-    body: JSON.stringify({ x: activeStencil.x, y: activeStencil.y, width: activeStencil.width, height: activeStencil.height, opacity: activeStencil.opacity })
+    body: JSON.stringify({ x: activeStencil.x, y: activeStencil.y, width: activeStencil.width, height: activeStencil.height, opacity: activeStencil.opacity, sampledPixels: activeStencil.sampledPixels || null })
   }).then(r => r.json()).then(d => {
     if (d.error) { alert(d.error); return; }
     stencilPlacing = false;
     activeStencil.isEditing = false;
     updateStencilTopHUD();
   });
+}
+function toggleTextStencilLock() {
+  textStencilLocked = !textStencilLocked;
+  const btn = document.getElementById('stencil-text-btn-lock');
+  if (btn) btn.textContent = textStencilLocked ? 'Unlock' : 'Lock Position';
 }
 function canvasToDataURL(img, w, h) {
   const off = document.createElement('canvas');
@@ -2755,7 +3401,23 @@ function canvasToDataURL(img, w, h) {
   return off.toDataURL();
 }
 function deleteStencil() {
-  if (!activeStencil) return;
+  if (!activeStencil && !activeTextStencil) return;
+  if (activeTextStencil) {
+    deleteActiveTextStencil();
+    return;
+  }
+  // Clan stencil is a read-only guide: just hide it, never delete from server
+  if (activeStencil.isClanStencil) {
+    activeStencil = null;
+    stencilPlacing = false;
+    stencilPlacedPixels.clear();
+    lastActiveStencilId = null;
+    try { localStorage.removeItem('last_active_stencil'); } catch (e) {}
+    document.getElementById('stencil-top-hud').style.display = 'none';
+    document.getElementById('stencil-badge').style.display = 'none';
+    renderStencilList();
+    return;
+  }
   if (activeStencil.id && activeStencil.fileName) {
     fetch(API_URL + '/api/stencils/' + activeStencil.id, {
       method: 'DELETE',
@@ -2764,6 +3426,9 @@ function deleteStencil() {
       savedStencils = savedStencils.filter(s => s.id !== activeStencil.id);
       activeStencil = null;
       stencilPlacing = false;
+      stencilPlacedPixels.clear();
+      lastActiveStencilId = null;
+      try { localStorage.removeItem('last_active_stencil'); } catch (e) {}
       document.getElementById('stencil-top-hud').style.display = 'none';
       document.getElementById('stencil-badge').style.display = 'none';
       renderStencilList();
@@ -2773,23 +3438,275 @@ function deleteStencil() {
     saveStencilsToLocal();
     activeStencil = null;
     stencilPlacing = false;
+    stencilPlacedPixels.clear();
+    lastActiveStencilId = null;
+    try { localStorage.removeItem('last_active_stencil'); } catch (e) {}
     document.getElementById('stencil-top-hud').style.display = 'none';
     document.getElementById('stencil-badge').style.display = 'none';
     renderStencilList();
   }
 }
-function renderStencilList() {
-  const cont = document.getElementById('stencil-list');
-  if (!cont) return;
-  cont.innerHTML = '';
-  savedStencils.forEach((s, idx) => {
-    const div = document.createElement('div');
-    div.className = 'stencil-item' + (activeStencil && activeStencil.id === s.id ? ' selected' : '');
-    div.onclick = () => { selectStencil(idx); };
-    const dotColor = s.sampledPixels && s.sampledPixels[0] ? s.sampledPixels[0].color : '#fff';
-    div.innerHTML = `<span class="stencil-dot-preview" style="background:${dotColor}"></span>${s.name} (${s.width}x${s.height}) ${s.fileName ? '<span style="color:#64748b;font-size:10px;margin-left:6px;">[server]</span>' : ''}`;
-    cont.appendChild(div);
-  });
+// ================= TEXT TOOL =================
+function openTextTool() {
+  if (!currentUser) return openModal('auth-modal');
+  textToolActive = true;
+  disableCanvasKeybinds();
+  const modal = document.getElementById('text-input-modal');
+  if (modal) modal.classList.add('open');
+  const ta = document.getElementById('text-content-input');
+  if (ta) { ta.value = ''; ta.focus(); }
+  updateTextPreview();
+}
+function closeTextTool() {
+  textToolActive = false;
+  enableCanvasKeybinds();
+  const modal = document.getElementById('text-input-modal');
+  if (modal) modal.classList.remove('open');
+}
+function updateTextPreview() {
+  const ta = document.getElementById('text-content-input');
+  const fs = document.getElementById('font-size-slider');
+  const ls = document.getElementById('letter-spacing-slider');
+  const ff = document.getElementById('font-family-select');
+  const cp = document.getElementById('text-color-picker');
+  const bold = document.getElementById('text-bold-cb');
+  const fsVal = document.getElementById('font-size-value');
+  const lsVal = document.getElementById('letter-spacing-value');
+  const preview = document.getElementById('text-preview-box');
+  if (!fsVal || !lsVal || !preview) return;
+  fsVal.textContent = (fs ? fs.value : 14) + 'px';
+  lsVal.textContent = (ls ? ls.value : 0) + 'px';
+  if (fs) preview.style.fontSize = fs.value + 'px';
+  if (ff) preview.style.fontFamily = ff.value;
+  if (cp) preview.style.color = cp.value;
+  if (bold) preview.style.fontWeight = bold.checked ? 'bold' : 'normal';
+  preview.textContent = ta ? ta.value : '';
+}
+function calculateTextWidth(text, style) {
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d');
+  ctx.font = (style.is_bold ? 'bold ' : '') + style.font_size + 'px ' + style.font_family;
+  let width = 0;
+  for (let i = 0; i < text.length; i++) {
+    width += ctx.measureText(text[i]).width + style.letter_spacing;
+  }
+  return Math.round(width);
+}
+function calculateTextHeight(text, style) {
+  const lines = String(text).split('\n');
+  return Math.round(style.font_size * 1.2 * lines.length);
+}
+function sampleTextPixels(text, style) {
+  const lines = String(text).split('\n');
+  const lineHeight = style.font_size * 1.2;
+  const spacing = style.letter_spacing;
+  let maxWidth = 0;
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.font = (style.is_bold ? 'bold ' : '') + style.font_size + 'px ' + style.font_family;
+  for (const line of lines) {
+    let w = 0;
+    for (let i = 0; i < line.length; i++) w += ctx.measureText(line[i]).width + spacing;
+    maxWidth = Math.max(maxWidth, w);
+  }
+  const w = Math.max(1, Math.ceil(maxWidth));
+  const h = Math.max(1, Math.ceil(lines.length * lineHeight));
+  const off = document.createElement('canvas');
+  off.width = w; off.height = h;
+  const octx = off.getContext('2d', { willReadFrequently: true });
+  octx.font = (style.is_bold ? 'bold ' : '') + style.font_size + 'px ' + style.font_family;
+  octx.fillStyle = style.color;
+  octx.textBaseline = 'top';
+  let y = 0;
+  for (const line of lines) {
+    let x = 0;
+    for (let i = 0; i < line.length; i++) {
+      octx.fillText(line[i], x, y);
+      x += octx.measureText(line[i]).width + spacing;
+    }
+    y += lineHeight;
+  }
+  const data = octx.getImageData(0, 0, w, h);
+  const pixels = [];
+  for (let py = 0; py < h; py++) {
+    for (let px = 0; px < w; px++) {
+      const i = (py * w + px) * 4;
+      if (data.data[i + 3] > 128) {
+        pixels.push({ dx: px, dy: py, color: style.color });
+      }
+    }
+  }
+  return { pixels, width: w, height: h };
+}
+async function applyTextToCanvas() {
+  const ta = document.getElementById('text-content-input');
+  const content = ta ? ta.value : '';
+  if (!content.trim()) { closeTextTool(); return; }
+
+  const style = {
+    text_content: content,
+    font_size: parseInt(document.getElementById('font-size-slider').value) || 14,
+    letter_spacing: parseFloat(document.getElementById('letter-spacing-slider').value) || 0,
+    font_family: document.getElementById('font-family-select').value || 'Arial',
+    color: document.getElementById('text-color-picker').value || '#ff6b35',
+    is_bold: document.getElementById('text-bold-cb').checked,
+    x: Math.floor(camX),
+    y: Math.floor(camY),
+    width: 0,
+    height: 0
+  };
+
+  try {
+    const res = await fetch(API_URL + '/api/text', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify(style)
+    });
+    const d = await res.json();
+    if (!res.ok || !d.success) { alert(d && d.error ? d.error : 'Failed to place text.'); return; }
+    const ts = d.stencil;
+    const sampled = sampleTextPixels(ts.text_content, {
+      font_size: ts.font_size,
+      letter_spacing: ts.letter_spacing,
+      font_family: style.font_family,
+      color: ts.color,
+      is_bold: style.is_bold
+    });
+    const entry = {
+      id: ts.id,
+      ownerId: currentUser.id,
+      text_content: ts.text_content,
+      font_size: ts.font_size,
+      letter_spacing: ts.letter_spacing,
+      font_family: style.font_family,
+      color: ts.color,
+      is_bold: style.is_bold,
+      x: ts.position.x,
+      y: ts.position.y,
+      width: sampled.width,
+      height: sampled.height,
+      sampledPixels: sampled.pixels,
+      createdAt: Date.now()
+    };
+    textStencils.push(entry);
+    activeTextStencil = { ...entry };
+    const targetMap = new Map();
+    (activeTextStencil.sampledPixels || []).forEach(p => targetMap.set(p.dx + ',' + p.dy, p.color));
+    activeTextStencil._targetMap = targetMap;
+    textStencilLocked = false;
+    updateStencilTopHUD();
+    document.getElementById('stencil-btn-lock').onclick = lockStencil;
+    document.getElementById('stencil-btn-delete').onclick = deleteStencil;
+    closeTextTool();
+  } catch (e) {
+    alert('Cannot reach server!');
+  }
+}
+function drawTextStencil(ctx, ts, halfW, halfH) {
+  if (!ts.sampledPixels || ts.sampledPixels.length === 0) return;
+  const opacity = ts.opacity != null ? ts.opacity : 0.65;
+  const minX = Math.max(0, Math.floor(camX - (canvas.width/2) / zoom));
+  const maxX = Math.min(CANVAS_SIZE - 1, Math.ceil(camX + (canvas.width/2) / zoom));
+  const minY = Math.max(0, Math.floor(camY - (canvas.height/2) / zoom));
+  const maxY = Math.min(CANVAS_SIZE - 1, Math.ceil(camY + (canvas.height/2) / zoom));
+  ctx.globalAlpha = opacity;
+  for (const p of ts.sampledPixels) {
+    const worldX = ts.x + p.dx;
+    const worldY = ts.y + p.dy;
+    // Hide dots for text-stencil pixels already committed to the canvas
+    if (stencilPlacedPixels.has(worldX + ',' + worldY)) continue;
+    if (worldX < minX || worldX > maxX || worldY < minY || worldY > maxY) continue;
+
+    // Skip if already painted with target color (in chunks or draft)
+    const chunkKey = `${Math.floor(worldX / CHUNK_SIZE)}_${Math.floor(worldY / CHUNK_SIZE)}`;
+    const chunk = loadedChunks.get(chunkKey);
+    const existing = chunk ? chunk.get(worldX + ',' + worldY) : null;
+    const existingColor = existing ? pixelColorOf(existing) : null;
+    const draftColor = draftPixels.get(worldX + ',' + worldY);
+    const targetColor = (p.color || '#ffffff').toLowerCase();
+    if (existingColor && existingColor.toLowerCase() === targetColor) continue;
+    if (draftColor && draftColor.toLowerCase() === targetColor) continue;
+
+    const x0 = Math.floor((worldX - camX) * zoom + halfW);
+    const y0 = Math.floor((worldY - camY) * zoom + halfH);
+    const x1 = Math.floor((worldX + 1 - camX) * zoom + halfW);
+    const y1 = Math.floor((worldY + 1 - camY) * zoom + halfH);
+    const cellW = x1 - x0;
+    const cellH = y1 - y0;
+    const dotW = Math.max(2, Math.floor(cellW * 0.45));
+    const dotH = Math.max(2, Math.floor(cellH * 0.45));
+    const dotX = x0 + Math.floor((cellW - dotW) / 2);
+    const dotY = y0 + Math.floor((cellH - dotH) / 2);
+    ctx.fillStyle = p.color || '#ffffff';
+    ctx.fillRect(dotX, dotY, dotW, dotH);
+  }
+  ctx.globalAlpha = 1.0;
+}
+function renderTextStencils(ctx, halfW, halfH) {
+  if (!textStencils || textStencils.length === 0) return;
+  const minX = Math.max(0, Math.floor(camX - halfW / zoom));
+  const maxX = Math.min(CANVAS_SIZE - 1, Math.ceil(camX + halfW / zoom));
+  const minY = Math.max(0, Math.floor(camY - halfH / zoom));
+  const maxY = Math.min(CANVAS_SIZE - 1, Math.ceil(camY + halfH / zoom));
+  for (const ts of textStencils) {
+    if (ts.x < minX || ts.x > maxX || ts.y < minY || ts.y > maxY) continue;
+    drawTextStencil(ctx, ts, halfW, halfH);
+  }
+  if (activeTextStencil) {
+    const sx = Math.floor((activeTextStencil.x - camX) * zoom + halfW);
+    const sy = Math.floor((activeTextStencil.y - camY) * zoom + halfH);
+    const tw = Math.max(activeTextStencil.width || 100, 40);
+    const th = Math.max(activeTextStencil.height || 30, 12);
+    const w = Math.floor(tw * zoom);
+    const h = Math.floor(th * zoom);
+    const handle = 16;
+    ctx.strokeStyle = '#06b6d4';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 6]);
+    ctx.strokeRect(sx, sy, w, h);
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#06b6d4';
+    ctx.fillRect(sx + w - handle / 2, sy + h - handle / 2, handle, handle);
+  }
+}
+function disableCanvasKeybinds() { /* textToolActive flag is the mechanism */ }
+function enableCanvasKeybinds() { /* textToolActive flag is the mechanism */ }
+function fetchTextStencils() {
+  if (!token) return;
+  fetch(API_URL + '/api/text', { headers: { Authorization: 'Bearer ' + token } })
+    .then(r => r.json()).then(d => {
+      textStencils = (d.text_stencils || []).map(s => ({
+        id: s.id, ownerId: currentUser ? currentUser.id : null,
+        text_content: s.text_content, font_size: s.font_size, letter_spacing: s.letter_spacing,
+        font_family: s.font_family, color: s.color, is_bold: s.is_bold,
+        x: s.position.x, y: s.position.y, width: s.width, height: s.height, sampledPixels: null, createdAt: Date.now()
+      }));
+      renderStencilList();
+    }).catch(() => {});
+}
+function deleteTextStencil(id) {
+  textStencils = textStencils.filter(s => s.id !== id);
+  if (activeTextStencil && activeTextStencil.id === id) activeTextStencil = null;
+}
+async function deleteActiveTextStencil() {
+  if (!activeTextStencil) return;
+  if (!confirm('Delete this text stencil?')) return;
+  try {
+    await fetch(API_URL + '/api/text/' + activeTextStencil.id, {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+  } catch (e) {}
+  textStencils = textStencils.filter(s => s.id !== activeTextStencil.id);
+  activeTextStencil = null;
+  textStencilLocked = false;
+  textStencilDrag = false;
+  textStencilResizing = false;
+  const hudEl = document.getElementById('stencil-top-hud');
+  if (hudEl) hudEl.style.display = 'none';
+  const thudEl = document.getElementById('stencil-text-hud');
+  if (thudEl) thudEl.style.display = 'none';
+  const badgeEl = document.getElementById('stencil-badge');
+  if (badgeEl) badgeEl.style.display = 'none';
 }
 // Also update progress when render loop runs (periodically)
 const origRender = render;
@@ -2834,7 +3751,12 @@ function openProfile() {
     fetch(API_URL + '/api/clans/me', { headers: { 'Authorization': 'Bearer ' + token } })
       .then(r => r.json()).then(d => {
         if (d.clan) {
-          clanEl.innerHTML = '<div style="font-weight:700; margin-bottom:4px;">Clan</div><span class="val" style="color:#60a5fa;">' + d.clan.name + '</span>';
+          const logoHtml = d.clan.logo ? '<img src="' + d.clan.logo + '" style="width:32px;height:32px;border-radius:6px;border:1px solid #333;margin-right:8px;vertical-align:middle;">' : '';
+          const isOwner = d.clan.ownerId === currentUser.id;
+          clanEl.innerHTML = '<div style="font-weight:700; margin-bottom:4px;display:flex;align-items:center;gap:8px;">' + logoHtml + '<span class="val" style="color:#60a5fa;">' + d.clan.name + '</span></div>';
+          if (isOwner) {
+            clanEl.innerHTML += '<button class="success" onclick="openClanLogoEditor()" style="width:100%;margin-top:6px;">Edit Clan Logo</button>';
+          }
         } else {
           clanEl.innerHTML = '';
         }
@@ -2845,6 +3767,11 @@ function openProfile() {
   
   // Badge count
   document.getElementById('profile-badge-count').textContent = (unlockedBadges || []).length;
+  
+  // Invite section (self only)
+  const inviteSection = document.getElementById('profile-invite-section');
+  if (inviteSection) inviteSection.style.display = 'block';
+  if (currentUser) loadInviteData();
   
   // Show avatar editor only for self
   document.getElementById('profile-avatar-btn').style.display = currentUser ? 'block' : 'none';
@@ -2858,7 +3785,151 @@ function openProfile() {
   openModal('profile-modal');
 }
 
+// ================= INVITE SYSTEM =================
+let inviteExpiryTimer = null;
+
+async function loadInviteData() {
+  if (!token) return;
+  try {
+    const res = await fetch(API_URL + '/api/invite/me', { headers: { Authorization: 'Bearer ' + token } });
+    if (!res.ok) return;
+    const d = await res.json();
+    renderInvite(d);
+    renderSettingsInvite(d);
+  } catch (e) {}
+}
+
+function renderInvite(d) {
+  const codeEl = document.getElementById('invite-code-display');
+  const statsEl = document.getElementById('invite-stats');
+  const expiryEl = document.getElementById('invite-expiry');
+  const msgEl = document.getElementById('invite-msg');
+  const qrEl = document.getElementById('invite-qr');
+  const genBtn = document.getElementById('btn-generate-invite');
+  const wrap = document.getElementById('invite-code-wrap');
+
+  if (!d || !d.invite_code) {
+    if (codeEl) codeEl.value = '';
+    if (wrap) wrap.style.display = 'none';
+    if (qrEl) qrEl.innerHTML = '';
+    if (statsEl) statsEl.textContent = '0';
+    if (expiryEl) expiryEl.textContent = '—';
+    if (msgEl) msgEl.textContent = 'No invite code yet. Click below to generate one.';
+    if (genBtn) genBtn.style.display = 'block';
+    if (inviteExpiryTimer) { clearInterval(inviteExpiryTimer); inviteExpiryTimer = null; }
+    return;
+  }
+
+  if (wrap) wrap.style.display = 'flex';
+  if (codeEl) codeEl.value = d.invite_code;
+  if (genBtn) genBtn.style.display = 'none';
+  if (statsEl) statsEl.textContent = (d.referral_count || 0) + ' invited · ' + (d.bonus_recipients_count || 0) + ' bonuses';
+
+  if (d.is_active && d.expires_at) {
+    const expTime = new Date(d.expires_at).getTime();
+    if (inviteExpiryTimer) clearInterval(inviteExpiryTimer);
+    inviteExpiryTimer = setInterval(() => {
+      const remaining = expTime - Date.now();
+      if (remaining <= 0) {
+        if (expiryEl) expiryEl.textContent = 'Expired';
+        if (inviteExpiryTimer) { clearInterval(inviteExpiryTimer); inviteExpiryTimer = null; }
+        return;
+      }
+      const days = Math.floor(remaining / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((remaining % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const mins = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+      if (expiryEl) expiryEl.textContent = days + 'd ' + hours + 'h ' + mins + 'm (auto-renew after 1 year)';
+    }, 1000);
+    const remaining = expTime - Date.now();
+    const days = Math.floor(remaining / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((remaining % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const mins = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+    if (expiryEl) expiryEl.textContent = days + 'd ' + hours + 'h ' + mins + 'm (auto-renew after 1 year)';
+  } else {
+    if (expiryEl) expiryEl.textContent = 'Expired / inactive';
+    if (inviteExpiryTimer) { clearInterval(inviteExpiryTimer); inviteExpiryTimer = null; }
+  }
+
+  if (msgEl) msgEl.textContent = d.bonus_recipients_count >= 5 ? 'Bonus capacity reached (5/5). Link still works but no more bonus pixels.' : '';
+}
+
+function renderSettingsInvite(d) {
+  const codeEl = document.getElementById('settings-invite-code');
+  const statsEl = document.getElementById('settings-invite-stats');
+  const expiryEl = document.getElementById('settings-invite-expiry');
+  const msgEl = document.getElementById('settings-invite-msg');
+  const wrap = document.getElementById('settings-invite-wrap');
+
+  if (!d || !d.invite_code) {
+    if (codeEl) codeEl.value = '';
+    if (wrap) wrap.style.display = 'none';
+    if (statsEl) statsEl.textContent = '0';
+    if (expiryEl) expiryEl.textContent = '—';
+    if (msgEl) msgEl.textContent = 'No invite code yet.';
+    return;
+  }
+  if (wrap) wrap.style.display = 'flex';
+  if (codeEl) codeEl.value = d.invite_code;
+  if (statsEl) statsEl.textContent = (d.referral_count || 0) + ' invited · ' + (d.bonus_recipients_count || 0) + ' bonuses';
+  if (d.is_active && d.expires_at) {
+    const remaining = new Date(d.expires_at).getTime() - Date.now();
+    if (remaining <= 0) {
+      if (expiryEl) expiryEl.textContent = 'Expired';
+    } else {
+      const days = Math.floor(remaining / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((remaining % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const mins = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+      if (expiryEl) expiryEl.textContent = days + 'd ' + hours + 'h ' + mins + 'm';
+    }
+  } else {
+    if (expiryEl) expiryEl.textContent = 'Expired / inactive';
+  }
+  if (msgEl) msgEl.textContent = d.bonus_recipients_count >= 5 ? 'Bonus capacity reached (5/5).' : '';
+}
+
+async function generateInviteCode() {
+  if (!token) return;
+  const msgEl = document.getElementById('invite-msg');
+  try {
+    const res = await fetch(API_URL + '/api/invite/generate', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+    const d = await res.json();
+    if (!res.ok) {
+      if (msgEl) msgEl.textContent = d.error || 'Failed to generate invite.';
+      return;
+    }
+    if (msgEl) msgEl.textContent = '';
+    loadInviteData();
+  } catch (e) {
+    if (msgEl) msgEl.textContent = 'Cannot reach server!';
+  }
+}
+
+async function copyInviteCode() {
+  const inp = document.getElementById('invite-code-display');
+  if (!inp || !inp.value) return;
+  try {
+    await navigator.clipboard.writeText(inp.value);
+    document.getElementById('invite-msg').textContent = 'Invite code copied!';
+    setTimeout(() => { document.getElementById('invite-msg').textContent = ''; }, 2000);
+  } catch (e) {}
+}
+
+async function copySettingsInviteCode() {
+  const inp = document.getElementById('settings-invite-code');
+  if (!inp || !inp.value) return;
+  try {
+    await navigator.clipboard.writeText(inp.value);
+    document.getElementById('settings-invite-msg').textContent = 'Invite code copied!';
+    setTimeout(() => { document.getElementById('settings-invite-msg').textContent = ''; }, 2000);
+  } catch (e) {}
+}
+
 function openPublicProfile(userId) {
+  document.getElementById('friends-modal')?.classList.remove('open');
   fetch(API_URL + '/api/users/' + userId + '/profile')
     .then(r => r.json()).then(d => {
       if (d.error) { alert(d.error); return; }
@@ -2946,7 +4017,7 @@ function renderBadgesGrid(userId) {
     name.style.color = isUnlocked ? '#fff' : 'rgba(255,255,255,0.3)';
     info.appendChild(name);
     const desc = document.createElement('div');
-    desc.textContent = ach.name;
+    desc.textContent = ach.description || ach.name;
     desc.style.fontSize = '11px';
     desc.style.color = isUnlocked ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.3)';
     info.appendChild(desc);
@@ -2996,39 +4067,50 @@ function saveProfileSettings() {
 }
 
 // ================= AVATAR EDITOR =================
-let avatarCanvas = null;
-let avatarCtx = null;
-let avatarTool = 'brush';
-let avatarStencilImg = null;
-let avatarStencilX = 0;
-let avatarStencilY = 0;
-let avatarStencilW = 128;
-let avatarStencilH = 128;
-let avatarZoom = 3;
-let avatarCamX = 64;
-let avatarCamY = 64;
-let avatarPixels = new Map(); // x,y -> color (128x128 grid)
-let avatarSelectedColor = '#ffffff';
-let avatarPanning = false;
-let avatarLastMouse = { x: 0, y: 0 };
-let avatarStencilLocked = true;
-let avatarStencilPixels = [];
-let avatarPrevStencilX = 0;
-let avatarPrevStencilY = 0;
-let avatarPrevStencilW = 128;
-let avatarPrevStencilH = 128;
+let avatarState = null;
+let clanLogoState = null;
+
+function buildEditorState(canvasId, paletteId, pfx, modalId, stencilXId, stencilYId, stencilWId, stencilHId, stencilImportId) {
+  const canvasEl = document.getElementById(canvasId);
+  return {
+    canvas: canvasEl,
+    ctx: canvasEl ? canvasEl.getContext('2d') : null,
+    pfx,
+    modalEl: document.getElementById(modalId),
+    paletteEl: document.getElementById(paletteId),
+    stencilXInput: document.getElementById(stencilXId),
+    stencilYInput: document.getElementById(stencilYId),
+    stencilWInput: document.getElementById(stencilWId),
+    stencilHInput: document.getElementById(stencilHId),
+    stencilLockBtn: null,
+    stencilImportEl: document.getElementById(stencilImportId),
+    pixels: new Map(),
+    zoom: 3, camX: 64, camY: 64,
+    tool: 'brush', selectedColor: '#ffffff',
+    panning: false, lastMouse: { x: 0, y: 0 },
+    stencilLocked: true,
+    stencilImg: null, stencilPixels: [], stencilX: 0, stencilY: 0, stencilW: 128, stencilH: 128
+  };
+}
 
 function openAvatarEditor() {
   if (!currentUser) return;
-  const modal = document.getElementById('avatar-editor-modal');
-  modal.classList.add('open');
-  avatarCanvas = document.getElementById('avatar-canvas');
-  avatarCtx = avatarCanvas.getContext('2d');
-  avatarZoom = 3;
-  avatarCamX = 64;
-  avatarCamY = 64;
-  avatarPixels.clear();
-  if (currentUser.avatarData) {
+  edOpen(avatarState, currentUser.avatarData);
+}
+function edOpen(state, sourceDataUrl) {
+  if (!state.canvas) return;
+  state.modalEl.classList.add('open');
+  state.pixels.clear();
+  state.zoom = 3; state.camX = 64; state.camY = 64;
+  state.stencilImg = null; state.stencilPixels = [];
+  state.stencilX = 0; state.stencilY = 0; state.stencilW = 128; state.stencilH = 128;
+  state.stencilLocked = true; state.tool = 'brush'; state.selectedColor = '#ffffff';
+  if (state.stencilXInput) state.stencilXInput.value = state.stencilX;
+  if (state.stencilYInput) state.stencilYInput.value = state.stencilY;
+  if (state.stencilWInput) state.stencilWInput.value = state.stencilW;
+  if (state.stencilHInput) state.stencilHInput.value = state.stencilH;
+  if (state.stencilLockBtn) state.stencilLockBtn.textContent = 'Stencil: Locked';
+  if (sourceDataUrl) {
     const img = new Image();
     img.onload = () => {
       const off = document.createElement('canvas');
@@ -3040,194 +4122,178 @@ function openAvatarEditor() {
         for (let x = 0; x < 128; x++) {
           const i = (y * 128 + x) * 4;
           if (data.data[i + 3] > 0) {
-            avatarPixels.set(x + ',' + y, '#' + data.data[i].toString(16).padStart(2,'0') + data.data[i+1].toString(16).padStart(2,'0') + data.data[i+2].toString(16).padStart(2,'0'));
+            state.pixels.set(x + ',' + y, '#' + data.data[i].toString(16).padStart(2,'0') + data.data[i+1].toString(16).padStart(2,'0') + data.data[i+2].toString(16).padStart(2,'0'));
           }
         }
       }
-      drawAvatar();
+      edDraw(state);
     };
-    img.src = currentUser.avatarData;
+    img.src = sourceDataUrl;
   } else {
-    drawAvatar();
+    edDraw(state);
   }
-  avatarStencilX = 0;
-  avatarStencilY = 0;
-  avatarStencilW = 128;
-  avatarStencilH = 128;
-  document.getElementById('stencil-x-input').value = avatarStencilX;
-  document.getElementById('stencil-y-input').value = avatarStencilY;
-  document.getElementById('stencil-w-input').value = avatarStencilW;
-  document.getElementById('stencil-h-input').value = avatarStencilH;
-  renderAvatarPalette();
+  edRenderPalette(state);
 }
 
-function avatarZoomIn() {
-  avatarZoom = Math.min(24, avatarZoom + 1);
-  clampAvatarCam();
-  drawAvatar();
+function avatarZoomIn() { edZoomIn(avatarState); }
+function avatarZoomOut() { edZoomOut(avatarState); }
+function edZoomIn(state) {
+  state.zoom = Math.min(24, state.zoom + 1);
+  edClampCam(state);
+  edDraw(state);
+}
+function edZoomOut(state) {
+  state.zoom = Math.max(1, state.zoom - 1);
+  edClampCam(state);
+  edDraw(state);
+}
+function edClampCam(state) {
+  const camLimit = 64 / state.zoom;
+  state.camX = Math.max(camLimit, Math.min(128 - camLimit, state.camX));
+  state.camY = Math.max(camLimit, Math.min(128 - camLimit, state.camY));
+}
+function panAvatar(dx, dy) { edPan(avatarState, dx, dy); }
+function edPan(state, dx, dy) {
+  const scale = 3 * state.zoom;
+  state.camX = Math.max(0, Math.min(128, state.camX - dx / scale));
+  state.camY = Math.max(0, Math.min(128, state.camY - dy / scale));
+  edClampCam(state);
+  edDraw(state);
 }
 
-function avatarZoomOut() {
-  avatarZoom = Math.max(1, avatarZoom - 1);
-  clampAvatarCam();
-  drawAvatar();
-}
-
-function clampAvatarCam() {
-  const camLimit = 64 / avatarZoom;
-  avatarCamX = Math.max(camLimit, Math.min(128 - camLimit, avatarCamX));
-  avatarCamY = Math.max(camLimit, Math.min(128 - camLimit, avatarCamY));
-}
-
-function panAvatar(dx, dy) {
-  const scale = 3 * avatarZoom;
-  avatarCamX = Math.max(0, Math.min(128, avatarCamX - dx / scale));
-  avatarCamY = Math.max(0, Math.min(128, avatarCamY - dy / scale));
-  clampAvatarCam();
-  drawAvatar();
-}
-
-function setAvatarTool(tool) {
-  avatarTool = tool;
-  document.querySelectorAll('#avatar-editor-modal .tool-btn').forEach(b => b.classList.remove('active'));
-  const btn = document.getElementById('avatar-tool-' + tool);
+function setAvatarTool(tool) { edSetTool(avatarState, tool); }
+function edSetTool(state, tool) {
+  state.tool = tool;
+  if (state.modalEl) state.modalEl.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+  const btn = state.modalEl ? state.modalEl.querySelector('#' + state.pfx + '-tool-' + tool) : null;
   if (btn) btn.classList.add('active');
 }
-
-function toggleAvatarStencilLock() {
-  avatarStencilLocked = !avatarStencilLocked;
-  const btn = document.querySelector('#avatar-editor-modal button[onclick="toggleAvatarStencilLock()"]');
-  if (btn) btn.textContent = 'Stencil: ' + (avatarStencilLocked ? 'Locked' : 'Unlocked');
+function toggleAvatarStencilLock() { edToggleStencilLock(avatarState); }
+function edToggleStencilLock(state) {
+  state.stencilLocked = !state.stencilLocked;
+  if (state.stencilLockBtn) state.stencilLockBtn.textContent = 'Stencil: ' + (state.stencilLocked ? 'Locked' : 'Unlocked');
 }
-
-function drawAvatar() {
-  // Clear canvas before every redraw (fixes stencil ghost trails)
-  avatarCtx.clearRect(0, 0, 384, 384);
-  const halfW = avatarCanvas.width / 2;
-  const halfH = avatarCanvas.height / 2;
+function drawAvatar() { edDraw(avatarState); }
+function edDraw(state) {
+  state.ctx.clearRect(0, 0, 384, 384);
+  const halfW = state.canvas.width / 2;
+  const halfH = state.canvas.height / 2;
   const bgColor = canvasTheme === 'light' ? '#ffffff' : '#292945';
-  // Board background using exact boundary math
-  const boardLeft = Math.floor((0 - avatarCamX) * avatarZoom + halfW);
-  const boardTop = Math.floor((0 - avatarCamY) * avatarZoom + halfH);
-  const boardRight = Math.floor((128 - avatarCamX) * avatarZoom + halfW);
-  const boardBottom = Math.floor((128 - avatarCamY) * avatarZoom + halfH);
-  avatarCtx.fillStyle = bgColor;
-  avatarCtx.fillRect(boardLeft, boardTop, boardRight - boardLeft, boardBottom - boardTop);
-
-  // Painted avatar pixels at exact integer bounds
-  for (const [key, color] of avatarPixels) {
+  const boardLeft = Math.floor((0 - state.camX) * state.zoom + halfW);
+  const boardTop = Math.floor((0 - state.camY) * state.zoom + halfH);
+  const boardRight = Math.floor((128 - state.camX) * state.zoom + halfW);
+  const boardBottom = Math.floor((128 - state.camY) * state.zoom + halfH);
+  state.ctx.fillStyle = bgColor;
+  state.ctx.fillRect(boardLeft, boardTop, boardRight - boardLeft, boardBottom - boardTop);
+  for (const [key, color] of state.pixels) {
     const [x, y] = key.split(',').map(Number);
-    const x0 = Math.floor((x - avatarCamX) * avatarZoom + halfW);
-    const y0 = Math.floor((y - avatarCamY) * avatarZoom + halfH);
-    const x1 = Math.floor((x + 1 - avatarCamX) * avatarZoom + halfW);
-    const y1 = Math.floor((y + 1 - avatarCamY) * avatarZoom + halfH);
-    avatarCtx.fillStyle = color;
-    avatarCtx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    const x0 = Math.floor((x - state.camX) * state.zoom + halfW);
+    const y0 = Math.floor((y - state.camY) * state.zoom + halfH);
+    const x1 = Math.floor((x + 1 - state.camX) * state.zoom + halfW);
+    const y1 = Math.floor((y + 1 - state.camY) * state.zoom + halfH);
+    state.ctx.fillStyle = color;
+    state.ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
   }
-
-  // Grid lines AFTER painted pixels (avatarZoom >= 4)
-  if (avatarZoom >= 4) {
-    avatarCtx.strokeStyle = canvasTheme === 'light' ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.16)';
-    avatarCtx.lineWidth = 1;
-    avatarCtx.beginPath();
-    const minX = 0, maxX = 127, minY = 0, maxY = 127;
-    for (let x = minX; x <= maxX + 1; x++) {
-      const sx = Math.floor((x - avatarCamX) * avatarZoom + halfW) + 0.5;
-      avatarCtx.moveTo(sx, boardTop);
-      avatarCtx.lineTo(sx, boardBottom);
+  if (state.zoom >= 4) {
+    state.ctx.strokeStyle = canvasTheme === 'light' ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.16)';
+    state.ctx.lineWidth = 1;
+    state.ctx.beginPath();
+    for (let x = 0; x <= 128; x++) {
+      const sx = Math.floor((x - state.camX) * state.zoom + halfW) + 0.5;
+      state.ctx.moveTo(sx, boardTop);
+      state.ctx.lineTo(sx, boardBottom);
     }
-    for (let y = minY; y <= maxY + 1; y++) {
-      const sy = Math.floor((y - avatarCamY) * avatarZoom + halfH) + 0.5;
-      avatarCtx.moveTo(boardLeft, sy);
-      avatarCtx.lineTo(boardRight, sy);
+    for (let y = 0; y <= 128; y++) {
+      const sy = Math.floor((y - state.camY) * state.zoom + halfH) + 0.5;
+      state.ctx.moveTo(boardLeft, sy);
+      state.ctx.lineTo(boardRight, sy);
     }
-    avatarCtx.stroke();
+    state.ctx.stroke();
   }
-
-  // Stencil overlay
-  if (avatarStencilImg && avatarStencilPixels.length > 0) {
-    avatarCtx.globalAlpha = 0.6;
-    for (const p of avatarStencilPixels) {
-      const gx = avatarStencilX + p.dx;
-      const gy = avatarStencilY + p.dy;
+  if (state.stencilImg && state.stencilPixels.length > 0) {
+    state.ctx.globalAlpha = 0.6;
+    for (const p of state.stencilPixels) {
+      const gx = state.stencilX + p.dx;
+      const gy = state.stencilY + p.dy;
       if (gx < 0 || gx >= 128 || gy < 0 || gy >= 128) continue;
-      if (gx < avatarStencilX || gx >= avatarStencilX + avatarStencilW || gy < avatarStencilY || gy >= avatarStencilY + avatarStencilH) continue;
-      const existing = avatarPixels.get(gx + ',' + gy);
+      if (gx < state.stencilX || gx >= state.stencilX + state.stencilW || gy < state.stencilY || gy >= state.stencilY + state.stencilH) continue;
+      const existing = state.pixels.get(gx + ',' + gy);
       if (existing && existing.toLowerCase() === p.color.toLowerCase()) continue;
-      const sx = Math.floor((gx - avatarCamX) * avatarZoom + halfW);
-      const sy = Math.floor((gy - avatarCamY) * avatarZoom + halfH);
-      const x1 = Math.floor((gx + 1 - avatarCamX) * avatarZoom + halfW);
-      const y1 = Math.floor((gy + 1 - avatarCamY) * avatarZoom + halfH);
-      avatarCtx.fillStyle = p.color;
-      avatarCtx.fillRect(sx, sy, x1 - sx, y1 - sy);
+      const sx = Math.floor((gx - state.camX) * state.zoom + halfW);
+      const sy = Math.floor((gy - state.camY) * state.zoom + halfH);
+      const x1 = Math.floor((gx + 1 - state.camX) * state.zoom + halfW);
+      const y1 = Math.floor((gy + 1 - state.camY) * state.zoom + halfH);
+      state.ctx.fillStyle = p.color;
+      state.ctx.fillRect(sx, sy, x1 - sx, y1 - sy);
     }
-    avatarCtx.globalAlpha = 1.0;
-    avatarCtx.strokeStyle = '#2563eb';
-    avatarCtx.lineWidth = 2;
-    avatarCtx.setLineDash([4, 4]);
-    const sx0 = Math.floor((avatarStencilX - avatarCamX) * avatarZoom + halfW);
-    const sy0 = Math.floor((avatarStencilY - avatarCamY) * avatarZoom + halfH);
-    const x1s = Math.floor((avatarStencilX + avatarStencilW - avatarCamX) * avatarZoom + halfW);
-    const y1s = Math.floor((avatarStencilY + avatarStencilH - avatarCamY) * avatarZoom + halfH);
-    avatarCtx.strokeRect(sx0, sy0, x1s - sx0, y1s - sy0);
-    avatarCtx.setLineDash([]);
-    avatarCtx.fillStyle = '#2563eb';
-    avatarCtx.fillRect(sx0 + (x1s - sx0) - 8, sy0 + (y1s - sy0) - 8, 8, 8);
-    avatarCtx.fillStyle = '#fff';
-    avatarCtx.fillRect(sx0 + (x1s - sx0) - 6, sy0 + (y1s - sy0) - 6, 4, 4);
+    state.ctx.globalAlpha = 1.0;
+    state.ctx.strokeStyle = '#2563eb';
+    state.ctx.lineWidth = 2;
+    state.ctx.setLineDash([4, 4]);
+    const sx0 = Math.floor((state.stencilX - state.camX) * state.zoom + halfW);
+    const sy0 = Math.floor((state.stencilY - state.camY) * state.zoom + halfH);
+    const x1s = Math.floor((state.stencilX + state.stencilW - state.camX) * state.zoom + halfW);
+    const y1s = Math.floor((state.stencilY + state.stencilH - state.camY) * state.zoom + halfH);
+    state.ctx.strokeRect(sx0, sy0, x1s - sx0, y1s - sy0);
+    state.ctx.setLineDash([]);
+    state.ctx.fillStyle = '#2563eb';
+    state.ctx.fillRect(sx0 + (x1s - sx0) - 8, sy0 + (y1s - sy0) - 8, 8, 8);
+    state.ctx.fillStyle = '#fff';
+    state.ctx.fillRect(sx0 + (x1s - sx0) - 6, sy0 + (y1s - sy0) - 6, 4, 4);
   }
 }
 
-function clearAvatarCanvas() {
-  avatarPixels.clear();
-  drawAvatar();
+function clearAvatarCanvas() { edClearCanvas(avatarState); }
+function clearAvatarStencil() { edClearStencil(avatarState); }
+function edClearCanvas(state) {
+  state.pixels.clear();
+  edDraw(state);
 }
-
-function clearAvatarStencil() {
-  avatarStencilImg = null;
-  avatarStencilPixels = [];
-  drawAvatar();
+function edClearStencil(state) {
+  state.stencilImg = null;
+  state.stencilPixels = [];
+  edDraw(state);
 }
-
-function resampleAvatarStencil() {
-  if (!avatarStencilImg) return;
+function edResampleStencil(state) {
+  if (!state.stencilImg) return;
   const off = document.createElement('canvas');
-  off.width = avatarStencilW;
-  off.height = avatarStencilH;
+  off.width = state.stencilW;
+  off.height = state.stencilH;
   const octx = off.getContext('2d', { willReadFrequently: true });
   octx.imageSmoothingEnabled = false;
-  octx.drawImage(avatarStencilImg, 0, 0, avatarStencilW, avatarStencilH);
-  const data = octx.getImageData(0, 0, avatarStencilW, avatarStencilH);
-  avatarStencilPixels = [];
-  for (let py = 0; py < avatarStencilH; py++) {
-    for (let px = 0; px < avatarStencilW; px++) {
-      const i = (py * avatarStencilW + px) * 4;
+  octx.drawImage(state.stencilImg, 0, 0, state.stencilW, state.stencilH);
+  const data = octx.getImageData(0, 0, state.stencilW, state.stencilH);
+  state.stencilPixels = [];
+  for (let py = 0; py < state.stencilH; py++) {
+    for (let px = 0; px < state.stencilW; px++) {
+      const i = (py * state.stencilW + px) * 4;
       if (data.data[i + 3] > 128) {
-        avatarStencilPixels.push({ dx: px, dy: py, color: '#' + data.data[i].toString(16).padStart(2,'0') + data.data[i+1].toString(16).padStart(2,'0') + data.data[i+2].toString(16).padStart(2,'0') });
+        state.stencilPixels.push({ dx: px, dy: py, color: '#' + data.data[i].toString(16).padStart(2,'0') + data.data[i+1].toString(16).padStart(2,'0') + data.data[i+2].toString(16).padStart(2,'0') });
       }
     }
   }
 }
-
-function applyStencilTransform() {
-  const x = parseInt(document.getElementById('stencil-x-input').value) || 0;
-  const y = parseInt(document.getElementById('stencil-y-input').value) || 0;
-  const w = parseInt(document.getElementById('stencil-w-input').value) || 128;
-  const h = parseInt(document.getElementById('stencil-h-input').value) || 128;
-  avatarStencilX = Math.max(0, Math.min(128 - w, x));
-  avatarStencilY = Math.max(0, Math.min(128 - h, y));
-  avatarStencilW = Math.max(1, Math.min(128, w));
-  avatarStencilH = Math.max(1, Math.min(128, h));
-  document.getElementById('stencil-x-input').value = avatarStencilX;
-  document.getElementById('stencil-y-input').value = avatarStencilY;
-  document.getElementById('stencil-w-input').value = avatarStencilW;
-  document.getElementById('stencil-h-input').value = avatarStencilH;
-  resampleAvatarStencil();
-  drawAvatar();
+function applyStencilTransform() { edApplyStencilTransform(avatarState); }
+function edApplyStencilTransform(state) {
+  const x = parseInt(state.stencilXInput ? state.stencilXInput.value : '0') || 0;
+  const y = parseInt(state.stencilYInput ? state.stencilYInput.value : '0') || 0;
+  const w = parseInt(state.stencilWInput ? state.stencilWInput.value : '128') || 128;
+  const h = parseInt(state.stencilHInput ? state.stencilHInput.value : '128') || 128;
+  state.stencilX = Math.max(0, Math.min(128 - w, x));
+  state.stencilY = Math.max(0, Math.min(128 - h, y));
+  state.stencilW = Math.max(1, Math.min(128, w));
+  state.stencilH = Math.max(1, Math.min(128, h));
+  if (state.stencilXInput) state.stencilXInput.value = state.stencilX;
+  if (state.stencilYInput) state.stencilYInput.value = state.stencilY;
+  if (state.stencilWInput) state.stencilWInput.value = state.stencilW;
+  if (state.stencilHInput) state.stencilHInput.value = state.stencilH;
+  edResampleStencil(state);
+  edDraw(state);
 }
-
-function renderAvatarPalette() {
-  const cont = document.getElementById('avatar-palette');
+function renderAvatarPalette() { edRenderPalette(avatarState); }
+function edRenderPalette(state) {
+  const cont = state.paletteEl;
+  if (!cont) return;
   cont.innerHTML = '';
   const colors = [...BUILTIN_COLORS, ...customColors];
   colors.forEach((color, i) => {
@@ -3240,30 +4306,30 @@ function renderAvatarPalette() {
       sw.style.backgroundImage = 'repeating-linear-gradient(45deg, #374151, #374151 4px, #4b5563 4px, #4b5563 8px)';
       sw.style.backgroundSize = '100% 100%';
     }
-    sw.style.border = avatarSelectedColor === color ? '2px solid #fff' : '2px solid #333';
+    sw.style.border = state.selectedColor === color ? '2px solid #fff' : '2px solid #333';
     sw.title = color;
     sw.onclick = () => {
-      avatarSelectedColor = color;
-      renderAvatarPalette();
+      state.selectedColor = color;
+      edRenderPalette(state);
     };
     cont.appendChild(sw);
   });
 }
-
-function getAvatarPixel(x, y) {
-  return avatarPixels.get(x + ',' + y) || null;
+function getAvatarPixel(x, y) { return edGetPixel(avatarState, x, y); }
+function edGetPixel(state, x, y) {
+  return state.pixels.get(x + ',' + y) || null;
 }
-
-function setAvatarPixel(x, y, color) {
+function setAvatarPixel(x, y, color) { edSetPixel(avatarState, x, y, color); }
+function edSetPixel(state, x, y, color) {
   if (color === 'transparent' || color === null || color === undefined) {
-    avatarPixels.delete(x + ',' + y);
+    state.pixels.delete(x + ',' + y);
   } else {
-    avatarPixels.set(x + ',' + y, color);
+    state.pixels.set(x + ',' + y, color);
   }
-  drawAvatar();
+  edDraw(state);
 }
-
-function fillAvatar(x, y, targetColor, fillColor) {
+function fillAvatar(x, y, targetColor, fillColor) { return edFill(avatarState, x, y, targetColor, fillColor); }
+function edFill(state, x, y, targetColor, fillColor) {
   const visited = new Set();
   const queue = [{ x, y }];
   const pixels = [];
@@ -3272,7 +4338,7 @@ function fillAvatar(x, y, targetColor, fillColor) {
     const key = cur.x + ',' + cur.y;
     if (visited.has(key)) continue;
     visited.add(key);
-    const c = avatarPixels.get(key);
+    const c = state.pixels.get(key);
     if (c !== targetColor) continue;
     pixels.push({ x: cur.x, y: cur.y });
     for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
@@ -3283,29 +4349,27 @@ function fillAvatar(x, y, targetColor, fillColor) {
   }
   for (const p of pixels) {
     if (fillColor === 'transparent' || fillColor === null || fillColor === undefined) {
-      avatarPixels.delete(p.x + ',' + p.y);
+      state.pixels.delete(p.x + ',' + p.y);
     } else {
-      avatarPixels.set(p.x + ',' + p.y, fillColor);
+      state.pixels.set(p.x + ',' + p.y, fillColor);
     }
   }
-  drawAvatar();
+  edDraw(state);
   return pixels.length;
 }
-
-function getAvatarGridCoords(clientX, clientY) {
-  const rect = avatarCanvas.getBoundingClientRect();
-  const scaleX = avatarCanvas.width / rect.width;
-  const scaleY = avatarCanvas.height / rect.height;
+function getAvatarGridCoords(clientX, clientY) { return edGetGridCoords(avatarState, clientX, clientY); }
+function edGetGridCoords(state, clientX, clientY) {
+  const rect = state.canvas.getBoundingClientRect();
+  const scaleX = state.canvas.width / rect.width;
+  const scaleY = state.canvas.height / rect.height;
   const canvasX = (clientX - rect.left) * scaleX;
   const canvasY = (clientY - rect.top) * scaleY;
-  const gx = Math.floor((canvasX - avatarCanvas.width / 2) / avatarZoom + avatarCamX);
-  const gy = Math.floor((canvasY - avatarCanvas.height / 2) / avatarZoom + avatarCamY);
+  const gx = Math.floor((canvasX - state.canvas.width / 2) / state.zoom + state.camX);
+  const gy = Math.floor((canvasY - state.canvas.height / 2) / state.zoom + state.camY);
   return { x: gx, y: gy };
 }
 
-let canvasEl = null;
-function initAvatarCanvasEvents() {
-  const canvasEl = document.getElementById('avatar-canvas');
+function edInitEvents(canvasEl, state) {
   let isDown = false;
   let isDragging = false;
   let isResizing = false;
@@ -3317,17 +4381,17 @@ function initAvatarCanvasEvents() {
   function handleCell(gx, gy) {
     if (gx < 0 || gx >= 128 || gy < 0 || gy >= 128) return null;
     const cell = { x: gx, y: gy };
-    if (avatarTool === 'eyedropper') {
-      const c = avatarPixels.get(gx + ',' + gy);
-      if (c) { avatarSelectedColor = c; renderAvatarPalette(); }
+    if (state.tool === 'eyedropper') {
+      const c = state.pixels.get(gx + ',' + gy);
+      if (c) { state.selectedColor = c; edRenderPalette(state); }
       return cell;
     }
-    if (avatarTool === 'fill') {
-      const target = avatarPixels.get(gx + ',' + gy);
-      fillAvatar(gx, gy, target, avatarSelectedColor);
+    if (state.tool === 'fill') {
+      const target = state.pixels.get(gx + ',' + gy);
+      edFill(state, gx, gy, target, state.selectedColor);
       return cell;
     }
-    setAvatarPixel(gx, gy, avatarTool === 'eraser' ? '#292945' : avatarSelectedColor);
+    edSetPixel(state, gx, gy, state.tool === 'eraser' ? '#292945' : state.selectedColor);
     return cell;
   }
 
@@ -3336,34 +4400,33 @@ function initAvatarCanvasEvents() {
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
     if (e.button === 2) {
-      avatarPanning = true;
-      avatarLastMouse = { x: e.clientX, y: e.clientY };
+      state.panning = true;
+      state.lastMouse = { x: e.clientX, y: e.clientY };
       return;
     }
-    // Stencil bounds in screen space (canvas is 384px CSS, centered at 192,192; scaled by zoom, panned by cam)
-    const sx = 192 + (avatarStencilX * 3 - avatarCamX * 3) * avatarZoom;
-    const sy = 192 + (avatarStencilY * 3 - avatarCamY * 3) * avatarZoom;
-    const sw = avatarStencilW * 3 * avatarZoom;
-    const sh = avatarStencilH * 3 * avatarZoom;
+    const sx = 192 + (state.stencilX * 3 - state.camX * 3) * state.zoom;
+    const sy = 192 + (state.stencilY * 3 - state.camY * 3) * state.zoom;
+    const sw = state.stencilW * 3 * state.zoom;
+    const sh = state.stencilH * 3 * state.zoom;
     const handleSize = 12;
     if (mx >= sx + sw - handleSize && mx <= sx + sw && my >= sy + sh - handleSize && my <= sy + sh) {
       isResizing = true;
       resizeStartX = mx;
       resizeStartY = my;
-      resizeStartW = avatarStencilW;
-      resizeStartH = avatarStencilH;
+      resizeStartW = state.stencilW;
+      resizeStartH = state.stencilH;
       return;
     }
-    if (!avatarStencilLocked && mx >= sx && mx <= sx + sw && my >= sy && my <= sy + sh) {
+    if (!state.stencilLocked && mx >= sx && mx <= sx + sw && my >= sy && my <= sy + sh) {
       isDragging = true;
       dragStartX = mx;
       dragStartY = my;
-      dragStartX0 = avatarStencilX;
-      dragStartY0 = avatarStencilY;
+      dragStartX0 = state.stencilX;
+      dragStartY0 = state.stencilY;
       return;
     }
     isDown = true;
-    const cell = getAvatarGridCoords(e.clientX, e.clientY);
+    const cell = edGetGridCoords(state, e.clientX, e.clientY);
     handleCell(cell.x, cell.y);
   });
 
@@ -3371,72 +4434,69 @@ function initAvatarCanvasEvents() {
     const rect = canvasEl.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
-    if (avatarPanning) {
-      const scale = 3 * avatarZoom;
-      avatarCamX = Math.max(0, Math.min(128, avatarCamX - (e.clientX - avatarLastMouse.x) / scale));
-      avatarCamY = Math.max(0, Math.min(128, avatarCamY - (e.clientY - avatarLastMouse.y) / scale));
-      avatarLastMouse = { x: e.clientX, y: e.clientY };
-      drawAvatar();
+    if (state.panning) {
+      const scale = 3 * state.zoom;
+      state.camX = Math.max(0, Math.min(128, state.camX - (e.clientX - state.lastMouse.x) / scale));
+      state.camY = Math.max(0, Math.min(128, state.camY - (e.clientY - state.lastMouse.y) / scale));
+      state.lastMouse = { x: e.clientX, y: e.clientY };
+      edDraw(state);
       return;
     }
     if (isResizing) {
       const dx = mx - resizeStartX;
       const dy = my - resizeStartY;
-      let nw = Math.max(1, Math.min(128 - avatarStencilX, resizeStartW + Math.floor(dx / (3 * avatarZoom))));
-      let nh = Math.max(1, Math.min(128 - avatarStencilY, resizeStartH + Math.floor(dy / (3 * avatarZoom))));
-      avatarStencilW = nw;
-      avatarStencilH = nh;
-      document.getElementById('stencil-w-input').value = avatarStencilW;
-      document.getElementById('stencil-h-input').value = avatarStencilH;
-      resampleAvatarStencil();
-      drawAvatar();
+      let nw = Math.max(1, Math.min(128 - state.stencilX, resizeStartW + Math.floor(dx / (3 * state.zoom))));
+      let nh = Math.max(1, Math.min(128 - state.stencilY, resizeStartH + Math.floor(dy / (3 * state.zoom))));
+      state.stencilW = nw;
+      state.stencilH = nh;
+      if (state.stencilWInput) state.stencilWInput.value = state.stencilW;
+      if (state.stencilHInput) state.stencilHInput.value = state.stencilH;
+      edResampleStencil(state);
+      edDraw(state);
       return;
     }
     if (isDragging) {
       const dx = mx - dragStartX;
       const dy = my - dragStartY;
-      let nx = Math.max(0, Math.min(128 - avatarStencilW, dragStartX0 + Math.floor(dx / (3 * avatarZoom))));
-      let ny = Math.max(0, Math.min(128 - avatarStencilH, dragStartY0 + Math.floor(dy / (3 * avatarZoom))));
-      avatarStencilX = nx;
-      avatarStencilY = ny;
-      document.getElementById('stencil-x-input').value = avatarStencilX;
-      document.getElementById('stencil-y-input').value = avatarStencilY;
-      drawAvatar();
+      let nx = Math.max(0, Math.min(128 - state.stencilW, dragStartX0 + Math.floor(dx / (3 * state.zoom))));
+      let ny = Math.max(0, Math.min(128 - state.stencilH, dragStartY0 + Math.floor(dy / (3 * state.zoom))));
+      state.stencilX = nx;
+      state.stencilY = ny;
+      if (state.stencilXInput) state.stencilXInput.value = state.stencilX;
+      if (state.stencilYInput) state.stencilYInput.value = state.stencilY;
+      edDraw(state);
       return;
     }
     if (!isDown) return;
-    if (avatarTool !== 'brush' && avatarTool !== 'eraser') return;
-    const cell = getAvatarGridCoords(e.clientX, e.clientY);
+    if (state.tool !== 'brush' && state.tool !== 'eraser') return;
+    const cell = edGetGridCoords(state, e.clientX, e.clientY);
     handleCell(cell.x, cell.y);
   });
 
-  // Touch support for mobile painting
   canvasEl.addEventListener('touchstart', e => {
     e.preventDefault();
     const touch = e.touches[0];
-    const cell = getAvatarGridCoords(touch.clientX, touch.clientY);
+    const cell = edGetGridCoords(state, touch.clientX, touch.clientY);
     handleCell(cell.x, cell.y);
   }, { passive: false });
 
   canvasEl.addEventListener('touchmove', e => {
     e.preventDefault();
     const touch = e.touches[0];
-    const cell = getAvatarGridCoords(touch.clientX, touch.clientY);
+    const cell = edGetGridCoords(state, touch.clientX, touch.clientY);
     handleCell(cell.x, cell.y);
   }, { passive: false });
 
-  canvasEl.addEventListener('touchend', e => {
-    e.preventDefault();
-  }, { passive: false });
+  canvasEl.addEventListener('touchend', e => { e.preventDefault(); }, { passive: false });
 
   window.addEventListener('mouseup', () => {
-    avatarPanning = false;
+    state.panning = false;
     isDown = false;
     isDragging = false;
     isResizing = false;
   });
   canvasEl.addEventListener('mouseleave', () => {
-    avatarPanning = false;
+    state.panning = false;
     isDown = false;
     isDragging = false;
     isResizing = false;
@@ -3444,11 +4504,27 @@ function initAvatarCanvasEvents() {
 
   canvasEl.addEventListener('wheel', e => {
     e.preventDefault();
-    const oldZoom = avatarZoom;
-    avatarZoom = Math.min(24, Math.max(1, e.deltaY < 0 ? avatarZoom + 1 : avatarZoom - 1));
-    if (avatarZoom !== oldZoom) drawAvatar();
+    const oldZoom = state.zoom;
+    state.zoom = Math.min(24, Math.max(1, e.deltaY < 0 ? state.zoom + 1 : state.zoom - 1));
+    if (state.zoom !== oldZoom) edDraw(state);
   }, { passive: false });
 }
+
+document.getElementById('clanlogo-stencil-import').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      clanLogoState.stencilImg = img;
+      edResampleStencil(clanLogoState);
+      edDraw(clanLogoState);
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+};
 
 document.getElementById('avatar-stencil-import').onchange = (e) => {
   const file = e.target.files[0];
@@ -3457,23 +4533,9 @@ document.getElementById('avatar-stencil-import').onchange = (e) => {
   reader.onload = (ev) => {
     const img = new Image();
     img.onload = () => {
-      avatarStencilImg = img;
-      const off = document.createElement('canvas');
-      off.width = avatarStencilW;
-      off.height = avatarStencilH;
-      const octx = off.getContext('2d', { willReadFrequently: true });
-      octx.drawImage(img, 0, 0, avatarStencilW, avatarStencilH);
-      const data = octx.getImageData(0, 0, avatarStencilW, avatarStencilH);
-      avatarStencilPixels = [];
-      for (let py = 0; py < avatarStencilH; py++) {
-        for (let px = 0; px < avatarStencilW; px++) {
-          const i = (py * avatarStencilW + px) * 4;
-          if (data.data[i + 3] > 128) {
-            avatarStencilPixels.push({ dx: px, dy: py, color: '#' + data.data[i].toString(16).padStart(2,'0') + data.data[i+1].toString(16).padStart(2,'0') + data.data[i+2].toString(16).padStart(2,'0') });
-          }
-        }
-      }
-      drawAvatar();
+      avatarState.stencilImg = img;
+      edResampleStencil(avatarState);
+      edDraw(avatarState);
     };
     img.src = ev.target.result;
   };
@@ -3481,48 +4543,94 @@ document.getElementById('avatar-stencil-import').onchange = (e) => {
 };
 
 function saveAvatar() {
+  edSave(avatarState, (dataUrl) => {
+    fetch(API_URL + '/api/user/avatar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ avatarData: dataUrl })
+    }).then(r => r.json()).then(d => {
+      if (d.error) { alert(d.error); return; }
+      currentUser.avatarData = d.avatarData;
+      const avatarEl = document.getElementById('profile-avatar');
+      if (avatarEl) {
+        avatarEl.style.backgroundImage = 'url(' + d.avatarData + ')';
+        avatarEl.style.backgroundSize = 'cover';
+        avatarEl.style.backgroundPosition = 'center';
+      }
+      closeModals();
+      alert('Avatar saved!');
+    });
+  });
+}
+
+function edSave(state, onSave) {
   const off = document.createElement('canvas');
   off.width = 384; off.height = 384;
   const octx = off.getContext('2d');
   octx.fillStyle = '#292945';
   octx.fillRect(0, 0, 384, 384);
-  for (const [key, color] of avatarPixels) {
+  for (const [key, color] of state.pixels) {
     const [x, y] = key.split(',').map(Number);
     octx.fillStyle = color;
     octx.fillRect(x * 3, y * 3, 3, 3);
   }
   const dataUrl = off.toDataURL('image/png');
   if (!dataUrl.startsWith('data:image/png;base64,')) {
-    alert('Failed to generate avatar image.');
+    alert('Failed to generate image.');
     return;
   }
   const base64 = dataUrl.substring('data:image/png;base64,'.length);
   const sizeKB = Math.ceil(base64.length * 3 / 4 / 1024);
   if (sizeKB > 60) {
-    alert('Avatar too large (' + sizeKB + ' KB). Max 60 KB.');
+    alert('Image too large (' + sizeKB + ' KB). Max 60 KB.');
     return;
   }
-  fetch(API_URL + '/api/user/avatar', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-    body: JSON.stringify({ avatarData: dataUrl })
-  }).then(r => r.json()).then(d => {
-    if (d.error) { alert(d.error); return; }
-    currentUser.avatarData = d.avatarData;
-    const avatarEl = document.getElementById('profile-avatar');
-    if (avatarEl) {
-      avatarEl.style.backgroundImage = 'url(' + d.avatarData + ')';
-      avatarEl.style.backgroundSize = 'cover';
-      avatarEl.style.backgroundPosition = 'center';
-    }
-    closeModals();
-    alert('Avatar saved!');
-  });
+  onSave(dataUrl);
 }
 
-// Initialize avatar canvas events once
+// ---- Clan logo editor ----
+function openClanLogoEditor() {
+  if (!currentUser || !currentUser.clanId) return;
+  edOpen(clanLogoState, null);
+  fetch(API_URL + '/api/clans/logo', { headers: { Authorization: 'Bearer ' + token } })
+    .then(r => r.json()).then(d => {
+      if (d.logo) edOpen(clanLogoState, d.logo);
+    });
+}
+function saveClanLogo() {
+  if (!currentUser || !currentUser.clanId) return;
+  edSave(clanLogoState, (dataUrl) => {
+    fetch(API_URL + '/api/clans/logo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ logo: dataUrl })
+    }).then(r => r.json()).then(d => {
+      if (d.error) { alert(d.error); return; }
+      closeModals();
+      alert('Clan logo saved!');
+      loadClans();
+      fetchClanData();
+    });
+  });
+}
+function clanLogoZoomIn() { edZoomIn(clanLogoState); }
+function clanLogoZoomOut() { edZoomOut(clanLogoState); }
+function clanLogoPan(dx, dy) { edPan(clanLogoState, dx, dy); }
+function clanLogoSetTool(tool) { edSetTool(clanLogoState, tool); }
+function clanLogoToggleStencilLock() { edToggleStencilLock(clanLogoState); }
+function clanLogoClearCanvas() { edClearCanvas(clanLogoState); }
+function clanLogoClearStencil() { edClearStencil(clanLogoState); }
+function clanLogoApplyStencilTransform() { edApplyStencilTransform(clanLogoState); }
+function renderClanLogoPalette() { edRenderPalette(clanLogoState); }
+
+// Initialize editor canvas events once
 document.addEventListener('DOMContentLoaded', () => {
-  initAvatarCanvasEvents();
+  avatarState = buildEditorState('avatar-canvas', 'avatar-palette', 'avatar', 'avatar-editor-modal', 'stencil-x-input', 'stencil-y-input', 'stencil-w-input', 'stencil-h-input', 'avatar-stencil-import');
+  avatarState.stencilLockBtn = document.querySelector('#avatar-editor-modal button[onclick="toggleAvatarStencilLock()"]');
+  clanLogoState = buildEditorState('clanlogo-canvas', 'clanlogo-palette', 'clanlogo', 'clan-logo-editor-modal', 'clanlogo-stencil-x-input', 'clanlogo-stencil-y-input', 'clanlogo-stencil-w-input', 'clanlogo-stencil-h-input', 'clanlogo-stencil-import');
+  clanLogoState.stencilLockBtn = document.querySelector('#clan-logo-editor-modal button[onclick="clanLogoToggleStencilLock()"]');
+  edInitEvents(avatarState.canvas, avatarState);
+  if (clanLogoState.canvas) edInitEvents(clanLogoState.canvas, clanLogoState);
 });
 
 function openMobileColorPicker() {
@@ -3712,6 +4820,493 @@ function sendChat() {
 }
 function escapeHtml(t) { return t.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c])); }
 
+// ================= FRIENDS SYSTEM =================
+let friendPings = []; // {id, username, x, y, role, avatarData, online}
+let activeConversation = null; // conversation_id
+let unreadMessageCount = 0;
+
+// ================= CURSOR SYSTEM (other users) =================
+let showOtherCursors = localStorage.getItem('showOtherCursors') !== 'false';
+let onlyFriendsCursors = localStorage.getItem('onlyFriendsCursors') === 'true';
+let remoteCursors = new Map(); // userId -> {id, username, x, y, avatarData, role}
+let cursorAvatarCache = new Map(); // url -> {img, loaded}
+let cursorRefreshTimer = null;
+
+function notifyFriends(msg, type = 'info') {
+  const container = document.getElementById('friends-toast-container') || createFriendsToastContainer();
+  const div = document.createElement('div');
+  div.className = 'friends-toast ' + type;
+  div.textContent = msg;
+  container.appendChild(div);
+  setTimeout(() => div.remove(), 4000);
+}
+function createFriendsToastContainer() {
+  const div = document.createElement('div');
+  div.id = 'friends-toast-container';
+  div.style.position = 'fixed';
+  div.style.top = '14px';
+  div.style.left = '50%';
+  div.style.transform = 'translateX(-50%)';
+  div.style.zIndex = '2000';
+  div.style.display = 'flex';
+  div.style.flexDirection = 'column';
+  div.style.gap = '6px';
+  document.body.appendChild(div);
+  return div;
+}
+
+function openFriendsModal() {
+  if (!currentUser) return openModal('auth-modal');
+  document.getElementById('friends-modal').classList.add('open');
+  switchFriendTab('friends');
+}
+
+function switchFriendTab(tab, el) {
+  document.querySelectorAll('.friends-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.friends-tab-content').forEach(c => c.style.display = 'none');
+  document.getElementById('friend-tab-' + tab).style.display = 'block';
+  if (el) el.classList.add('active');
+  if (tab === 'friends') loadFriends();
+  else if (tab === 'requests') loadFriendRequests();
+  else if (tab === 'nearby') loadNearby();
+  else if (tab === 'messages') { refreshConversations(); refreshUnreadBadge(); }
+}
+
+async function loadFriends() {
+  if (!token) return;
+  try {
+    const res = await fetch(API_URL + '/api/friends/list', { headers: { Authorization: 'Bearer ' + token } });
+    if (!res.ok) return;
+    const d = await res.json();
+    friendPings = (d.friends || []).map(f => ({
+      id: f.id, username: f.username, x: (f.last_seen_position && f.last_seen_position.x !== undefined) ? f.last_seen_position.x : null,
+      y: (f.last_seen_position && f.last_seen_position.y !== undefined) ? f.last_seen_position.y : null,
+      role: f.role || 'normal', avatarData: f.avatarData, online: f.online_status
+    }));
+    renderFriends();
+    refreshUnreadBadge();
+  } catch (e) { console.error('loadFriends error:', e); }
+}
+
+function refreshUnreadBadge() {
+  if (!token) return;
+  fetch(API_URL + '/api/messages/unread-count', { headers: { Authorization: 'Bearer ' + token } })
+    .then(r => r.json()).then(d => {
+      let total = 0;
+      const counts = d.unread_counts || {};
+      for (const k in counts) total += (counts[k] || 0);
+      unreadMessageCount = total;
+      updateFriendsBadge(total);
+    }).catch(() => {});
+}
+
+function renderFriends() {
+  const cont = document.getElementById('friends-list-wrap');
+  if (!cont) return;
+  if (!friendPings || friendPings.length === 0) {
+    cont.innerHTML = '<div class="empty-state">No friends yet. Add a friend by username or ID.</div>';
+    return;
+  }
+  let html = '';
+  friendPings.forEach(f => {
+    const roleColor = f.role === 'vip' ? '#a855f7' : (f.role === 'premium' ? '#22d3ee' : (f.role === 'admin' ? '#ef4444' : (f.role === 'owner' ? '#fbbf24' : '#94a3b8')));
+    const avatarHtml = f.avatarData ? '<div class="avatar" style="background-image:url(' + f.avatarData + ')"></div>' : '<div class="avatar no-avatar">' + (f.username.charAt(0) || '?').toUpperCase() + '</div>';
+    const posHtml = f.x !== null && f.y !== null ? '<div class="friend-pos">📍 ' + f.x + ', ' + f.y + '</div>' : '<div class="friend-pos">Position unknown</div>';
+    html += `
+      <div class="friend-card">
+        ${avatarHtml}
+        <div class="friend-info">
+          <div class="friend-name" style="color:${roleColor}">${escapeHtml(f.username)}</div>
+          <div class="friend-meta">Level ${f.level ? f.level : 1} &bull; Role: ${f.role || 'normal'} ${f.online ? '<span class="status-dot online"></span>Online' : '<span class="status-dot"></span>Offline'}</div>
+          ${posHtml}
+        </div>
+        <div class="friend-actions">
+          <button class="secondary small" onclick="openPublicProfile(${f.id})">Profile</button>
+          <button class="danger small" onclick="removeFriend(${f.id})">Remove</button>
+        </div>
+      </div>
+    `;
+  });
+  cont.innerHTML = html;
+}
+
+async function addFriendFromInput() {
+  const inp = document.getElementById('friend-add-input');
+  const val = inp.value.trim();
+  if (!val) return;
+  await addFriend(val);
+  inp.value = '';
+}
+
+async function addFriend(target) {
+  if (!token) return;
+  const isNumeric = /^\d+$/.test(target);
+  const body = isNumeric ? { target_id: parseInt(target) } : { target_username: target };
+  try {
+    const res = await fetch(API_URL + '/api/friends/add', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify(body)
+    });
+    const d = await res.json();
+    if (!res.ok) { notifyFriends(d.error || 'Failed to add friend.', 'error'); return; }
+    notifyFriends(d.message || 'Friend request sent.', 'success');
+    loadFriends();
+  } catch (e) { notifyFriends('Cannot reach server!', 'error'); }
+}
+
+async function respondToFriend(targetId, action) {
+  if (!token) return;
+  try {
+    const res = await fetch(API_URL + '/api/friends/' + targetId + '/respond', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ action })
+    });
+    const d = await res.json();
+    if (!res.ok) { notifyFriends(d.error || 'Failed.', 'error'); return; }
+    notifyFriends(action === 'accept' ? 'Friend request accepted.' : 'Friend request rejected.', 'success');
+    loadFriendRequests();
+    loadFriends();
+  } catch (e) { notifyFriends('Cannot reach server!', 'error'); }
+}
+
+async function removeFriend(targetId) {
+  if (!confirm('Remove this friend?')) return;
+  try {
+    const res = await fetch(API_URL + '/api/friends/' + targetId + '/remove', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }
+    });
+    const d = await res.json();
+    if (!res.ok) { notifyFriends(d.error || 'Failed to remove friend.', 'error'); return; }
+    notifyFriends('Friend removed.', 'success');
+    loadFriends();
+    refreshConversations();
+  } catch (e) { notifyFriends('Cannot reach server!', 'error'); }
+}
+
+async function loadFriendRequests() {
+  if (!token) return;
+  try {
+    const res = await fetch(API_URL + '/api/friends/requests', { headers: { Authorization: 'Bearer ' + token } });
+    if (!res.ok) return;
+    const d = await res.json();
+    const cont = document.getElementById('friend-requests-wrap');
+    if (!cont) return;
+    if (!d.requests || d.requests.length === 0) {
+      cont.innerHTML = '<div class="empty-state">No pending friend requests.</div>';
+      return;
+    }
+    let html = '';
+    d.requests.forEach(r => {
+      const avatarHtml = r.from_avatar ? '<div class="avatar" style="background-image:url(' + r.from_avatar + ')"></div>' : '<div class="avatar no-avatar">' + (r.from_username.charAt(0) || '?').toUpperCase() + '</div>';
+      html += `
+        <div class="friend-card">
+          ${avatarHtml}
+          <div class="friend-info" style="flex:1;">
+            <div class="friend-name" style="color:${r.from_role === 'vip' ? '#a855f7' : (r.from_role === 'premium' ? '#22d3ee' : (r.from_role === 'admin' ? '#ef4444' : (r.from_role === 'owner' ? '#fbbf24' : '#94a3b8')))}">${escapeHtml(r.from_username)}</div>
+            <div class="friend-meta">Level ${r.from_level || 1} &bull; ${r.from_clanName ? r.from_clanName : 'No clan'} &bull; Requested</div>
+          </div>
+          <div class="friend-actions">
+            <button class="success small" onclick="respondToFriend(${r.from_user_id}, 'accept')">Accept</button>
+            <button class="danger small" onclick="respondToFriend(${r.from_user_id}, 'reject')">Reject</button>
+          </div>
+        </div>
+      `;
+    });
+    cont.innerHTML = html;
+  } catch (e) { console.error('loadFriendRequests error:', e); }
+}
+
+async function loadNearby() {
+  if (!token || !currentUser) return;
+  const radius = document.getElementById('nearby-radius').value;
+  try {
+    const res = await fetch(API_URL + '/api/nearby?radius=' + radius + '&include_online_only=true', { headers: { Authorization: 'Bearer ' + token } });
+    if (!res.ok) return;
+    const d = await res.json();
+    const cont = document.getElementById('nearby-list-wrap');
+    if (!cont) return;
+    if (!d.nearby_users || d.nearby_users.length === 0) {
+      cont.innerHTML = '<div class="empty-state">No nearby users.</div>';
+      return;
+    }
+    let html = '';
+    d.nearby_users.forEach(u => {
+      const avatarHtml = u.avatarData ? '<div class="avatar" style="background-image:url(' + u.avatarData + ')"></div>' : '<div class="avatar no-avatar">' + (u.username.charAt(0) || '?').toUpperCase() + '</div>';
+      html += `
+        <div class="friend-card">
+          ${avatarHtml}
+          <div class="friend-info">
+            <div class="friend-name">${escapeHtml(u.username)}</div>
+            <div class="friend-meta">${u.distance_pixels}px away &bull; ${u.online_status ? '<span class="status-dot online"></span>Online' : '<span class="status-dot"></span>Offline'} &bull; Pos: ${u.position.x}, ${u.position.y}</div>
+          </div>
+          <div class="friend-actions">
+            <button class="success small" onclick="addFriend(${u.id})">Add</button>
+          </div>
+        </div>
+      `;
+    });
+    cont.innerHTML = html;
+  } catch (e) { console.error('loadNearby error:', e); }
+}
+
+function updateFriendsBadge(count) {
+  const el = document.getElementById('friends-unread-badge');
+  if (!el) return;
+  if (count > 0) { el.textContent = count; el.style.display = 'inline-block'; }
+  else { el.style.display = 'none'; }
+}
+
+// --- Private Messages ---
+async function refreshConversations() {
+  if (!token) return;
+  try {
+    const res = await fetch(API_URL + '/api/messages/unread-count', { headers: { Authorization: 'Bearer ' + token } });
+    if (!res.ok) return;
+    const d = await res.json();
+    // Build conversation list from friends (each friend = a potential conversation)
+    const cont = document.getElementById('conversations-wrap');
+    if (!cont) return;
+    if (!friendPings || friendPings.length === 0) {
+      cont.innerHTML = '<div class="empty-state">No friends to message yet.</div>';
+      return;
+    }
+    let html = '';
+    friendPings.forEach(f => {
+      const conv = 'user_' + Math.min(currentUser.id, f.id) + '-user_' + Math.max(currentUser.id, f.id);
+      const unread = (d.unread_counts && d.unread_counts[conv]) || 0;
+      html += `
+        <div class="conversation-item ${activeConversation === conv ? 'active' : ''}" onclick="openConversation('${conv}', '${escapeHtml(f.username)}')">
+          <div class="avatar" style="background-image:url('${f.avatarData || ''}');${!f.avatarData ? 'background:#292945;display:flex;align-items:center;justify-content:center;font-size:14px;color:#94a3b8;' : ''}">${!f.avatarData ? (f.username.charAt(0) || '?').toUpperCase() : ''}</div>
+          <div class="friend-info" style="flex:1;">
+            <div class="conversation-name">${escapeHtml(f.username)}</div>
+            <div class="conversation-preview">Tap to open conversation</div>
+          </div>
+          ${unread > 0 ? '<span class="unread-pill">' + unread + '</span>' : ''}
+        </div>
+      `;
+    });
+    cont.innerHTML = html;
+  } catch (e) { console.error('refreshConversations error:', e); }
+}
+
+function openConversationInput() {
+  const inp = document.getElementById('msg-conv-input');
+  const val = inp.value.trim();
+  if (!val) { alert('Enter conversation id like user_1-user_2'); return; }
+  const parts = val.split('-');
+  if (parts.length < 2) { alert('Invalid format'); return; }
+  const id1 = parseInt(parts[0].replace('user_', ''));
+  const id2 = parseInt(parts[1].replace('user_', ''));
+  const f = friendPings.find(x => x.id === id1 || x.id === id2);
+  const name = f ? f.username : 'User';
+  openConversation(val, name);
+}
+
+function openConversation(convId, name) {
+  activeConversation = convId;
+  unreadMessageCount = 0;
+  updateFriendsBadge(0);
+  document.getElementById('active-conv-header').textContent = name;
+  document.getElementById('active-conv-wrap').style.display = 'block';
+  document.getElementById('active-conv-messages').innerHTML = '';
+  refreshConversations();
+  loadMessages(convId);
+}
+
+async function loadMessages(convId) {
+  if (!token) return;
+  try {
+    const res = await fetch(API_URL + '/api/messages/conversation/' + encodeURIComponent(convId), { headers: { Authorization: 'Bearer ' + token } });
+    if (!res.ok) return;
+    const d = await res.json();
+    renderMessages(d.messages || []);
+  } catch (e) { console.error('loadMessages error:', e); }
+}
+
+function renderMessages(messages) {
+  const cont = document.getElementById('active-conv-messages');
+  if (!cont) return;
+  cont.innerHTML = '';
+  (messages || []).forEach(m => {
+    const isSelf = m.sender_id === currentUser.id;
+    const senderName = isSelf ? 'You' : (m.sender_username || 'Unknown');
+    const div = document.createElement('div');
+    div.className = 'msg-item ' + (isSelf ? 'self' : 'other');
+    div.innerHTML = '<div class="msg-sender">' + escapeHtml(senderName) + '</div><div class="msg-text">' + escapeHtml(m.message_text) + '</div><div class="msg-time">' + (m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '') + '</div>';
+    cont.appendChild(div);
+  });
+  cont.scrollTop = cont.scrollHeight;
+}
+
+async function sendPrivateMessage() {
+  if (!token || !activeConversation) return;
+  const inp = document.getElementById('msg-send-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  const parts = activeConversation.split('-');
+  const id1 = parseInt(parts[0].replace('user_', ''));
+  const id2 = parseInt(parts[1].replace('user_', ''));
+  const recipientId = currentUser.id === id1 ? id2 : id1;
+  try {
+    const res = await fetch(API_URL + '/api/messages/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ recipient_id: recipientId, message_text: text })
+    });
+    const d = await res.json();
+    if (!res.ok) { alert(d.error || 'Failed to send.'); return; }
+    inp.value = '';
+    loadMessages(activeConversation);
+    refreshConversations();
+  } catch (e) { alert('Cannot reach server!'); }
+}
+
+// --- Canvas friend pings ---
+function drawFriendPings() {
+  if (!friendPings || friendPings.length === 0) return;
+  const halfW = canvas.width / 2;
+  const halfH = canvas.height / 2;
+  for (const f of friendPings) {
+    if (f.x === null || f.y === null) continue;
+    // Skip if already rendered by drawRemoteCursors (cursor system covers friends too)
+    if (remoteCursors.has(f.id)) continue;
+    const sx = Math.floor((f.x - camX) * zoom + halfW);
+    const sy = Math.floor((f.y - camY) * zoom + halfH);
+    const r = Math.max(2, Math.ceil(6 * zoom / 12));
+    if (sx < -r || sx > canvas.width + r || sy < -r || sy > canvas.height + r) continue;
+    const roleColor = f.role === 'vip' ? '#a855f7' : (f.role === 'premium' ? '#22d3ee' : (f.role === 'admin' ? '#ef4444' : (f.role === 'owner' ? '#fbbf24' : '#94a3b8')));
+    ctx.fillStyle = f.online ? roleColor : 'rgba(148,163,184,0.35)';
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // label
+    ctx.fillStyle = '#fff';
+    ctx.font = '10px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText(f.username, sx, sy - r - 6);
+  }
+}
+
+// ================= CURSOR SYSTEM (other users) =================
+function getCursorAvatar(url) {
+  if (!url) return null;
+  if (cursorAvatarCache.has(url)) return cursorAvatarCache.get(url);
+  const img = new Image();
+  img.src = url;
+  const entry = { img, loaded: false };
+  img.onload = () => { entry.loaded = true; };
+  img.onerror = () => { entry.loaded = false; };
+  cursorAvatarCache.set(url, entry);
+  return entry;
+}
+
+function refreshRemoteCursors() {
+  if (!token || !currentUser || !showOtherCursors) { remoteCursors.clear(); return; }
+  const radius = 50000; // whole canvas
+  fetch(API_URL + '/api/nearby?radius=' + radius + '&include_online_only=true', { headers: { Authorization: 'Bearer ' + token } })
+    .then(r => r.json()).then(d => {
+      const users = d.nearby_users || [];
+      const now = Date.now();
+      const next = new Map();
+      users.forEach(u => {
+        if (u.id === currentUser.id) return;
+        if (onlyFriendsCursors && !friendPings.some(f => f.id === u.id)) return;
+        next.set(u.id, {
+          id: u.id, username: u.username, x: u.position.x, y: u.position.y,
+          avatarData: u.avatarData, role: u.role || 'normal', nameColor: u.nameColor || null, online: u.online_status, lastUpdate: now
+        });
+      });
+      // Always include friends with known positions
+      friendPings.forEach(f => {
+        if (f.id === currentUser.id || f.x === null || f.y === null) return;
+        const entry = {
+          id: f.id, username: f.username, x: f.x, y: f.y,
+          avatarData: f.avatarData, role: f.role || 'normal', online: f.online, lastUpdate: now
+        };
+        if (onlyFriendsCursors) {
+          next.set(f.id, entry);
+        } else if (!next.has(f.id)) {
+          next.set(f.id, entry);
+        }
+      });
+      remoteCursors = next;
+    }).catch(() => {});
+}
+
+function drawRemoteCursors() {
+  if (!showOtherCursors || remoteCursors.size === 0) return;
+  const halfW = canvas.width / 2;
+  const halfH = canvas.height / 2;
+  const cellSize = Math.max(1, Math.ceil(zoom));
+
+  remoteCursors.forEach((c) => {
+    if (c.x === null || c.y === null) return;
+    if (c.online === false) return;
+    // Align to pixel grid cell boundaries (top-left corner of the cell)
+    const sx = Math.floor((c.x - camX) * zoom + halfW);
+    const sy = Math.floor((c.y - camY) * zoom + halfH);
+    if (sx < -cellSize || sx > canvas.width + cellSize || sy < -cellSize || sy > canvas.height + cellSize) return;
+
+    // Outline color: profile nameColor (VIP+) wins; else role color; friends only green when no profile color set
+    let outlineColor = c.nameColor || '#60a5fa';
+    if (!c.nameColor) {
+      if (c.role === 'vip') outlineColor = '#a855f7';
+      else if (c.role === 'premium') outlineColor = '#22d3ee';
+      else if (c.role === 'admin') outlineColor = '#ef4444';
+      else if (c.role === 'owner') outlineColor = '#fbbf24';
+      const isFriend = friendPings.some(f => f.id === c.id);
+      if (isFriend) outlineColor = '#4ade80';
+    }
+
+    // Outline-only square cursor (no fill, no avatar)
+    ctx.strokeStyle = outlineColor;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(sx, sy, cellSize, cellSize);
+
+    // Nametag above the cursor
+    ctx.fillStyle = '#fff';
+    ctx.font = '11px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText(c.username, sx + cellSize / 2, sy - 4);
+  });
+}
+
+function initCursorSettings() {
+  const toggle = document.getElementById('cursor-toggle');
+  const friendsToggle = document.getElementById('cursor-friends-toggle');
+  if (toggle) {
+    toggle.checked = showOtherCursors;
+    toggle.onchange = () => {
+      showOtherCursors = toggle.checked;
+      localStorage.setItem('showOtherCursors', showOtherCursors);
+      if (!showOtherCursors) remoteCursors.clear();
+    };
+  }
+  if (friendsToggle) {
+    friendsToggle.checked = onlyFriendsCursors;
+    friendsToggle.onchange = () => {
+      onlyFriendsCursors = friendsToggle.checked;
+      localStorage.setItem('onlyFriendsCursors', onlyFriendsCursors);
+      refreshRemoteCursors();
+    };
+  }
+}
+
+// Refresh friends list periodically so pings update positions
+setInterval(() => {
+  if (token && document.getElementById('friends-modal').classList.contains('open')) {
+    loadFriends();
+    refreshUnreadBadge();
+  }
+  if (token && showOtherCursors) refreshRemoteCursors();
+}, 8000);
+
 // Init — wrapped in DOMContentLoaded with try/catch so the render loop
 // always starts even if API is unreachable or not logged in.
 function initTheme() {
@@ -3734,12 +5329,228 @@ function initTheme() {
       localStorage.setItem('phoneMode', isMobile);
     };
   }
+  try { initCursorSettings(); } catch (e) { console.error('initCursorSettings error:', e); }
+}
+
+
+// ================= PIXEL MESSAGES / STAMPS API =================
+function apiAuthHeaders() {
+  return token ? { Authorization: 'Bearer ' + token } : {};
+}
+
+async function loadPixelMessagesForChunk(chunk_id, x_min, x_max, y_min, y_max) {
+  try {
+    let url = API_URL + '/api/pixels/chunk/' + encodeURIComponent(chunk_id);
+    const params = [];
+    if (x_min !== undefined) params.push('x_min=' + x_min);
+    if (x_max !== undefined) params.push('x_max=' + x_max);
+    if (y_min !== undefined) params.push('y_min=' + y_min);
+    if (y_max !== undefined) params.push('y_max=' + y_max);
+    if (params.length) url += '?' + params.join('&');
+    const res = await fetch(url, { headers: apiAuthHeaders() });
+    if (!res.ok) return [];
+    const d = await res.json();
+    return d.messages || [];
+  } catch (e) { return []; }
+}
+
+function messageKey(x, y) { return x + ',' + y; }
+
+function addPixelMessageToMap(m) {
+  pixelMessages.set(messageKey(m.position.x, m.position.y), m);
+}
+
+function getPixelMessageAt(x, y) {
+  return pixelMessages.get(messageKey(x, y));
+}
+
+function removePixelMessageAt(x, y) {
+  pixelMessages.delete(messageKey(x, y));
+}
+
+async function saveTextMessage(x, y, chunk_id, text) {
+  try {
+    const res = await fetch(API_URL + '/api/pixels/' + encodeURIComponent(chunk_id) + '/' + x + '/' + y + '/message', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...apiAuthHeaders() },
+      body: JSON.stringify({ message_text: text })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to save message');
+    }
+    const d = await res.json();
+    const m = {
+      position: { x, y },
+      message_text: text,
+      author_username: currentUser ? currentUser.username : 'You',
+      author_id: currentUser ? currentUser.id : null,
+      timestamp: new Date().toISOString(),
+      chunk_id
+    };
+    addPixelMessageToMap(m);
+    renderMessagesOverlay();
+    return m;
+  } catch (e) {
+    toast(e.message || 'Failed to save message');
+    throw e;
+  }
+}
+
+function toast(text) {
+  let el = document.getElementById('pixel-toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'pixel-toast';
+    el.style = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#1f2937;border:1px solid #374151;color:#fff;padding:8px 14px;border-radius:6px;z-index:1000;font-size:12px;pointer-events:none;';
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 3000);
+}
+
+function chunkIdFor(x, y) {
+  return Math.floor(x / CHUNK_SIZE) + '-' + Math.floor(y / CHUNK_SIZE);
+}
+
+function addStampSelectionAt(clientX, clientY) {
+  const w = worldFromClient(clientX, clientY);
+  if (w.x < 0 || w.x >= CANVAS_SIZE || w.y < 0 || w.y >= CANVAS_SIZE) return;
+  const key = w.x + ',' + w.y;
+  if (stampLastAdded === key) return;
+  stampLastAdded = key;
+  stampSelection.add(key);
+  const sc = document.getElementById('stamp-sel-count');
+  if (sc) sc.textContent = 'Selected: ' + stampSelection.size;
+  renderMessagesOverlay();
+}
+
+function exitStampMode() {
+  stampMode = false;
+  stampSelection.clear();
+  stampText = '';
+  const panel = document.getElementById('stamp-panel');
+  if (panel) panel.style.display = 'none';
+  const btn = document.getElementById('tool-stamp');
+  if (btn) btn.classList.remove('active-tool');
+  const ti = document.getElementById('stamp-text-input');
+  if (ti) ti.value = '';
+  const sc = document.getElementById('stamp-sel-count');
+  if (sc) sc.textContent = 'Selected: 0';
+  renderMessagesOverlay();
+}
+
+function enterStampMode() {
+  if (!currentUser) return openModal('auth-modal');
+  stampMode = true;
+  stampSelection.clear();
+  stampText = '';
+  const panel = document.getElementById('stamp-panel');
+  if (panel) panel.style.display = 'flex';
+  const btn = document.getElementById('tool-stamp');
+  if (btn) btn.classList.add('active-tool');
+  const ti = document.getElementById('stamp-text-input');
+  if (ti) { ti.value = ''; ti.focus(); }
+  const sc = document.getElementById('stamp-sel-count');
+  if (sc) sc.textContent = 'Selected: 0';
+  renderMessagesOverlay();
+}
+
+async function applyStampToSelection() {
+  if (!stampText.trim()) { toast('Enter a message first.'); return; }
+  const keys = Array.from(stampSelection);
+  if (keys.length === 0) { toast('Select at least one pixel.'); return; }
+  let done = 0, fail = 0;
+  for (const k of keys) {
+    const [x, y] = k.split(',').map(Number);
+    const chunk_id = chunkIdFor(x, y);
+    try {
+      await saveTextMessage(x, y, chunk_id, stampText.trim());
+      done++;
+    } catch (e) { fail++; }
+  }
+  toast('Stamped ' + done + ' pixel' + (done !== 1 ? 's' : '') + (fail ? ', ' + fail + ' failed' : ''));
+  exitStampMode();
+}
+
+function renderMessagesOverlay() {
+  const canvasEl = document.getElementById('message-render-canvas');
+  if (!canvasEl) return;
+  if (zoom < 4) { canvasEl.style.display = 'none'; return; }
+  const halfW = canvas.width / 2;
+  const halfH = canvas.height / 2;
+  const minX = Math.max(0, Math.floor(camX - halfW / zoom));
+  const maxX = Math.min(CANVAS_SIZE - 1, Math.ceil(camX + halfW / zoom));
+  const minY = Math.max(0, Math.floor(camY - halfH / zoom));
+  const maxY = Math.min(CANVAS_SIZE - 1, Math.ceil(camY + halfH / zoom));
+  canvasEl.width = canvas.width;
+  canvasEl.height = canvas.height;
+  canvasEl.style.display = 'block';
+  const ctx = canvasEl.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Highlight stamp-selected pixels
+  if (stampMode && stampSelection.size > 0) {
+    ctx.fillStyle = 'rgba(245,158,11,0.35)';
+    for (const k of stampSelection) {
+      const [x, y] = k.split(',').map(Number);
+      if (x < minX || x > maxX || y < minY || y > maxY) continue;
+    const sx = (x - camX) * zoom + halfW;
+    const sy = (y - camY) * zoom + halfH;
+    const size = Math.max(1, Math.ceil(zoom));
+    ctx.fillRect(sx, sy, size, size);
+    }
+  }
+}
+
+
+// Hook into render loop: draw message overlay after canvas pixels
+const _origRender = window.render;
+window.render = function() {
+  try { _origRender.call(window); } catch (e) {}
+  try { renderMessagesOverlay(); } catch (e) {}
+};
+
+function initStampTool() {
+  const tb = document.getElementById('tool-bar');
+  if (!tb || document.getElementById('tool-stamp')) return;
+  const btn = document.createElement('button');
+  btn.id = 'tool-stamp';
+  btn.className = 'tool-btn';
+  btn.title = 'Stamp Tool (mass-select pixels, add message)';
+  btn.textContent = 'Stamp';
+  btn.onclick = () => {
+    if (stampMode) { exitStampMode(); return; }
+    enterStampMode();
+  };
+  tb.appendChild(btn);
+
+  const panel = document.getElementById('stamp-panel');
+  const ti = document.getElementById('stamp-text-input');
+  const applyBtn = document.getElementById('stamp-apply-btn');
+  const cancelBtn = document.getElementById('stamp-cancel-btn');
+  const selCount = document.getElementById('stamp-sel-count');
+  if (ti) ti.oninput = () => { stampText = ti.value; };
+  if (applyBtn) applyBtn.onclick = applyStampToSelection;
+  if (cancelBtn) cancelBtn.onclick = exitStampMode;
+  // update selection count display periodically while in stamp mode
+  setInterval(() => {
+    if (!stampMode) return;
+    if (selCount) selCount.textContent = 'Selected: ' + stampSelection.size;
+  }, 200);
 }
 
 function initApp() {
   try { renderPalette(); } catch (e) { console.error('renderPalette error:', e); }
   try { resize(); } catch (e) { console.error('resize error:', e); }
   try { initSession(); } catch (e) { console.error('initSession error:', e); }
+  try { loadInviteData(); } catch (e) { console.error('loadInviteData error:', e); }
+  try {
+    const inviteParam = new URLSearchParams(window.location.search).get('invite');
+    const f = document.getElementById('auth-invite');
+    if (f && inviteParam) f.value = inviteParam;
+  } catch (e) {}
   try { connectWS(); } catch (e) { console.error('connectWS error:', e); }
   try { fetchConfig(); } catch (e) { console.error('fetchConfig error:', e); }
   try { startHealthPolling(); } catch (e) { console.error('startHealthPolling error:', e); }
@@ -3747,6 +5558,20 @@ function initApp() {
   try { loadLeaderboard(); } catch (e) { console.error('loadLeaderboard error:', e); }
   try { detectMobile(); } catch (e) { console.error('detectMobile error:', e); }
   try { initTheme(); } catch (e) { console.error('initTheme error:', e); }
+  try { initStampTool(); } catch (e) { console.error('initStampTool error:', e); }
+  try {
+    const applyBtn = document.getElementById('apply-text-btn');
+    const cancelBtn = document.getElementById('cancel-text-btn');
+    const fs = document.getElementById('font-size-slider');
+    const ls = document.getElementById('letter-spacing-slider');
+    const ff = document.getElementById('font-family-select');
+    const cp = document.getElementById('text-color-picker');
+    const bold = document.getElementById('text-bold-cb');
+    if (applyBtn) applyBtn.onclick = applyTextToCanvas;
+    if (cancelBtn) cancelBtn.onclick = closeTextTool;
+    [fs, ls, ff, cp, bold].forEach(el => { if (el) el.oninput = updateTextPreview; });
+  } catch (e) { console.error('text tool wiring error:', e); }
+  try { fetchTextStencils(); } catch (e) { console.error('fetchTextStencils error:', e); }
 
   setInterval(() => {
     try {
@@ -3767,6 +5592,14 @@ function initApp() {
     }
     } catch (e) { console.error('regen timer error:', e); }
   }, 1000);
+
+  try {
+    const inviteParam = new URLSearchParams(window.location.search).get('invite');
+    if (inviteParam) {
+      const errEl = document.getElementById('auth-error');
+      if (errEl) { errEl.textContent = 'Invite link detected! Register to claim bonus pixels.'; errEl.style.color = '#4ade80'; }
+    }
+  } catch (e) {}
 
   try { requestAnimationFrame(render); } catch (e) { console.error('render error:', e); }
 }
@@ -3795,6 +5628,17 @@ async function refetchVisibleChunks() {
       } catch (e) {}
     }
   }
+  // Load messages/stamps for visible chunks
+  try {
+    for (let cx = minCx; cx <= maxCx; cx++) {
+      for (let cy = minCy; cy <= maxCy; cy++) {
+        const chunk_id = cx + '-' + cy;
+        const msgs = await loadPixelMessagesForChunk(chunk_id);
+        for (const m of msgs) addPixelMessageToMap(m);
+      }
+    }
+    renderMessagesOverlay();
+  } catch (e) {}
 }
 
 async function liveSync() {
@@ -3828,12 +5672,23 @@ async function liveSync() {
 
 setInterval(liveSync, 5000);
 
+// Report local hover position to server so other users can see this user's cursor
+let lastReportedPos = null;
+function reportCursorPosition() {
+  if (!ws || ws.readyState !== WebSocket.OPEN || !token) return;
+  if (hoverX === null || hoverY === null) return;
+  const pos = { x: Math.floor(hoverX), y: Math.floor(hoverY) };
+  if (lastReportedPos && lastReportedPos.x === pos.x && lastReportedPos.y === pos.y) return;
+  lastReportedPos = pos;
+  ws.send(JSON.stringify({ type: 'CURSOR_POSITION', token, x: pos.x, y: pos.y }));
+}
+setInterval(reportCursorPosition, 2000);
+
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initApp);
 } else {
   initApp();
 }
-
 </script>
 </body>
 </html>
