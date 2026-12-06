@@ -966,6 +966,7 @@
     <div class="profile-stat"><span>Total Pixels Painted</span><span class="val" id="profile-pixels">-</span></div>
     <div class="profile-stat"><span>Contests Won</span><span class="val" id="profile-contests-won">0</span></div>
     <div class="profile-stat"><span>Unlocked Badges</span><span class="val" id="profile-badge-count">0</span></div>
+    <div class="profile-stat"><span>Friends</span><span class="val" id="profile-friend-count">0</span></div>
     <div id="profile-invite-section" style="margin-top:14px;padding-top:10px;border-top:1px solid #374151;display:none;">
       <div style="font-weight:700; margin-bottom:6px; font-size:13px;">👥 Invite Friends</div>
       <p style="font-size:11px;color:#94a3b8;margin-bottom:8px;">First 5 friends who join get 200 pixels instead of 100!</p>
@@ -1299,6 +1300,18 @@
       Only show cursors for friends (hide everyone else)
     </label>
     <p style="font-size:11px;color:#94a3b8;">Your own cursor remains the default stock pointer.</p>
+    <div style="margin-bottom:12px;"><strong>Stencil Ghost Dots</strong></div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#9ca3af;margin-bottom:4px;">
+      <span style="min-width:70px;">Opacity:</span>
+      <input type="range" id="stencil-opacity" min="0" max="100" value="65" style="flex:1;"/>
+      <span id="stencil-opacity-val" style="min-width:28px;">65%</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#9ca3af;margin-bottom:8px;">
+      <span style="min-width:70px;">Dot size:</span>
+      <input type="range" id="stencil-dot-size" min="20" max="100" value="45" style="flex:1;"/>
+      <span id="stencil-dot-size-val" style="min-width:28px;">45%</span>
+    </div>
+    <p style="font-size:11px;color:#94a3b8;">Opacity and dot size of stencil guide dots. Preference is saved locally.</p>
     <div style="margin-top:14px;padding-top:10px;border-top:1px solid #374151;">
       <div style="font-weight:700; margin-bottom:6px; font-size:13px;">👥 Invite System</div>
       <p style="font-size:11px;color:#94a3b8;margin-bottom:8px;">Share your invite link. First 5 friends who join get 200 pixels instead of 100.</p>
@@ -1366,6 +1379,21 @@ const loadedChunks = new Map();
 const pendingChunks = new Set();
 const draftPixels = new Map();
 
+// Offscreen cache: chunk key -> pre-rendered canvas (drawn once per chunk load, blitted each frame)
+const chunkCanvasCache = new Map();
+const chunkDirty = new Set();
+// Stencil offscreen caches: base (all dots, no culling) + culled (committed pixels hidden)
+let stencilBaseCache = null;
+let stencilBaseDirty = true;
+let stencilCache = null;
+let stencilCacheDirty = true;
+// Active stencil drag/resize flag (skip costly culling while dragging)
+let stencilActiveDrag = false;
+// Frame throttling + dirty-skip
+let needsRedraw = true;
+let lastRenderTime = 0;
+const RENDER_INTERVAL = 1000 / 60;
+
 // Draft undo/redo stacks
 const undoStack = [];
 const redoStack = [];
@@ -1426,6 +1454,7 @@ let stencilPlacing = false; // true when actively placing/editing a stencil on c
 let stencilDrag = false;
 let stencilResizing = false;
 let stencilLastMouse = { x: 0, y: 0 };
+let stencilResamplePending = false;
 let stencilPlacedPixels = new Set(); // world keys "x,y" of stencil pixels already committed to canvas
 let lastActiveStencilId = null; // id of last selected stencil, persisted across refresh
 try { lastActiveStencilId = localStorage.getItem('last_active_stencil') || null; } catch (e) {}
@@ -1455,6 +1484,10 @@ let consecutiveHealthFails = 0;
 
 // Canvas theme (dark/light)
 let canvasTheme = localStorage.getItem('canvasTheme') || 'dark';
+
+// Stencil ghost settings (persisted locally)
+let stencilOpacity = parseFloat(localStorage.getItem('stencilOpacity') || '0.65');
+let stencilDotSize = parseFloat(localStorage.getItem('stencilDotSize') || '0.45');
 
 // Pixel Messages / Stamps state
 let pixelMessages = new Map(); // "x,y" -> {message_text, author_username, author_id, timestamp, chunk_id}
@@ -1606,6 +1639,7 @@ function panCamera(dx, dy) {
   const panAmount = 150 / zoom;
   camX += dx * panAmount;
   camY += dy * panAmount;
+  needsRedraw = true;
   updateUrlHash();
 }
 
@@ -1619,6 +1653,7 @@ function zoomCamera(delta) {
   zoom = newZoom;
   camX = worldX - (canvas.width / 2 - halfW) / zoom;
   camY = worldY - (canvas.height / 2 - halfH) / zoom;
+  needsRedraw = true;
   updateUrlHash();
 }
 
@@ -1912,15 +1947,61 @@ async function fetchChunk(cx, cy) {
     const res = await fetch(API_URL + '/api/chunk/' + cx + '/' + cy);
     const data = await res.json();
     const map = new Map();
-    for (const p of data.pixels) map.set(p.x + ',' + p.y, p);
+    for (const p of data.pixels) map.set(p.x + ',' + y, p);
     loadedChunks.set(key, map);
+    invalidateChunk(cx, cy);
   } catch (e) {
   } finally {
     pendingChunks.delete(key);
   }
 }
 
+function invalidateChunk(cx, cy) {
+  const key = cx + '_' + cy;
+  chunkCanvasCache.delete(key);
+  chunkDirty.add(key);
+  needsRedraw = true;
+}
+
+function renderChunkToCache(key) {
+  const chunk = loadedChunks.get(key);
+  if (!chunk) return;
+  const parts = key.split('_').map(Number);
+  const cxOrigin = parts[0] * CHUNK_SIZE;
+  const cyOrigin = parts[1] * CHUNK_SIZE;
+  let off = chunkCanvasCache.get(key);
+  if (!off) {
+    off = document.createElement('canvas');
+    off.width = CHUNK_SIZE;
+    off.height = CHUNK_SIZE;
+    chunkCanvasCache.set(key, off);
+  }
+  const octx = off.getContext('2d', { willReadFrequently: false });
+  octx.clearRect(0, 0, CHUNK_SIZE, CHUNK_SIZE);
+  const byColor = new Map();
+  for (const [coord, val] of chunk.entries()) {
+    const [px, py] = coord.split(',').map(Number);
+    const color = String(pixelColorOf(val)).toUpperCase();
+    if (!byColor.has(color)) byColor.set(color, []);
+    byColor.get(color).push({ x: px - cxOrigin, y: py - cyOrigin });
+  }
+  for (const [color, pixels] of byColor) {
+    octx.fillStyle = color;
+    for (const p of pixels) octx.fillRect(p.x, p.y, 1, 1);
+  }
+  chunkDirty.delete(key);
+}
+
 function render() {
+  const now = performance.now();
+  if (!needsRedraw && now - lastRenderTime < RENDER_INTERVAL) {
+    requestAnimationFrame(render);
+    return;
+  }
+  lastRenderTime = now;
+  needsRedraw = false;
+
+  ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#18181b';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   const halfW = canvas.width / 2;
@@ -1967,71 +2048,83 @@ function render() {
         fetchChunk(cx, cy);
         continue;
       }
-      const chunk = loadedChunks.get(key);
-      for (const [coord, val] of chunk.entries()) {
+      if (chunkDirty.has(key)) renderChunkToCache(key);
+      const off = chunkCanvasCache.get(key);
+      if (!off) continue;
+      const cxOrigin = cx * CHUNK_SIZE;
+      const cyOrigin = cy * CHUNK_SIZE;
+      const sx = Math.floor((cxOrigin - camX) * zoom + halfW);
+      const sy = Math.floor((cyOrigin - camY) * zoom + halfH);
+      const sw = Math.ceil(CHUNK_SIZE * zoom);
+      const sh = Math.ceil(CHUNK_SIZE * zoom);
+      ctx.drawImage(off, sx, sy, sw, sh);
+    }
+  }
+
+  // Draft pixels (batched by color; avoids per-pixel line-dash state changes)
+  if (draftPixels.size > 0) {
+    const clearFill = canvasTheme === 'light' ? '#ffffff' : '#292945';
+    const byColor = new Map();
+    for (const [coord, color] of draftPixels.entries()) {
+      const c = String(color === 'CLEAR' ? clearFill : color).toUpperCase();
+      if (!byColor.has(c)) byColor.set(c, []);
+      byColor.get(c).push(coord);
+    }
+    ctx.lineWidth = 1;
+    ctx.setLineDash([]);
+    for (const [c, coords] of byColor) {
+      ctx.fillStyle = c;
+      const isClear = c === clearFill.toUpperCase();
+      for (const coord of coords) {
         const [px, py] = coord.split(',').map(Number);
-        if (px < minX || px > maxX || py < minY || py > maxY) continue;
-        ctx.fillStyle = pixelColorOf(val);
         const x0 = Math.floor((px - camX) * zoom + halfW);
         const y0 = Math.floor((py - camY) * zoom + halfH);
         const x1 = Math.floor((px + 1 - camX) * zoom + halfW);
         const y1 = Math.floor((py + 1 - camY) * zoom + halfH);
-        ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+        const w = Math.max(0, x1 - x0), h = Math.max(0, y1 - y0);
+        ctx.fillRect(x0, y0, w, h);
+        if (!isClear) {
+          ctx.strokeStyle = '#000';
+          ctx.strokeRect(x0 + 0.5, y0 + 0.5, Math.max(0, w - 1), Math.max(0, h - 1));
+        } else {
+          ctx.strokeStyle = '#dc2626';
+          ctx.setLineDash([4, 4]);
+          ctx.strokeRect(x0 + 0.5, y0 + 0.5, Math.max(0, w - 1), Math.max(0, h - 1));
+          ctx.setLineDash([]);
+        }
       }
     }
   }
 
-  // Draft pixels
-  for (const [coord, color] of draftPixels.entries()) {
-    const [px, py] = coord.split(',').map(Number);
-    const x0 = Math.floor((px - camX) * zoom + halfW);
-    const y0 = Math.floor((py - camY) * zoom + halfH);
-    const x1 = Math.floor((px + 1 - camX) * zoom + halfW);
-    const y1 = Math.floor((py + 1 - camY) * zoom + halfH);
-    if (color === 'CLEAR') {
-      ctx.fillStyle = canvasTheme === 'light' ? '#ffffff' : '#292945';
-      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-      ctx.strokeStyle = '#dc2626';
-      ctx.setLineDash([4, 4]);
-    } else {
-      ctx.fillStyle = color;
-      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-      ctx.strokeStyle = '#000';
-      ctx.setLineDash([]);
-    }
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x0 + 0.5, y0 + 0.5, Math.max(0, x1 - x0 - 1), Math.max(0, y1 - y0 - 1));
-    ctx.setLineDash([]);
-  }
-
   // Live shape preview (line, box, circle) - drawn before commit
   if (livePreviewPixels.length > 0) {
-  const activePaintColor = getSelectedColor() === 'transparent' ? 'CLEAR' : getSelectedColor();
+    const activePaintColor = getSelectedColor() === 'transparent' ? 'CLEAR' : getSelectedColor();
+    const fillC = activePaintColor === 'CLEAR' ? (canvasTheme === 'light' ? '#ffffff' : '#292945') : activePaintColor;
+    ctx.fillStyle = fillC;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([]);
     for (const p of livePreviewPixels) {
       const x0 = Math.floor((p.x - camX) * zoom + halfW);
       const y0 = Math.floor((p.y - camY) * zoom + halfH);
       const x1 = Math.floor((p.x + 1 - camX) * zoom + halfW);
       const y1 = Math.floor((p.y + 1 - camY) * zoom + halfH);
+      const w = Math.max(0, x1 - x0), h = Math.max(0, y1 - y0);
+      ctx.fillRect(x0, y0, w, h);
       if (activePaintColor === 'CLEAR') {
-        ctx.fillStyle = canvasTheme === 'light' ? '#ffffff' : '#292945';
         ctx.setLineDash([4, 4]);
         ctx.strokeStyle = '#dc2626';
       } else {
-        ctx.fillStyle = activePaintColor;
-        ctx.setLineDash([]);
         ctx.strokeStyle = '#000';
       }
-      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x0 + 0.5, y0 + 0.5, Math.max(0, x1 - x0 - 1), Math.max(0, y1 - y0 - 1));
+      ctx.strokeRect(x0 + 0.5, y0 + 0.5, Math.max(0, w - 1), Math.max(0, h - 1));
       ctx.setLineDash([]);
     }
   }
 
 
-  // Active Stencil overlay (half-transparent centered dots + edit box/handle)
+  // Active Stencil overlay (cached offscreen + half-transparent dots)
   if (stencilVisible && activeStencil) {
-    drawStencil();
+    drawStencil(ctx, halfW, halfH);
   }
 
   // Text stencil overlays (rendered above pixels, below stencils)
@@ -2054,28 +2147,61 @@ function render() {
   requestAnimationFrame(render);
 }
 
-function drawStencil() {
-  if (!stencilVisible || !activeStencil) return;
-  const halfW = canvas.width / 2;
-  const halfH = canvas.height / 2;
-  const minX = Math.max(0, Math.floor(camX - (canvas.width/2) / zoom));
-  const maxX = Math.min(CANVAS_SIZE - 1, Math.ceil(camX + (canvas.width/2) / zoom));
-  const minY = Math.max(0, Math.floor(camY - (canvas.height/2) / zoom));
-  const maxY = Math.min(CANVAS_SIZE - 1, Math.ceil(camY + (canvas.height/2) / zoom));
+function buildStencilBaseCache() {
+  if (!activeStencil) { stencilBaseCache = null; stencilBaseDirty = false; return; }
+  const rawPixels = activeStencil.sampledPixels || activeStencil.pixels || [];
+  if (rawPixels.length === 0) { stencilBaseCache = null; stencilBaseDirty = false; return; }
+  let off = stencilBaseCache;
+  if (!off) {
+    off = document.createElement('canvas');
+    stencilBaseCache = off;
+  }
+  let minDx = 0, minDy = 0, maxDx = 0, maxDy = 0;
+  let first = true;
+  for (const p of rawPixels) {
+    const dx = p.dx != null ? p.dx : p.x;
+    const dy = p.dy != null ? p.dy : p.y;
+    if (first) { minDx = maxDx = dx; minDy = maxDy = dy; first = false; }
+    else { if (dx < minDx) minDx = dx; if (dx > maxDx) maxDx = dx; if (dy < minDy) minDy = dy; if (dy > maxDy) maxDy = dy; }
+  }
+  const w = maxDx - minDx + 1;
+  const h = maxDy - minDy + 1;
+  // Upscale per cell so ghost dots can be a true % of cell size without snapping.
+  const SCALE = 8;
+  off.width = w * SCALE; off.height = h * SCALE;
+  const octx = off.getContext('2d', { willReadFrequently: false });
+  octx.clearRect(0, 0, w * SCALE, h * SCALE);
+  const opacity = stencilOpacity != null ? stencilOpacity : (activeStencil.opacity != null ? activeStencil.opacity : 0.65);
+  octx.globalAlpha = opacity;
+  // Float dot size & offset: no rounding, no snap-grid. True percentage centering.
+  const dotSize = Math.max(0.5, stencilDotSize * SCALE);
+  // Round offset to integer pixels to avoid sub-pixel anti-aliasing (double/ghost edges)
+  const dotOff = Math.round((SCALE - dotSize) / 2);
+  const dotSizeR = Math.max(1, Math.round(dotSize));
+  for (const p of rawPixels) {
+    const dx = p.dx != null ? p.dx : p.x;
+    const dy = p.dy != null ? p.dy : p.y;
+    octx.fillStyle = p.color || '#ffffff';
+    octx.fillRect((dx - minDx) * SCALE + dotOff, (dy - minDy) * SCALE + dotOff, dotSizeR, dotSizeR);
+  }
+  octx.globalAlpha = 1.0;
+  stencilBaseCache._minDx = minDx;
+  stencilBaseCache._minDy = minDy;
+  stencilBaseCache._scale = SCALE;
+  stencilBaseDirty = false;
+}
 
-  const opacity = activeStencil.opacity != null ? activeStencil.opacity : 0.65;
-  const pixels = activeStencil.sampledPixels || activeStencil.pixels || [];
-  // Draw stencil pixels as centered dots (grid-snapped, hide already-painted)
-  for (const p of pixels) {
+function renderStencilCache() {
+  if (!activeStencil) { stencilCache = null; stencilCacheDirty = false; return; }
+  const rawPixels = activeStencil.sampledPixels || activeStencil.pixels || [];
+  // Cull pixels already committed to canvas (only when NOT actively dragging/resizing)
+  const pixels = [];
+  for (const p of rawPixels) {
     const dx = p.dx != null ? p.dx : p.x;
     const dy = p.dy != null ? p.dy : p.y;
     const worldX = activeStencil.x + dx;
     const worldY = activeStencil.y + dy;
-    // Hide dots for stencil pixels already committed to the canvas
     if (stencilPlacedPixels.has(worldX + ',' + worldY)) continue;
-    if (worldX < minX || worldX > maxX || worldY < minY || worldY > maxY) continue;
-
-    // Skip if already painted with target color (in chunks or draft)
     const chunkKey = `${Math.floor(worldX / CHUNK_SIZE)}_${Math.floor(worldY / CHUNK_SIZE)}`;
     const chunk = loadedChunks.get(chunkKey);
     const existing = chunk ? chunk.get(worldX + ',' + worldY) : null;
@@ -2084,21 +2210,93 @@ function drawStencil() {
     const targetColor = (p.color || '#ffffff').toLowerCase();
     if (existingColor && existingColor.toLowerCase() === targetColor) continue;
     if (draftColor && draftColor.toLowerCase() === targetColor) continue;
+    pixels.push({ dx, dy, color: p.color || '#ffffff' });
+  }
+  if (pixels.length === 0) { stencilCache = null; stencilCacheDirty = false; return; }
+  let off = stencilCache;
+  if (!off) {
+    off = document.createElement('canvas');
+    stencilCache = off;
+  }
+  let minDx = 0, minDy = 0, maxDx = 0, maxDy = 0;
+  let first = true;
+  for (const p of pixels) {
+    if (first) { minDx = maxDx = p.dx; minDy = maxDy = p.dy; first = false; }
+    else { if (p.dx < minDx) minDx = p.dx; if (p.dx > maxDx) maxDx = p.dx; if (p.dy < minDy) minDy = p.dy; if (p.dy > maxDy) maxDy = p.dy; }
+  }
+  const w = maxDx - minDx + 1;
+  const h = maxDy - minDy + 1;
+  // Upscale per cell so ghost dots can be a true % of cell size without snapping.
+  const SCALE = 8;
+  off.width = w * SCALE; off.height = h * SCALE;
+  const octx = off.getContext('2d', { willReadFrequently: false });
+  octx.clearRect(0, 0, w * SCALE, h * SCALE);
+  const opacity = stencilOpacity != null ? stencilOpacity : (activeStencil.opacity != null ? activeStencil.opacity : 0.65);
+  octx.globalAlpha = opacity;
+  // Float dot size & offset: no rounding, no snap-grid. True percentage centering.
+  const dotSize = Math.max(0.5, stencilDotSize * SCALE);
+  // Round offset to integer pixels to avoid sub-pixel anti-aliasing (double/ghost edges)
+  const dotOff = Math.round((SCALE - dotSize) / 2);
+  const dotSizeR = Math.max(1, Math.round(dotSize));
+  for (const p of pixels) {
+    octx.fillStyle = p.color;
+    octx.fillRect((p.dx - minDx) * SCALE + dotOff, (p.dy - minDy) * SCALE + dotOff, dotSizeR, dotSizeR);
+  }
+  octx.globalAlpha = 1.0;
+  stencilCache._minDx = minDx;
+  stencilCache._minDy = minDy;
+  stencilCache._scale = SCALE;
+  stencilCacheDirty = false;
+}
 
-    const x0 = Math.floor((worldX - camX) * zoom + halfW);
-    const y0 = Math.floor((worldY - camY) * zoom + halfH);
-    const x1 = Math.floor((worldX + 1 - camX) * zoom + halfW);
-    const y1 = Math.floor((worldY + 1 - camY) * zoom + halfH);
-    const cellW = x1 - x0;
-    const cellH = y1 - y0;
-    const dotW = Math.max(2, Math.floor(cellW * 0.45));
-    const dotH = Math.max(2, Math.floor(cellH * 0.45));
-    const dotX = x0 + Math.floor((cellW - dotW) / 2);
-    const dotY = y0 + Math.floor((cellH - dotH) / 2);
-    ctx.globalAlpha = opacity;
-    ctx.fillStyle = p.color || '#ffffff';
-    ctx.fillRect(dotX, dotY, dotW, dotH);
-    ctx.globalAlpha = 1.0;
+let lastStencilId = null;
+let stencilBaseFrameSkip = 0;
+
+function drawStencil(ctx, halfW, halfH) {
+  if (!activeStencil) { lastStencilId = null; stencilBaseCache = null; stencilBaseDirty = false; stencilCache = null; stencilCacheDirty = false; return; }
+  if (activeStencil.id !== lastStencilId) { stencilBaseCache = null; stencilBaseDirty = true; stencilCache = null; stencilCacheDirty = true; lastStencilId = activeStencil.id; }
+  if (!stencilVisible) return;
+  // During active drag/resize, throttle the expensive base-cache rebuild to every
+  // 2nd render frame so the UI stays responsive while still giving real-time preview.
+  if (stencilBaseDirty) {
+    if (stencilActiveDrag) {
+      stencilBaseFrameSkip = (stencilBaseFrameSkip + 1) % 2;
+      if (stencilBaseFrameSkip !== 0) { /* skip this frame, keep dirty for next */ }
+      else { buildStencilBaseCache(); }
+    } else {
+      buildStencilBaseCache();
+    }
+  }
+  const pixels = activeStencil.sampledPixels || activeStencil.pixels || [];
+  if (pixels.length === 0) return;
+
+  // While actively dragging/resizing, skip the costly committed-pixel culling
+  // and just blit the pre-built base dot bitmap (one drawImage per frame).
+  if (stencilActiveDrag && stencilBaseCache) {
+    ctx.save();
+    const SCALE = stencilBaseCache._scale || 4;
+    const minDx = stencilBaseCache._minDx || 0;
+    const minDy = stencilBaseCache._minDy || 0;
+    const sx = Math.floor((activeStencil.x + minDx - camX) * zoom + halfW);
+    const sy = Math.floor((activeStencil.y + minDy - camY) * zoom + halfH);
+    const sw = Math.ceil(stencilBaseCache.width * zoom / SCALE);
+    const sh = Math.ceil(stencilBaseCache.height * zoom / SCALE);
+    ctx.drawImage(stencilBaseCache, sx, sy, sw, sh);
+    ctx.restore();
+  } else {
+    if (stencilCacheDirty) renderStencilCache();
+    if (stencilCache) {
+      ctx.save();
+      const SCALE = stencilCache._scale || 4;
+      const minDx = stencilCache._minDx || 0;
+      const minDy = stencilCache._minDy || 0;
+      const sx = Math.floor((activeStencil.x + minDx - camX) * zoom + halfW);
+      const sy = Math.floor((activeStencil.y + minDy - camY) * zoom + halfH);
+      const sw = Math.ceil(stencilCache.width * zoom / SCALE);
+      const sh = Math.ceil(stencilCache.height * zoom / SCALE);
+      ctx.drawImage(stencilCache, sx, sy, sw, sh);
+      ctx.restore();
+    }
   }
 
   // Draw bounding box + resize handle when placing/editing
@@ -2116,7 +2314,6 @@ function drawStencil() {
     ctx.fillStyle = '#06b6d4';
     ctx.fillRect(sx + w - handle / 2, sy + h - handle / 2, handle, handle);
 
-    // Live dimension label next to the resize handle
     const dimLabel = document.getElementById('stencil-dim-label');
     if (dimLabel) {
       dimLabel.textContent = activeStencil.width + ' x ' + activeStencil.height + ' px' + (activeStencil.naturalWidth ? ' (Hold Shift: Lock Ratio)' : '');
@@ -2159,25 +2356,26 @@ canvas.addEventListener('mousedown', e => {
       return;
     }
     // Stencil placing/editing takes priority
-    if (stencilPlacing && activeStencil) {
-      const w = worldFromClient(e.clientX, e.clientY);
-      const halfW = canvas.width / 2;
-      const halfH = canvas.height / 2;
-      const sx = (activeStencil.x - camX) * zoom + halfW;
-      const sy = (activeStencil.y - camY) * zoom + halfH;
-      const wPix = activeStencil.width * zoom;
-      const hPix = activeStencil.height * zoom;
-      const handle = 16;
-      const hx = sx + wPix - handle / 2;
-      const hy = sy + hPix - handle / 2;
-      if (e.clientX >= hx && e.clientX <= hx + handle && e.clientY >= hy && e.clientY <= hy + handle) {
-        stencilResizing = true;
-      } else if (w.x >= activeStencil.x && w.x < activeStencil.x + activeStencil.width && w.y >= activeStencil.y && w.y < activeStencil.y + activeStencil.height) {
-        stencilDrag = true;
+      if (stencilPlacing && activeStencil) {
+        const w = worldFromClient(e.clientX, e.clientY);
+        const halfW = canvas.width / 2;
+        const halfH = canvas.height / 2;
+        const sx = (activeStencil.x - camX) * zoom + halfW;
+        const sy = (activeStencil.y - camY) * zoom + halfH;
+        const wPix = activeStencil.width * zoom;
+        const hPix = activeStencil.height * zoom;
+        const handle = 16;
+        const hx = sx + wPix - handle / 2;
+        const hy = sy + hPix - handle / 2;
+        if (e.clientX >= hx && e.clientX <= hx + handle && e.clientY >= hy && e.clientY <= hy + handle) {
+          stencilResizing = true;
+        } else if (w.x >= activeStencil.x && w.x < activeStencil.x + activeStencil.width && w.y >= activeStencil.y && w.y < activeStencil.y + activeStencil.height) {
+          stencilDrag = true;
+        }
+        stencilActiveDrag = true;
+        stencilLastMouse = { x: e.clientX, y: e.clientY };
+        return;
       }
-      stencilLastMouse = { x: e.clientX, y: e.clientY };
-      return;
-    }
     // Text stencil drag/resize (only when not locked)
     if (activeTextStencil && !textStencilLocked) {
       const w = worldFromClient(e.clientX, e.clientY);
@@ -2232,6 +2430,7 @@ canvas.addEventListener('mousedown', e => {
 window.addEventListener('mousemove', e => {
   const w = worldFromClient(e.clientX, e.clientY);
   hoverX = w.x; hoverY = w.y;
+  needsRedraw = true;
   document.getElementById('coords').textContent = 'X: ' + hoverX + ', Y: ' + hoverY + ' (' + zoom.toFixed(1) + 'x)';
   if (stencilPlacing && activeStencil && (stencilDrag || stencilResizing)) {
     const dx = e.clientX - stencilLastMouse.x;
@@ -2249,32 +2448,41 @@ window.addEventListener('mousemove', e => {
       }
       activeStencil.width = Math.round(newW);
       activeStencil.height = Math.round(newH);
-      // Re-sample image pixels for new dimensions
-      if (activeStencil.img) {
-        const off = document.createElement('canvas');
-        off.width = activeStencil.width;
-        off.height = activeStencil.height;
-        const octx = off.getContext('2d', { willReadFrequently: true });
-        octx.imageSmoothingEnabled = false;
-        octx.drawImage(activeStencil.img, 0, 0, activeStencil.width, activeStencil.height);
-        const data = octx.getImageData(0, 0, activeStencil.width, activeStencil.height);
-        const sp = [];
-        for (let py = 0; py < activeStencil.height; py++) {
-          for (let px = 0; px < activeStencil.width; px++) {
-            const i = (py * activeStencil.width + px) * 4;
-            if (data.data[i + 3] > 128) {
-              sp.push({ dx: px, dy: py, color: '#' + data.data[i].toString(16).padStart(2,'0') + data.data[i+1].toString(16).padStart(2,'0') + data.data[i+2].toString(16).padStart(2,'0') });
+      stencilBaseDirty = true;
+      stencilCacheDirty = true;
+      // Throttle image re-sampling to once per animation frame so fast mousemove
+      // events don't re-read & re-loop the full pixel buffer every event.
+      if (activeStencil.img && !stencilResamplePending) {
+        stencilResamplePending = true;
+        requestAnimationFrame(() => {
+          stencilResamplePending = false;
+          const off = document.createElement('canvas');
+          off.width = activeStencil.width;
+          off.height = activeStencil.height;
+          const octx = off.getContext('2d', { willReadFrequently: true });
+          octx.imageSmoothingEnabled = false;
+          octx.drawImage(activeStencil.img, 0, 0, activeStencil.width, activeStencil.height);
+          const data = octx.getImageData(0, 0, activeStencil.width, activeStencil.height);
+          const sp = [];
+          for (let py = 0; py < activeStencil.height; py++) {
+            for (let px = 0; px < activeStencil.width; px++) {
+              const i = (py * activeStencil.width + px) * 4;
+              if (data.data[i + 3] > 128) {
+                sp.push({ dx: px, dy: py, color: '#' + data.data[i].toString(16).padStart(2,'0') + data.data[i+1].toString(16).padStart(2,'0') + data.data[i+2].toString(16).padStart(2,'0') });
+              }
             }
           }
-        }
-        activeStencil.sampledPixels = sp;
-        const targetMap = new Map();
-        for (const p of sp) targetMap.set(p.dx + ',' + p.dy, p.color);
-        activeStencil._targetMap = targetMap;
+          activeStencil.sampledPixels = sp;
+          const targetMap = new Map();
+          for (const p of sp) targetMap.set(p.dx + ',' + p.dy, p.color);
+          activeStencil._targetMap = targetMap;
+          stencilCacheDirty = true;
+        });
       }
     } else if (stencilDrag) {
       activeStencil.x = Math.round(Math.max(0, Math.min(CANVAS_SIZE - activeStencil.width, activeStencil.x + worldDx)));
       activeStencil.y = Math.round(Math.max(0, Math.min(CANVAS_SIZE - activeStencil.height, activeStencil.y + worldDy)));
+      stencilCacheDirty = true;
     }
     stencilLastMouse = { x: e.clientX, y: e.clientY };
     return;
@@ -2342,6 +2550,11 @@ window.addEventListener('mouseup', (e) => {
   isDrawing = false;
   stencilDrag = false;
   stencilResizing = false;
+  stencilActiveDrag = false;
+  stencilBaseFrameSkip = 0;
+  // Rebuild both caches after resize/drag ends so ghost dots match new dimensions
+  // and committed-pixel culling is re-applied.
+  if (activeStencil) { stencilBaseDirty = true; stencilCacheDirty = true; }
   textStencilDrag = false;
   textStencilResizing = false;
   if (stampDrag && !stampDragMoved) {
@@ -2396,6 +2609,7 @@ canvas.addEventListener('wheel', e => {
   zoom = newZoom;
   camX = worldX - (e.clientX - halfW) / zoom;
   camY = worldY - (e.clientY - halfH) / zoom;
+  needsRedraw = true;
   document.getElementById('coords').textContent = 'X: ' + hoverX + ', Y: ' + hoverY + ' (' + zoom.toFixed(1) + 'x)';
   updateUrlHash();
 }, { passive: false });
@@ -2559,6 +2773,7 @@ function confirmDraft() {
   draftPixels.clear();
   undoStack.length = 0;
   redoStack.length = 0;
+  if (activeStencil || activeTextStencil) stencilCacheDirty = true;
   updateDraftUI();
 }
 
@@ -2680,14 +2895,14 @@ async function submitAuth(type) {
     if (!res.ok) return errEl.textContent = data.error;
     token = data.token;
     localStorage.setItem('place_token', token);
-    setUser(data.user);
+    setUser(data.user, data.newlyUnlocked);
     closeModals();
   } catch (e) {
     errEl.textContent = 'Cannot reach server!';
   }
 }
 
-function setUser(user) {
+function setUser(user, newlyUnlocked) {
   currentUser = user;
   unlockedBadges = user.unlockedBadges || [];
   equippedBadge = user.equippedBadge || null;
@@ -2699,13 +2914,14 @@ function setUser(user) {
   joinChatRoom('global');
   renderStencilList();
   loadFriends();
+  if (Array.isArray(newlyUnlocked) && newlyUnlocked.length > 0) showBadgeToast(newlyUnlocked);
 }
 
 async function initSession() {
   if (!token) return;
   try {
     const res = await fetch(API_URL + '/api/me', { headers: { Authorization: 'Bearer ' + token } });
-    if (res.ok) setUser(await res.json());
+    if (res.ok) { const d = await res.json(); setUser(d, d.newlyUnlocked); }
   } catch (e) {}
 }
 
@@ -2733,6 +2949,7 @@ function connectWS() {
         const key = Math.floor(p.x / CHUNK_SIZE) + '_' + Math.floor(p.y / CHUNK_SIZE);
         if (!loadedChunks.has(key)) loadedChunks.set(key, new Map());
         loadedChunks.get(key).set(p.x + ',' + p.y, p);
+        invalidateChunk(Math.floor(p.x / CHUNK_SIZE), Math.floor(p.y / CHUNK_SIZE));
       }
       for (const p of msg.pixels) removePixelMessageAt(p.x, p.y);
       renderMessagesOverlay();
@@ -3886,6 +4103,7 @@ function openProfile() {
   
   // Badge count
   document.getElementById('profile-badge-count').textContent = (unlockedBadges || []).length;
+  document.getElementById('profile-friend-count').textContent = (currentUser.friend_list || []).length;
   
   // Invite section (self only)
   const inviteSection = document.getElementById('profile-invite-section');
@@ -4082,6 +4300,7 @@ function openPublicProfile(userId) {
       }
       
       document.getElementById('profile-badge-count').textContent = (d.unlockedBadges || []).length;
+      document.getElementById('profile-friend-count').textContent = d.friend_count || 0;
       document.getElementById('profile-avatar-btn').style.display = 'none';
       document.getElementById('profile-name-color').style.display = 'none';
       document.getElementById('profile-save-btn').style.display = 'none';
@@ -5863,6 +6082,19 @@ function initTheme() {
     };
   }
   try { initCursorSettings(); } catch (e) { console.error('initCursorSettings error:', e); }
+  // Stencil ghost settings wiring
+  const sOp = document.getElementById('stencil-opacity');
+  const sOpVal = document.getElementById('stencil-opacity-val');
+  const sSz = document.getElementById('stencil-dot-size');
+  const sSzVal = document.getElementById('stencil-dot-size-val');
+  if (sOp && sOpVal && sSz && sSzVal) {
+    sOp.value = Math.round(stencilOpacity * 100);
+    sOpVal.textContent = Math.round(stencilOpacity * 100) + '%';
+    sSz.value = Math.round(stencilDotSize * 100);
+    sSzVal.textContent = Math.round(stencilDotSize * 100) + '%';
+    sOp.oninput = () => { stencilOpacity = parseInt(sOp.value) / 100; sOpVal.textContent = sOp.value + '%'; localStorage.setItem('stencilOpacity', String(stencilOpacity)); stencilBaseDirty = true; stencilCacheDirty = true; };
+    sSz.oninput = () => { stencilDotSize = parseInt(sSz.value) / 100; sSzVal.textContent = sSz.value + '%'; localStorage.setItem('stencilDotSize', String(stencilDotSize)); stencilBaseDirty = true; stencilCacheDirty = true; };
+  }
 }
 
 
@@ -6158,6 +6390,7 @@ async function refetchVisibleChunks() {
         let map = loadedChunks.get(key);
         if (!map) { map = new Map(); loadedChunks.set(key, map); }
         for (const p of data.pixels) map.set(p.x + ',' + p.y, p);
+        invalidateChunk(cx, cy);
       } catch (e) {}
     }
   }
