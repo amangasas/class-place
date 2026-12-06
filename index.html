@@ -738,6 +738,7 @@
   <button id="btn-friends" class="secondary" style="display:none;" onclick="openFriendsModal()">👥 Friends <span id="friends-unread-badge" style="background:#ef4444;border-radius:50%;padding:0 4px;font-size:10px;margin-left:4px;display:none;">0</span></button>
   <button id="btn-profile" class="secondary" style="display:none;" onclick="openProfile()">Profile</button>
   <button id="btn-settings" class="secondary" style="display:none;" onclick="openModal('settings-modal')">⚙️ Settings</button>
+  <button id="btn-contests" class="secondary" style="display:none;" onclick="openContestsModal()">Contests</button>
   <button class="secondary" onclick="toggleHud()">Hide UI (Tab)</button>
     </div>
   </div>
@@ -963,6 +964,7 @@
     <div class="profile-stat"><span>XP</span><span class="val" id="profile-xp">-</span></div>
     <div class="profile-stat"><span>Coins</span><span class="val" id="profile-coins">-</span></div>
     <div class="profile-stat"><span>Total Pixels Painted</span><span class="val" id="profile-pixels">-</span></div>
+    <div class="profile-stat"><span>Contests Won</span><span class="val" id="profile-contests-won">0</span></div>
     <div class="profile-stat"><span>Unlocked Badges</span><span class="val" id="profile-badge-count">0</span></div>
     <div id="profile-invite-section" style="margin-top:14px;padding-top:10px;border-top:1px solid #374151;display:none;">
       <div style="font-weight:700; margin-bottom:6px; font-size:13px;">👥 Invite Friends</div>
@@ -1002,6 +1004,7 @@
       <div class="friends-tab" onclick="switchFriendTab('requests', this)">Requests</div>
       <div class="friends-tab" onclick="switchFriendTab('nearby', this)">Nearby</div>
       <div class="friends-tab" onclick="switchFriendTab('messages', this)">Messages</div>
+      <div class="friends-tab" onclick="switchFriendTab('gifts', this)">🎁 Gift Pixels</div>
     </div>
     <div class="friends-tab-content" id="friend-tab-friends">
       <div class="input-row" style="margin-bottom:8px;">
@@ -1035,6 +1038,129 @@
           <button class="success small" onclick="sendPrivateMessage()">Send</button>
         </div>
       </div>
+    </div>
+    <div class="friends-tab-content" id="friend-tab-gifts" style="display:none;">
+      <div style="margin-bottom:10px;">
+        <label style="display:block;font-size:12px;color:#94a3b8;margin-bottom:4px;">Choose recipient:</label>
+        <select id="gift-recipient-select" style="width:100%;padding:8px;border-radius:6px;border:1px solid #4b5563;background:#111827;color:#fff;margin-bottom:8px;"></select>
+      </div>
+      <div class="amount-control" style="margin-bottom:8px;">
+        <label style="display:block;font-size:12px;color:#94a3b8;margin-bottom:4px;">Pixels to gift:</label>
+        <input type="number" id="pixels-input" min="100" max="5000" step="100" value="100" style="width:100%;padding:8px;border-radius:6px;border:1px solid #4b5563;background:#111827;color:#fff;"/>
+        <p class="hint">Minimum: 100 pixels</p>
+      </div>
+      <div class="cost-display" style="margin-bottom:8px;">
+        <span class="label" style="font-size:12px;color:#94a3b8;">Cost in coins:</span>
+        <input type="text" id="coins-cost-output" readonly value="1 coin" style="width:100%;padding:8px;border-radius:6px;border:1px solid #4b5563;background:#111827;color:#4ade80;font-weight:700;"/>
+        <small style="color:#94a3b8;">1 coin per 100 pixels</small>
+      </div>
+      <div style="margin-bottom:8px;">
+        <label style="display:block;font-size:12px;color:#94a3b8;margin-bottom:4px;">Gift message:</label>
+        <textarea id="gift-message-input" placeholder="Add a personal message..." maxlength="200" style="width:100%;padding:8px;border-radius:6px;border:1px solid #4b5563;background:#111827;color:#fff;resize:vertical;" rows="3"></textarea>
+      </div>
+      <div class="modal-actions" style="display:flex;gap:8px;margin-top:10px;">
+        <button id="send-gift-btn" class="success" style="flex:1;">Send Gift</button>
+        <button id="cancel-gift-btn" class="secondary" style="flex:1;">Cancel</button>
+      </div>
+      <div id="gift-result" style="margin-top:8px;font-size:12px;"></div>
+      <div id="gift-history" class="history-section" style="margin-top:14px;padding-top:10px;border-top:1px solid #334155;">
+        <h4 style="font-size:13px;color:#fff;margin-bottom:6px;">Your Gift History</h4>
+        <div id="gift-history-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Contests Modal -->
+<div id="contests-modal" class="modal-bg">
+  <div class="modal" style="width:760px;max-width:96vw;max-height:90vh;overflow-y:auto;display:flex;flex-direction:column;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="margin:0;">Contests</h2>
+      <div style="display:flex; gap:6px;">
+        <button class="secondary small" onclick="loadContests()">Refresh</button>
+        <button class="secondary small" onclick="closeContestsModal()">Close</button>
+      </div>
+    </div>
+
+    <div id="contests-empty" style="color:#94a3b8;font-size:12px;margin-bottom:8px;display:none;">No contests available.</div>
+
+    <!-- Tabs -->
+    <div style="display:flex; gap:4px; margin-bottom:8px; border-bottom:1px solid #374151; padding-bottom:4px;">
+      <button class="secondary small" id="contest-tab-active" onclick="switchContestTab('active')" style="flex:1;">Active Contests</button>
+      <button class="secondary small" id="contest-tab-past" onclick="switchContestTab('past')" style="flex:1;">Past Contests</button>
+    </div>
+
+    <div id="contest-tab-active-content" style="margin-bottom:10px;">
+      <div style="font-weight:700;margin-bottom:6px;font-size:13px;color:#94a3b8;">Active Contests</div>
+      <div id="contests-list-active" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+
+    <div id="contest-tab-past-content" style="margin-bottom:10px;display:none;">
+      <div style="font-weight:700;margin-bottom:6px;font-size:13px;color:#94a3b8;">Past Contests</div>
+      <div id="contests-list-past" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid #374151;">
+      <div style="font-weight:700;margin-bottom:6px;font-size:13px;color:#94a3b8;">My Contests</div>
+      <div id="my-contests-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+
+    <!-- Draw panel (inline) -->
+    <div id="contest-draw-panel" style="margin-top:14px;padding-top:10px;border-top:1px solid #374151;display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div style="font-weight:700;font-size:13px;">Submit Entry: <span id="contest-draw-title"></span></div>
+        <button class="secondary small" onclick="closeContestDrawPanel()">Back</button>
+      </div>
+      <div id="contest-draw-desc" style="font-size:12px;color:#cbd5e1;margin-bottom:8px;"></div>
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;">
+        <div style="font-size:11px;color:#94a3b8;">Entry fee: <span id="contest-draw-fee" style="font-weight:700;color:#f59e0b;">10</span> coins &bull; Prize pool: <span id="contest-draw-pool" style="font-weight:700;color:#22c55e;">0</span> coins</div>
+        <div style="font-size:11px;color:#94a3b8;">Canvas 512x512 &bull; Lose coins if you don&rsquo;t win</div>
+      </div>
+      <div id="contest-draw-canvas-wrap" style="overflow:hidden;width:512px;height:512px;background:#292945;border:2px solid #374151;margin-bottom:10px;">
+        <canvas id="contest-draw-canvas" width="512" height="512" style="cursor:crosshair;touch-action:none;" oncontextmenu="event.preventDefault()"></canvas>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;">
+        <button class="secondary small" onclick="cdZoomIn()">Zoom In</button>
+        <button class="secondary small" onclick="cdZoomOut()">Zoom Out</button>
+        <span style="font-size:11px;color:#94a3b8;margin-left:auto;">Zoom: <span id="cd-zoom-disp">2x</span></span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <button class="tool-btn" id="cd-tool-brush" onclick="cdSetTool('brush')">Brush</button>
+        <button class="tool-btn" id="cd-tool-eraser" onclick="cdSetTool('eraser')">Eraser</button>
+        <button class="tool-btn" id="cd-tool-pick" onclick="cdSetTool('pick')">Pick</button>
+        <button class="tool-btn" id="cd-tool-fill" onclick="cdSetTool('fill')">Fill</button>
+        <button class="tool-btn" id="cd-tool-clear" onclick="cdClearCanvas()">Clear</button>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;">
+        <label style="font-size:11px;color:#94a3b8;margin:0;">Custom color:</label>
+        <input type="color" id="contest-draw-colorpicker" value="#ffffff" style="width:36px;height:36px;border:none;border-radius:6px;cursor:pointer;"/>
+      </div>
+      <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">Selected: <span id="contest-draw-selcolor" style="font-weight:700;">#ffffff</span></div>
+      <button class="success" onclick="submitContestEntryDraw()" style="width:100%;">Submit Entry</button>
+      <div id="contest-draw-msg" style="margin-top:6px;font-size:12px;"></div>
+    </div>
+
+    <!-- Vote panel -->
+    <div id="contest-vote-panel" style="margin-top:14px;padding-top:10px;border-top:1px solid #374151;display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div style="font-weight:700;font-size:13px;">Vote: <span id="contest-vote-title"></span></div>
+        <button class="secondary small" onclick="closeContestVotePanel()">Back</button>
+      </div>
+      <div id="contest-vote-desc" style="font-size:12px;color:#cbd5e1;margin-bottom:10px;"></div>
+      <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">Vote for the entry you think best fits the theme. You get one vote.</div>
+      <div id="contest-vote-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div id="contest-vote-msg" style="margin-top:6px;font-size:12px;"></div>
+    </div>
+
+    <!-- Results panel -->
+    <div id="contest-results-panel" style="margin-top:14px;padding-top:10px;border-top:1px solid #374151;display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div style="font-weight:700;font-size:13px;">Results: <span id="contest-results-title"></span></div>
+        <button class="secondary small" onclick="closeContestResultsPanel()">Back</button>
+      </div>
+      <div id="contest-results-desc" style="font-size:12px;color:#cbd5e1;margin-bottom:10px;"></div>
+      <div id="contest-results-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div id="contest-results-msg" style="margin-top:6px;font-size:12px;"></div>
     </div>
   </div>
 </div>
@@ -1195,32 +1321,15 @@ const CANVAS_SIZE = 10000;
 const CHUNK_SIZE = 256;
 
 // Achievement definitions (24 badges)
-const ACHIEVEMENTS = [
-  { id: 'pixels_1', type: 'pixels', threshold: 1, name: 'Your first steps.', description: 'Place 1 pixel.' },
-  { id: 'pixels_100', type: 'pixels', threshold: 100, name: 'Would you look at that?', description: 'Place 100 pixels.' },
-  { id: 'pixels_10000', type: 'pixels', threshold: 10000, name: 'Congrats on your art.', description: 'Place 10,000 pixels.' },
-  { id: 'pixels_100000', type: 'pixels', threshold: 100000, name: 'Experienced painter here.', description: 'Place 100,000 pixels.' },
-  { id: 'pixels_1000000', type: 'pixels', threshold: 1000000, name: 'Now that is a addiction.', description: 'Place 1,000,000 pixels.' },
-  { id: 'pixels_10000000', type: 'pixels', threshold: 10000000, name: 'Woah. You got some talent.', description: 'Place 10,000,000 pixels.' },
-  { id: 'pixels_100000000', type: 'pixels', threshold: 100000000, name: 'You love spending time here dont you?', description: 'Place 100,000,000 pixels.' },
-  { id: 'pixels_1000000000', type: 'pixels', threshold: 1000000000, name: 'I wont bug you anymore. You won.', description: 'Place 1,000,000,000 pixels.' },
-  { id: 'coins_1', type: 'coins', threshold: 1, name: 'Your first money, spend it wisely.', description: 'Earn 1 coin.' },
-  { id: 'coins_100', type: 'coins', threshold: 100, name: 'You like to hold onto the money?', description: 'Earn 100 coins.' },
-  { id: 'coins_1000', type: 'coins', threshold: 1000, name: 'Hey you can buy VIP now!', description: 'Earn 1,000 coins.' },
-  { id: 'coins_10000', type: 'coins', threshold: 10000, name: 'You are playing bank?', description: 'Earn 10,000 coins.' },
-  { id: 'coins_100000', type: 'coins', threshold: 100000, name: 'You REALLY love your coins.', description: 'Earn 100,000 coins.' },
-  { id: 'coins_1000000', type: 'coins', threshold: 1000000, name: 'Economy crysis right here.', description: 'Earn 1,000,000 coins.' },
-  { id: 'coins_10000000', type: 'coins', threshold: 10000000, name: 'Ok you have to stop at some point right? ...right?', description: 'Earn 10,000,000 coins.' },
-  { id: 'coins_100000000', type: 'coins', threshold: 100000000, name: 'Ok i give up you clearly like money.', description: 'Earn 100,000,000 coins.' },
-  { id: 'level_250', type: 'level', threshold: 250, name: 'You do like to draw some pixels.', description: 'Reach level 250.' },
-  { id: 'level_500', type: 'level', threshold: 500, name: 'Dont lie, have you used stencils?', description: 'Reach level 500.' },
-  { id: 'level_750', type: 'level', threshold: 750, name: 'Impressive.', description: 'Reach level 750.' },
-  { id: 'level_1000', type: 'level', threshold: 1000, name: 'Now that is a legend.', description: 'Reach level 1000.' },
-  { id: 'level_2000', type: 'level', threshold: 2000, name: 'You had some fun there?', description: 'Reach level 2000.' },
-  { id: 'level_3000', type: 'level', threshold: 3000, name: 'You spend a lot of time here.', description: 'Reach level 3000.' },
-  { id: 'level_4000', type: 'level', threshold: 4000, name: 'You contribute a lot you know.', description: 'Reach level 4000.' },
-  { id: 'level_5000', type: 'level', threshold: 5000, name: 'Remember you matter more then you think.', description: 'Reach level 5000.' }
-];
+// Achievements are loaded from /api/achievements on the server
+let ACHIEVEMENTS = [];
+
+function loadAchievements() {
+  fetch(API_URL + '/api/achievements')
+    .then(r => r.json()).then(d => {
+      if (d.success) ACHIEVEMENTS = d.achievements;
+    }).catch(e => console.error('Failed to load achievements:', e));
+}
 
 const BUILTIN_COLORS = [
   "#FFFFFF", "#E4E4E4", "#888888", "#222222", "#FFA7D1", "#E50000", "#E59500", "#A06A42",
@@ -2522,6 +2631,7 @@ function updateHUD() {
     document.getElementById('btn-clans').style.display = 'none';
     document.getElementById('btn-stencil').style.display = 'none';
     document.getElementById('btn-leaderboard').style.display = 'none';
+    document.getElementById('btn-contests').style.display = 'none';
     document.getElementById('chat-toggle').style.display = 'none';
     document.getElementById('online-counter').style.display = 'none';
     return;
@@ -2546,6 +2656,7 @@ function updateHUD() {
     document.getElementById('btn-profile').style.display = 'inline-block';
     document.getElementById('btn-friends').style.display = 'inline-block';
     document.getElementById('btn-settings').style.display = 'inline-block';
+    document.getElementById('btn-contests').style.display = 'inline-block';
     document.getElementById('blik-code').textContent = 'USER' + currentUser.id;
 }
 
@@ -2648,6 +2759,7 @@ function connectWS() {
         currentUser.totalPixelsPlaced = msg.user.totalPixelsPlaced;
         currentUser.role = msg.user.role || 'normal';
         currentUser.nameColor = msg.user.nameColor;
+        currentUser.contestsWon = msg.user.contestsWon || 0;
       }
       updateHUD();
       updateDraftUI();
@@ -2763,6 +2875,12 @@ function connectWS() {
       if (document.getElementById('friends-modal').classList.contains('open')) {
         loadFriendRequests();
       }
+    } else if (msg.type === 'GIFT_RECEIVED' && msg.gift) {
+      notifyFriends('You received ' + msg.gift.pixels_gifted + ' pixels from ' + (msg.gift.giver_username || 'a friend') + '! 🎁', 'success');
+      if (document.getElementById('friends-modal').classList.contains('open')) {
+        loadGiftHistory();
+      }
+      initSession();
     } else if (msg.type === 'PRIVATE_MESSAGE') {
       const conv = msg.conversation_id;
       const messageData = msg.message || msg;
@@ -3728,6 +3846,7 @@ function openProfile() {
   document.getElementById('profile-xp').textContent = currentUser.xp;
   document.getElementById('profile-coins').textContent = currentUser.coins;
   document.getElementById('profile-pixels').textContent = currentUser.totalPixelsPlaced || 0;
+  document.getElementById('profile-contests-won').textContent = currentUser.contestsWon || 0;
   document.getElementById('profile-role').textContent = currentUser.role.toUpperCase();
   document.getElementById('profile-name-color').value = currentUser.nameColor || '#ffffff';
   const userRank = ROLE_RANK[currentUser.role] || 0;
@@ -3939,6 +4058,7 @@ function openPublicProfile(userId) {
       document.getElementById('profile-xp').textContent = d.xp;
       document.getElementById('profile-coins').textContent = d.coins;
       document.getElementById('profile-pixels').textContent = d.totalPixelsPlaced || 0;
+      document.getElementById('profile-contests-won').textContent = d.contestsWon || 0;
       document.getElementById('profile-role').textContent = d.role.toUpperCase();
       document.getElementById('profile-name-color').value = '#ffffff';
       document.getElementById('profile-name-color').disabled = true;
@@ -4563,6 +4683,293 @@ function saveAvatar() {
   });
 }
 
+// ================= CONTESTS =================
+let contestsRefreshTimer=null;
+let contestVoteRefreshTimer=null;
+let currentVoteContestId=null;
+function openContestsModal(){
+  if (!currentUser) { openModal('auth-modal'); return; }
+  const m = document.getElementById('contests-modal');
+  m.classList.add('open');
+  closeContestDrawPanel(); closeContestVotePanel(); closeContestResultsPanel();
+  document.getElementById('contest-draw-panel').style.display = 'none';
+  document.getElementById('contest-vote-panel').style.display = 'none';
+  document.getElementById('contest-results-panel').style.display = 'none';
+  loadContests();
+  if(contestsRefreshTimer) clearInterval(contestsRefreshTimer);
+  contestsRefreshTimer=setInterval(loadContests,3000);
+}
+function closeContestsModal(){
+  document.getElementById('contests-modal').classList.remove('open');
+  if(contestsRefreshTimer){ clearInterval(contestsRefreshTimer); contestsRefreshTimer=null; }
+  closeContestVotePanel();
+}
+
+let contestsDrawState = null;
+function buildContestDrawState(){
+  const canvasEl = document.getElementById('contest-draw-canvas');
+  return {
+    canvas: canvasEl, ctx: canvasEl.getContext('2d'),
+    pixels: new Map(), zoom: 2, camX: 256, camY: 256,
+    tool: 'brush', selectedColor: '#ffffff',
+    panning: false, lastMouse: { x: 0, y: 0 }
+  };
+}
+function cdZoomIn(){ if(!contestsDrawState)return; contestsDrawState.zoom=Math.min(8,contestsDrawState.zoom+1); cdClampCam(contestsDrawState); cdDraw(); document.getElementById('cd-zoom-disp').textContent=contestsDrawState.zoom+'x'; }
+function cdZoomOut(){ if(!contestsDrawState)return; contestsDrawState.zoom=Math.max(1,contestsDrawState.zoom-1); cdClampCam(contestsDrawState); cdDraw(); document.getElementById('cd-zoom-disp').textContent=contestsDrawState.zoom+'x'; }
+function cdClampCam(s){ const camLimit=256/s.zoom; s.camX=Math.max(camLimit,Math.min(512-camLimit,s.camX)); s.camY=Math.max(camLimit,Math.min(512-camLimit,s.camY)); }
+function closeContestDrawPanel(){
+  const p=document.getElementById('contest-draw-panel'); if(p) p.style.display='none';
+  contestsDrawState = null;
+}
+function closeContestVotePanel(){
+  document.getElementById('contest-vote-panel').style.display='none';
+  if(contestVoteRefreshTimer){ clearInterval(contestVoteRefreshTimer); contestVoteRefreshTimer=null; }
+  currentVoteContestId=null;
+}
+function closeContestResultsPanel(){ document.getElementById('contest-results-panel').style.display='none'; }
+
+function loadContests(){
+  const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+  fetch(API_URL + '/api/contests', { headers }).then(r=>r.json()).then(d=>{
+    const activeList = document.getElementById('contests-list-active');
+    const pastList = document.getElementById('contests-list-past');
+    const empty = document.getElementById('contests-empty');
+    activeList.innerHTML='';
+    pastList.innerHTML='';
+    if (!d.contests || d.contests.length===0){ empty.style.display='block'; return; }
+    empty.style.display='none';
+    d.contests.forEach(c=>{
+      const card=document.createElement('div');
+      card.style.border='1px solid #374151'; card.style.borderRadius='8px'; card.style.padding='8px 10px'; card.style.background='#111827';
+      const statusColor = c.status==='active'?'#22c55e':c.status==='voting'?'#f59e0b':c.status==='finished'?'#64748b':'#94a3b8';
+      let actions='';
+      if (c.status==='upcoming' || c.status==='active'){
+        if (c.userJoined) actions += '<button class="secondary small" onclick="openContestDraw('+c.id+')">Draw & Submit</button>';
+        else actions += '<button class="success small" onclick="joinContest('+c.id+')">Join</button>';
+      } else if (c.status==='voting'){
+        actions += '<button class="secondary small" onclick="openContestVote('+c.id+')">Vote</button>';
+      } else if (c.status==='finished'){
+        actions += '<button class="secondary small" onclick="openContestResults('+c.id+')">Results</button>';
+      } else {
+        actions += '<span style="font-size:11px;color:#94a3b8;">'+c.status.toUpperCase()+'</span>';
+      }
+      card.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">'+
+        '<div style="font-weight:700;">'+escapeHtml(c.title)+'</div>'+
+        '<span class="badge" style="background:'+statusColor+';color:'+(c.status==='finished'?'#fff':'#000')+';font-size:10px;">'+c.status.toUpperCase()+'</span>'+
+      '</div>'+
+      '<div style="font-size:12px;color:#cbd5e1;margin-bottom:6px;">'+escapeHtml(c.description)+'</div>'+
+      '<div style="font-size:11px;color:#94a3b8;margin-bottom:6px;">Ends: '+(c.status==='active'?c.submissionEndDate:c.status==='voting'?c.votingEndDate:c.startDate)+' &bull; Entries: '+c.entryCount+' &bull; Fee: '+(c.entryFee||10)+' &bull; Pool: '+(c.prizePool||0)+' coins</div>'+
+      '<div style="display:flex;gap:6px;">'+actions+'</div>';
+      if(c.status==='finished') pastList.appendChild(card);
+      else activeList.appendChild(card);
+    });
+  });
+}
+function switchContestTab(tab){
+  document.getElementById('contest-tab-active').classList.remove('active-tool');
+  document.getElementById('contest-tab-past').classList.remove('active-tool');
+  document.getElementById('contest-tab-active-content').style.display='none';
+  document.getElementById('contest-tab-past-content').style.display='none';
+  document.getElementById('contest-tab-'+tab).classList.add('active-tool');
+  document.getElementById('contest-tab-'+tab+'-content').style.display='block';
+}
+function joinContest(id){
+  fetch(API_URL + '/api/contests/'+id+'/join',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}}).then(r=>r.json()).then(d=>{
+    if(d.error){ alert(d.error); return; }
+    loadContests(); loadMyContests();
+    if(d.joined) openContestDraw(id);
+  });
+}
+
+function loadMyContests(){
+  if(!token) return;
+  fetch(API_URL + '/api/contests/me',{headers:{'Authorization':'Bearer '+token}}).then(r=>r.json()).then(d=>{
+    const list=document.getElementById('my-contests-list'); list.innerHTML='';
+    if(!d.contests||d.contests.length===0){ list.innerHTML='<div style="font-size:12px;color:#94a3b8;">You have not joined any contests.</div>'; return; }
+    d.contests.forEach(c=>{
+      const card=document.createElement('div');
+      card.style.border='1px solid #374151'; card.style.borderRadius='8px'; card.style.padding='8px 10px'; card.style.background='#111827';
+      const statusColor = c.status==='active'?'#22c55e':c.status==='voting'?'#f59e0b':c.status==='finished'?'#64748b':'#94a3b8';
+      let actions='';
+      if(c.status==='active' && c.userEntryId===null) actions+='<button class="secondary small" onclick="openContestDraw('+c.id+')">Draw & Submit</button>';
+      else if(c.status==='voting') actions+='<button class="secondary small" onclick="openContestVote('+c.id+')">Vote</button>';
+      else if(c.status==='finished') actions+='<button class="secondary small" onclick="openContestResults('+c.id+')">Results</button>';
+      else if(c.status==='finished') actions+='<button class="secondary small" onclick="openContestResults('+c.id+')">Results</button>';
+      else actions+='<span style="font-size:11px;color:#94a3b8;">'+c.status.toUpperCase()+'</span>';
+      card.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">'+
+        '<div style="font-weight:700;">'+escapeHtml(c.title)+'</div>'+
+        '<span class="badge" style="background:'+statusColor+';font-size:10px;">'+c.status.toUpperCase()+'</span>'+
+      '</div>'+
+      '<div style="font-size:12px;color:#cbd5e1;margin-bottom:6px;">'+escapeHtml(c.description)+' &bull; Fee: '+(c.entryFee||10)+' &bull; Pool: '+(c.prizePool||0)+' coins</div>'+
+      '<div style="display:flex;gap:6px;">'+actions+(c.hasVoted?' <span style="font-size:11px;color:#22c55e;">Voted</span>':'')+'</div>';
+      list.appendChild(card);
+    });
+  });
+}
+
+function openContestDraw(id){
+  fetch(API_URL+'/api/contests/'+id,{headers:token?{'Authorization':'Bearer '+token}:{}}).then(r=>r.json()).then(d=>{
+    const c=d.contest;
+    if(c.status!=='active'){ alert('Submissions are not open.'); return; }
+    const p=document.getElementById('contest-draw-panel'); p.style.display='block';
+    document.getElementById('contest-draw-title').textContent=c.title;
+    document.getElementById('contest-draw-desc').textContent=c.description;
+    document.getElementById('contest-draw-msg').textContent='';
+    document.getElementById('contest-draw-fee').textContent=c.entryFee||10;
+    document.getElementById('contest-draw-pool').textContent=c.prizePool||0;
+    const cp=document.getElementById('contest-draw-colorpicker');
+    cp.value='#ffffff';
+    cp.onchange=(e)=>{ if(contestsDrawState) contestsDrawState.selectedColor=e.target.value; document.getElementById('contest-draw-selcolor').textContent=contestsDrawState?contestsDrawState.selectedColor:'#ffffff'; };
+    contestsDrawState = buildContestDrawState();
+    contestsDrawState.contestId = id;
+    cdSetTool('brush');
+    cdDraw();
+  });
+}
+function submitContestEntryDraw(){
+  if(!contestsDrawState) return;
+  const contestId = contestsDrawState.contestId;
+  if(!contestId){ alert('Contest context lost.'); return; }
+  const s=contestsDrawState;
+  const off=document.createElement('canvas'); off.width=512; off.height=512;
+  const octx=off.getContext('2d'); octx.fillStyle='#292945'; octx.fillRect(0,0,512,512);
+  for(const [key,color] of s.pixels){
+    const [x,y]=key.split(',').map(Number); octx.fillStyle=color; octx.fillRect(x,y,1,1);
+  }
+  const dataUrl=off.toDataURL('image/png');
+  if(!dataUrl.startsWith('data:image/png;base64,')){ alert('Failed to generate image.'); return; }
+  const base64=dataUrl.substring('data:image/png;base64,'.length);
+  const sizeKB=Math.ceil(base64.length*3/4/1024);
+  if(sizeKB>1024){ alert('Image too large (>1MB).'); return; }
+  const full='data:image/png;base64,'+base64;
+  fetch(API_URL+'/api/contests/'+contestId+'/submit',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({imageData:full})}).then(r=>r.json()).then(d=>{
+    if(d.error){ document.getElementById('contest-draw-msg').textContent=d.error; return; }
+    closeContestDrawPanel(); loadContests(); loadMyContests(); alert('Entry submitted!');
+  });
+}
+
+function cdSetTool(tool){ if(!contestsDrawState)return; contestsDrawState.tool=tool; document.getElementById('contest-draw-canvas-wrap').querySelectorAll('.tool-btn').forEach(b=>b.classList.remove('active-tool')); const b=document.getElementById('cd-tool-'+tool); if(b)b.classList.add('active-tool'); document.getElementById('contest-draw-selcolor').textContent=contestsDrawState.selectedColor; }
+function cdClearCanvas(){ if(!contestsDrawState)return; contestsDrawState.pixels.clear(); cdDraw(); }
+function cdDraw(){
+  if(!contestsDrawState)return;
+  const s=contestsDrawState; cdClampCam(s); s.ctx.clearRect(0,0,512,512);
+  const halfW=256, halfH=256; const bg='#292945';
+  const boardLeft=Math.floor((0-s.camX)*s.zoom+halfW), boardTop=Math.floor((0-s.camY)*s.zoom+halfH);
+  const boardRight=Math.floor((512-s.camX)*s.zoom+halfW), boardBottom=Math.floor((512-s.camY)*s.zoom+halfH);
+  s.ctx.fillStyle=bg; s.ctx.fillRect(boardLeft,boardTop,boardRight-boardLeft,boardBottom-boardTop);
+  for(const [key,color] of s.pixels){
+    const [x,y]=key.split(',').map(Number);
+    const x0=Math.floor((x-s.camX)*s.zoom+halfW), y0=Math.floor((y-s.camY)*s.zoom+halfH);
+    const x1=Math.floor((x+1-s.camX)*s.zoom+halfW), y1=Math.floor((y+1-s.camY)*s.zoom+halfH);
+    s.ctx.fillStyle=color; s.ctx.fillRect(x0,y0,x1-x0,y1-y0);
+  }
+  if(s.zoom>=4){ s.ctx.strokeStyle='rgba(255,255,255,0.16)'; s.ctx.lineWidth=1; s.ctx.beginPath();
+    for(let x=0;x<=512;x++){const sx=Math.floor((x-s.camX)*s.zoom+halfW)+0.5;s.ctx.moveTo(sx,boardTop);s.ctx.lineTo(sx,boardBottom);}
+    for(let y=0;y<=512;y++){const sy=Math.floor((y-s.camY)*s.zoom+halfH)+0.5;s.ctx.moveTo(boardLeft,sy);s.ctx.lineTo(boardRight,sy);}
+    s.ctx.stroke(); }
+}
+
+function openContestVote(id){
+  fetch(API_URL+'/api/contests/'+id,{headers:token?{'Authorization':'Bearer '+token}:{}}).then(r=>r.json()).then(d=>{
+    const c=d.contest;
+    if(c.status!=='voting'){ alert('Voting is not open.'); return; }
+    const p=document.getElementById('contest-vote-panel'); p.style.display='block';
+    document.getElementById('contest-vote-title').textContent=c.title;
+    document.getElementById('contest-vote-desc').textContent=c.description;
+    document.getElementById('contest-vote-msg').textContent='';
+    document.getElementById('contest-vote-desc').textContent = c.description + ' &bull; Entry fee: '+(c.entryFee||10)+' coins &bull; Prize pool: '+(c.prizePool||0)+' coins';
+    const list=document.getElementById('contest-vote-list'); list.innerHTML='';
+    if(!c.entries||c.entries.length===0){ list.innerHTML='<div style="font-size:12px;color:#94a3b8;">No entries yet.</div>'; return; }
+    c.entries.forEach(e=>{
+      const card=document.createElement('div'); card.style.border='1px solid #374151';card.style.borderRadius='8px';card.style.padding='8px 10px';card.style.background='#111827';card.style.display='flex';card.style.alignItems='center';card.style.gap='10px';
+      const img=document.createElement('img'); img.src=e.imageData; img.style.width='64px';img.style.height='64px';img.style.borderRadius='4px';img.style.border='1px solid #333';img.style.imageRendering='pixelated';
+      const info=document.createElement('div'); info.style.flex='1';
+      info.innerHTML='<div style="font-weight:700;font-size:13px;">'+escapeHtml(e.username)+'</div><div style="font-size:11px;color:#94a3b8;">Votes: '+e.voteCount+'</div>';
+      const btn=document.createElement('button'); btn.className='success small'; btn.textContent=c.userHasVoted?'Voted':'Vote'; btn.disabled=c.userHasVoted||String(e.userId)===String(currentUser.id); btn.onclick=()=>voteEntry(id,e.id);
+      card.appendChild(img); card.appendChild(info); card.appendChild(btn); list.appendChild(card);
+    });
+    currentVoteContestId=id;
+    if(contestVoteRefreshTimer) clearInterval(contestVoteRefreshTimer);
+    contestVoteRefreshTimer=setInterval(()=>{ openContestVote(id); },3000);
+  });
+}
+function voteEntry(contestId, entryId){
+  fetch(API_URL+'/api/contests/'+contestId+'/vote',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({entryId:entryId})}).then(r=>r.json()).then(d=>{
+    if(d.error){ document.getElementById('contest-vote-msg').textContent=d.error; return; }
+    document.getElementById('contest-vote-msg').textContent='Vote recorded!';
+    openContestVote(contestId); loadContests(); loadMyContests();
+  }).catch(e=>{ document.getElementById('contest-vote-msg').textContent='Vote failed: '+(e.message||'network error'); });
+}
+
+function openContestResults(id){
+  fetch(API_URL+'/api/contests/'+id+'/results',{headers:token?{'Authorization':'Bearer '+token}:{}}).then(r=>r.json()).then(d=>{
+    const p=document.getElementById('contest-results-panel'); p.style.display='block';
+    document.getElementById('contest-results-title').textContent='Contest #'+id;
+    document.getElementById('contest-results-msg').textContent='';
+    const list=document.getElementById('contest-results-list'); list.innerHTML='';
+    if(!d.top3||d.top3.length===0){ list.innerHTML='<div style="font-size:12px;color:#94a3b8;">No results yet.</div>'; return; }
+    const medals=['🥇','🥈','🥉'];
+    const payouts=['70%','20%','10%'];
+    d.top3.forEach((w,i)=>{
+      const card=document.createElement('div'); card.style.border='1px solid #374151';card.style.borderRadius='8px';card.style.padding='10px';card.style.background='#111827';card.style.display='flex';card.style.alignItems='center';card.style.gap='10px';
+      const rank=document.createElement('div'); rank.style.fontSize='24px';rank.style.fontWeight='700';rank.textContent=medals[i]||(i+1)+'.';
+      const img=document.createElement('img'); img.src=w.imageData; img.style.width='64px';img.style.height='64px';img.style.borderRadius='6px';img.style.border='1px solid #333';img.style.imageRendering='pixelated';
+      const info=document.createElement('div'); info.style.flex='1';
+      const wonCoins = Math.floor((d.prizePool||0)*(i===0?0.7:i===1?0.2:0.1));
+      info.innerHTML='<div style="font-weight:700;font-size:14px;">'+escapeHtml(w.username)+'</div><div style="font-size:12px;color:#94a3b8;">Votes: '+w.voteCount+' &bull; Rank #'+(i+1)+' &bull; Prize: '+payouts[i]+' ('+wonCoins+' coins)</div>';
+      card.appendChild(rank);card.appendChild(img);card.appendChild(info);list.appendChild(card);
+    });
+    list.innerHTML+='<div style="margin-top:8px;font-size:12px;color:#94a3b8;">Prize pool: '+d.prizePool+' coins &bull; Total entries: '+d.totalEntries+' &bull; Total votes: '+d.totalVotes+'</div>';
+  });
+}
+
+// wire contest canvas input
+const cdCanvas=document.getElementById('contest-draw-canvas');
+let cdDown=false; let cdRightDown=false; let cdLastMouse={x:0,y:0};
+cdCanvas.addEventListener('mousedown',e=>{
+  if(!contestsDrawState)return;
+  cdLastMouse={x:e.clientX,y:e.clientY};
+  if(e.button===2){ cdRightDown=true; return; }
+  cdDown=true; cdHandle(contestsDrawState,e);
+});
+cdCanvas.addEventListener('mousemove',e=>{
+  if(!contestsDrawState)return;
+  const dx=e.clientX-cdLastMouse.x; const dy=e.clientY-cdLastMouse.y;
+  if(cdRightDown){ const s=contestsDrawState; const scale=3*s.zoom; s.camX=Math.max(0,Math.min(512,s.camX-dx/scale)); s.camY=Math.max(0,Math.min(512,s.camY-dy/scale)); cdClampCam(s); cdDraw(); }
+  else if(cdDown){ cdHandle(contestsDrawState,e); }
+  cdLastMouse={x:e.clientX,y:e.clientY};
+});
+cdCanvas.addEventListener('mouseup',e=>{
+  if(e.button===2){ cdRightDown=false; } else { cdDown=false; }
+});
+cdCanvas.addEventListener('mouseleave',()=>{ cdDown=false; cdRightDown=false; });
+cdCanvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  if(!contestsDrawState)return;
+  const s=contestsDrawState;
+  const oldZoom=s.zoom;
+  s.zoom=Math.min(8,Math.max(1,e.deltaY<0?s.zoom+1:s.zoom-1));
+  if(s.zoom!==oldZoom){ document.getElementById('cd-zoom-disp').textContent=s.zoom+'x'; cdClampCam(s); cdDraw(); }
+},{passive:false});
+function cdHandle(s,e){
+  const rect=s.canvas.getBoundingClientRect(); const halfW=256, halfH=256;
+  const x=Math.floor(((e.clientX-rect.left)-halfW)/s.zoom+s.camX);
+  const y=Math.floor(((e.clientY-rect.top)-halfH)/s.zoom+s.camY);
+  if(x<0||x>=512||y<0||y>=512) return;
+  if(s.tool==='pick'){ const c=s.pixels.get(x+','+y); if(c){ s.selectedColor=c; document.getElementById('contest-draw-colorpicker').value=c; document.getElementById('contest-draw-selcolor').textContent=c; } return; }
+  if(s.tool==='eraser'){ s.pixels.delete(x+','+y); }
+  else if(s.tool==='fill'){ cdFill(s,x,y,s.selectedColor); }
+  else { s.pixels.set(x+','+y,s.selectedColor); }
+  cdDraw();
+}
+function cdFill(s,x,y,color){
+  const start=s.pixels.get(x+','+y); if(start===color)return;
+  const stack=[[x,y]]; const visited=new Set(); visited.add(x+','+y);
+  while(stack.length){ const [cx,cy]=stack.pop(); const k=cx+','+cy; const cur=s.pixels.get(k); if(cur!==start)continue; s.pixels.set(k,color); [[cx+1,cy],[cx-1,cy],[cx,cy+1],[cx,cy-1]].forEach(([nx,ny])=>{ if(nx<0||nx>=512||ny<0||ny>=512)return; const nk=nx+','+ny; if(!visited.has(nk)&&s.pixels.get(nk)===start){visited.add(nk);stack.push([nx,ny]);} }); }
+  cdDraw();
+}
+
 function edSave(state, onSave) {
   const off = document.createElement('canvas');
   off.width = 384; off.height = 384;
@@ -4625,6 +5032,7 @@ function renderClanLogoPalette() { edRenderPalette(clanLogoState); }
 
 // Initialize editor canvas events once
 document.addEventListener('DOMContentLoaded', () => {
+  loadAchievements();
   avatarState = buildEditorState('avatar-canvas', 'avatar-palette', 'avatar', 'avatar-editor-modal', 'stencil-x-input', 'stencil-y-input', 'stencil-w-input', 'stencil-h-input', 'avatar-stencil-import');
   avatarState.stencilLockBtn = document.querySelector('#avatar-editor-modal button[onclick="toggleAvatarStencilLock()"]');
   clanLogoState = buildEditorState('clanlogo-canvas', 'clanlogo-palette', 'clanlogo', 'clan-logo-editor-modal', 'clanlogo-stencil-x-input', 'clanlogo-stencil-y-input', 'clanlogo-stencil-w-input', 'clanlogo-stencil-h-input', 'clanlogo-stencil-import');
@@ -4870,6 +5278,7 @@ function switchFriendTab(tab, el) {
   else if (tab === 'requests') loadFriendRequests();
   else if (tab === 'nearby') loadNearby();
   else if (tab === 'messages') { refreshConversations(); refreshUnreadBadge(); }
+  else if (tab === 'gifts') { loadGiftHistory(); populateGiftRecipients(); }
 }
 
 async function loadFriends() {
@@ -5018,6 +5427,130 @@ async function loadFriendRequests() {
     cont.innerHTML = html;
   } catch (e) { console.error('loadFriendRequests error:', e); }
 }
+
+// ================= PIXEL GIFTING =================
+const GIFT_PIXELS_PER_COIN = 100;
+
+async function populateGiftRecipients() {
+  const sel = document.getElementById('gift-recipient-select');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">Loading friends...</option>';
+  try {
+    const res = await fetch(API_URL + '/api/friends/list', { headers: { Authorization: 'Bearer ' + token } });
+    if (!res.ok) { sel.innerHTML = '<option value="">Error loading friends</option>'; return; }
+    const d = await res.json();
+    sel.innerHTML = '<option value="">-- Select a friend --</option>';
+    (d.friends || []).forEach(f => {
+      const opt = document.createElement('option');
+      opt.value = f.id;
+      opt.textContent = f.username + (f.online_status ? ' (online)' : '');
+      sel.appendChild(opt);
+    });
+  } catch (e) {
+    sel.innerHTML = '<option value="">Error loading friends</option>';
+  }
+}
+
+function updateCoinCost(pixels) {
+  const coins = Math.ceil(Math.max(0, pixels) / GIFT_PIXELS_PER_COIN);
+  const out = document.getElementById('coins-cost-output');
+  if (out) out.value = coins + ' coin' + (coins !== 1 ? 's' : '');
+}
+
+async function loadGiftHistory() {
+  if (!token || !currentUser) return;
+  try {
+    const res = await fetch(API_URL + '/api/users/' + currentUser.id + '/gift-history', { headers: { Authorization: 'Bearer ' + token } });
+    if (!res.ok) return;
+    const d = await res.json();
+    const cont = document.getElementById('gift-history-list');
+    if (!cont) return;
+    const list = d.gift_history || [];
+    if (list.length === 0) { cont.innerHTML = '<div class="empty-state">No gift history yet.</div>'; return; }
+    let html = '';
+    list.forEach(g => {
+      const isReceived = g.type === 'received' || g.pixels_received > 0;
+      const amount = isReceived ? g.pixels_received : g.pixels_gifted;
+      const other = isReceived ? g.giver_username : g.receiver_username;
+      html += `
+        <div class="friend-card" style="margin-bottom:6px;">
+          <div class="friend-info">
+            <div class="friend-name">${escapeHtml(other || 'Unknown')}</div>
+            <div class="friend-meta">${isReceived ? 'Received' : 'Sent'} &bull; ${amount} pixels &bull; ${g.coins_spent || 0} coin(s)</div>
+          </div>
+          ${g.message ? '<div style="font-size:11px;color:#94a3b8;">"' + escapeHtml(g.message) + '"</div>' : ''}
+          <div style="font-size:10px;color:#64748b;">${new Date(g.created_at).toLocaleString()}</div>
+        </div>
+      `;
+    });
+    cont.innerHTML = html;
+  } catch (e) { console.error('loadGiftHistory error:', e); }
+}
+
+async function sendGift() {
+  if (!token || !currentUser) return;
+  const sel = document.getElementById('gift-recipient-select');
+  const pixelsInput = document.getElementById('pixels-input');
+  const msgInput = document.getElementById('gift-message-input');
+  const resultEl = document.getElementById('gift-result');
+  const receiverId = parseInt(sel.value);
+  const pixels = parseInt(pixelsInput.value) || 100;
+  const message = msgInput.value || '';
+  if (!receiverId) { resultEl.textContent = 'Please select a recipient.'; resultEl.style.color = '#f87171'; return; }
+  if (receiverId === currentUser.id) { resultEl.textContent = 'Cannot gift yourself.'; resultEl.style.color = '#f87171'; return; }
+  if (pixels < 100) { resultEl.textContent = 'Minimum gift is 100 pixels.'; resultEl.style.color = '#f87171'; pixelsInput.value = 100; updateCoinCost(100); return; }
+  if (pixels > 5000) { resultEl.textContent = 'Maximum gift is 5000 pixels.'; resultEl.style.color = '#f87171'; return; }
+  const coins = Math.ceil(pixels / GIFT_PIXELS_PER_COIN);
+  if (currentUser.coins < coins) { resultEl.textContent = 'Not enough coins.'; resultEl.style.color = '#f87171'; return; }
+  resultEl.textContent = '';
+  try {
+    const res = await fetch(API_URL + '/api/users/' + receiverId + '/gift-pixels', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ pixels_to_gift: pixels, message })
+    });
+    const d = await res.json();
+    if (!res.ok) { resultEl.textContent = d.error || 'Failed to send gift.'; resultEl.style.color = '#f87171'; return; }
+    if (d.success) {
+      sel.selectedIndex = 0;
+      pixelsInput.value = 100;
+      msgInput.value = '';
+      updateCoinCost(100);
+      resultEl.textContent = 'Sent ' + pixels + ' pixels to a friend! 🎁';
+      resultEl.style.color = '#22c55e';
+      initSession();
+      loadGiftHistory();
+      setTimeout(() => { resultEl.textContent = ''; }, 4000);
+    }
+  } catch (e) { resultEl.textContent = 'Cannot reach server!'; resultEl.style.color = '#f87171'; }
+}
+
+// Wire up gift form controls
+(function initGiftForm() {
+  const pixelsInput = document.getElementById('pixels-input');
+  if (pixelsInput) {
+    pixelsInput.addEventListener('input', (e) => {
+      const v = parseInt(e.target.value) || 0;
+      if (v < 100) { e.target.value = 100; updateCoinCost(100); }
+      else updateCoinCost(v);
+    });
+  }
+  const sendBtn = document.getElementById('send-gift-btn');
+  if (sendBtn) sendBtn.addEventListener('click', sendGift);
+  const cancelBtn = document.getElementById('cancel-gift-btn');
+  if (cancelBtn) cancelBtn.addEventListener('click', () => {
+    const sel = document.getElementById('gift-recipient-select');
+    const pi = document.getElementById('pixels-input');
+    const mi = document.getElementById('gift-message-input');
+    const re = document.getElementById('gift-result');
+    if (sel) sel.selectedIndex = 0;
+    if (pi) { pi.value = 100; updateCoinCost(100); }
+    if (mi) mi.value = '';
+    if (re) re.textContent = '';
+  });
+  // Initialize cost display
+  updateCoinCost(100);
+})();
 
 async function loadNearby() {
   if (!token || !currentUser) return;
