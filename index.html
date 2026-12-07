@@ -683,7 +683,7 @@
 <!-- Show UI restore button (mobile, appears when HUD is hidden) -->
 <button id="show-ui-btn" style="display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:1000; background:#2563eb; color:#fff; border:none; padding:12px 24px; border-radius:8px; font-weight:700; font-size:14px; box-shadow:0 4px 12px rgba(0,0,0,0.5);" onclick="toggleHud()">Show UI</button>
 
-<!-- Server offline overlay -->
+<!-- Server offline overlay (removed — top banner used instead) -->
 <div id="offline-overlay" style="position:fixed; inset:0; z-index:9999; background:#0a0a0a; display:none; align-items:center; justify-content:center; flex-direction:column; color:#fff; font-family:system-ui,-apple-system,sans-serif;">
   <div style="text-align:center;">
     <div style="font-size:20px; font-weight:700; margin-bottom:8px;">Server Offline</div>
@@ -718,8 +718,7 @@
       <button class="secondary small" id="btn-share" onclick="copyShareLink()">Copy Link</button>
     </div>
     <div id="inspect-line" class="hint" style="display:none;"></div>
-    <div class="hint">Right-Drag: Pan | Scroll: Zoom | Left-Click: Draw/Erase Draft</div>
-    <div class="hint">Enter: Place | E: Draft Eraser | 1-0: Colors | Q: Switch Row | Tab: Hide UI</div>
+    <div id="server-status-hint" class="hint" style="color:#22c556;">🟢 Server: Online</div>
   </div>
 
   <div id="top-right" class="panel">
@@ -727,7 +726,7 @@
     <div id="tank-bar">Pixels: <span id="pixel-count">0</span> / <span id="pixel-cap">100</span></div>
     <div id="level-row">Level: <span id="level-disp">1</span> &bull; XP: <span id="xp-disp">0</span>/<span id="xp-next">50</span> &bull; Coins: <span id="coins-disp">0</span></div>
     <div id="regen-timer"></div>
-    <div id="online-counter" style="font-size:11px;color:#22c556;margin-top:3px;">🟢 Online: 0</div>
+    <div id="online-counter" style="font-size:11px;color:#22c556;margin-top:3px;cursor:pointer;" onclick="showOnlineUsers()">🟢 Online: 0</div>
     <div style="display:flex; gap:6px; flex-wrap:wrap;">
       <button id="btn-auth" onclick="openModal('auth-modal')">Login / Register</button>
       <button id="btn-blik" class="success" style="display:none;" onclick="openModal('blik-modal')">+ Buy Pixels (BLIK)</button>
@@ -1301,6 +1300,12 @@
       Only show cursors for friends (hide everyone else)
     </label>
     <p style="font-size:11px;color:#94a3b8;">Your own cursor remains the default stock pointer.</p>
+    <div style="margin-bottom:12px;"><strong>Show Offline Queue Pixels</strong></div>
+    <label style="font-size:13px; cursor:pointer; display:flex; align-items:center; gap:8px;">
+      <input type="checkbox" id="offline-queue-toggle" />
+      Show queued offline pixels on canvas (yellow=painted, red=removed)
+    </label>
+    <p style="font-size:11px;color:#94a3b8;">When enabled, pixels queued while the server was offline are drawn on canvas so you can see what will sync. Preference is saved locally.</p>
     <div style="margin-bottom:12px;"><strong>Stencil Ghost Dots</strong></div>
     <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#9ca3af;margin-bottom:4px;">
       <span style="min-width:70px;">Opacity:</span>
@@ -1379,6 +1384,116 @@ let eraserMode = false;
 const loadedChunks = new Map();
 const pendingChunks = new Set();
 const draftPixels = new Map();
+const offlineQueuedPixels = new Map(); // coord -> { color: 'CLEAR'|'#hex', type: 'add'|'remove', ts: number }
+
+// ================= OFFLINE CACHE & QUEUE =================
+let isOffline = false;
+let offlineReconnectTimer = null;
+const OFFLINE_BANNER_ID = 'offline-banner';
+const DB_NAME = 'rplace_offline_cache';
+const DB_VERSION = 1;
+let offlineDb = null;
+
+// IndexedDB for persistent chunk cache
+function initOfflineDb() {
+  if (!window.indexedDB) return;
+  const req = window.indexedDB.open(DB_NAME, DB_VERSION);
+  req.onupgradeneeded = (e) => {
+    const db = e.target.result;
+    if (!db.objectStoreNames.contains('chunks')) {
+      db.createObjectStore('chunks', { keyPath: 'key' });
+    }
+    if (!db.objectStoreNames.contains('offline_pixels')) {
+      db.createObjectStore('offline_pixels', { keyPath: 'id', autoIncrement: true });
+    }
+  };
+  req.onsuccess = (e) => { offlineDb = e.target.result; };
+  req.onerror = () => {};
+}
+
+function cacheChunkLocally(key, pixels) {
+  if (!offlineDb) return;
+  const tx = offlineDb.transaction('chunks', 'readwrite');
+  const store = tx.objectStore('chunks');
+  store.put({ key, pixels: JSON.stringify(pixels), ts: Date.now() });
+}
+
+function getCachedChunk(key) {
+  if (!offlineDb) return null;
+  return new Promise(resolve => {
+    const tx = offlineDb.transaction('chunks', 'readonly');
+    const store = tx.objectStore('chunks');
+    const req = store.get(key);
+    req.onsuccess = () => resolve(req.result ? JSON.parse(req.result.pixels) : null);
+    req.onerror = () => resolve(null);
+  });
+}
+
+function queueOfflinePixel(x, y, color) {
+  if (!offlineDb) return;
+  const tx = offlineDb.transaction('offline_pixels', 'readwrite');
+  const store = tx.objectStore('offline_pixels');
+  store.add({ x, y, color, ts: Date.now() });
+}
+
+function getQueuedOfflinePixels() {
+  if (!offlineDb) return Promise.resolve([]);
+  return new Promise(resolve => {
+    const tx = offlineDb.transaction('offline_pixels', 'readonly');
+    const store = tx.objectStore('offline_pixels');
+    const req = store.getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => resolve([]);
+  });
+}
+
+function clearQueuedOfflinePixels() {
+  if (!offlineDb) return;
+  const tx = offlineDb.transaction('offline_pixels', 'readwrite');
+  tx.objectStore('offline_pixels').clear();
+}
+
+function showOfflineBanner(show) {
+  // Red offline banner removed per user request
+}
+
+function retryServerConnection() {
+  if (ws && ws.readyState === WebSocket.OPEN) return;
+  if (offlineReconnectTimer) clearTimeout(offlineReconnectTimer);
+  connectWS();
+}
+
+async function syncOfflinePixels() {
+  if (!token || !ws || ws.readyState !== WebSocket.OPEN) return;
+  const queued = await getQueuedOfflinePixels();
+  if (!queued || queued.length === 0) return;
+  // Sort by timestamp (oldest first) so newest wins when applied in order
+  queued.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  // Send in batches of 100
+  const batchSize = 100;
+  for (let i = 0; i < queued.length; i += batchSize) {
+    const batch = queued.slice(i, i + batchSize);
+    const pixels = batch.map(p => ({ x: p.x, y: p.y, color: p.color, ts: p.ts }));
+    try {
+      const resp = await fetch(API_URL + '/api/pixels/batch-offline', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ pixels })
+      });
+      const d = await resp.json();
+      if (d.remainingPixels !== undefined && currentUser) {
+        currentUser.pixels = d.remainingPixels;
+        updateDraftUI();
+      }
+    } catch (e) {}
+  }
+  clearQueuedOfflinePixels();
+  offlineQueuedPixels.clear();
+  // Refresh visible chunks from server
+  loadedChunks.clear();
+  pendingChunks.clear();
+  needsRedraw = true;
+}
 
 // Offscreen cache: chunk key -> pre-rendered canvas (drawn once per chunk load, blitted each frame)
 const chunkCanvasCache = new Map();
@@ -1682,7 +1797,7 @@ function setTool(tool) {
 
 // Count all draft entries (both color placements and transparent wipes consume pixels)
 function placementCount() {
-  return draftPixels.size;
+  return draftPixels.size + (showOfflineQueuePixels ? offlineQueuedPixels.size : 0);
 }
 
 
@@ -1945,13 +2060,27 @@ async function fetchChunk(cx, cy) {
   if (activeFetches >= 6) return;
   pendingChunks.add(key);
   try {
+    // Try local cache first
+    const cached = await getCachedChunk(key);
+    if (cached) {
+      const map = new Map();
+      for (const p of cached) map.set(p.x + ',' + p.y, p);
+      loadedChunks.set(key, map);
+      invalidateChunk(cx, cy);
+      pendingChunks.delete(key);
+      return;
+    }
     const res = await fetch(API_URL + '/api/chunk/' + cx + '/' + cy);
     const data = await res.json();
     const map = new Map();
-    for (const p of data.pixels) map.set(p.x + ',' + y, p);
+    for (const p of data.pixels) map.set(p.x + ',' + p.y, p);
     loadedChunks.set(key, map);
+    cacheChunkLocally(key, data.pixels);
     invalidateChunk(cx, cy);
   } catch (e) {
+    // If offline, show banner
+    if (!isOffline) { isOffline = true; showOfflineBanner(true); }
+    document.getElementById('server-status-hint').textContent = '🔴 Server: Offline';
   } finally {
     pendingChunks.delete(key);
   }
@@ -2094,6 +2223,42 @@ function render() {
           ctx.setLineDash([]);
         }
       }
+    }
+  }
+
+  // Offline queued pixels (painted/removed while server was down)
+  if (showOfflineQueuePixels && offlineQueuedPixels.size > 0) {
+    const clearFill = canvasTheme === 'light' ? '#ffffff' : '#292945';
+    const byType = new Map();
+    for (const [coord, q] of offlineQueuedPixels.entries()) {
+      const t = q.type;
+      if (!byType.has(t)) byType.set(t, []);
+      byType.get(t).push({ coord, q });
+    }
+    ctx.lineWidth = 1;
+    ctx.setLineDash([]);
+    for (const [t, entries] of byType) {
+      if (t === 'add') {
+        ctx.fillStyle = '#fbbf24'; // yellow fill
+        ctx.strokeStyle = '#a16207'; // dark yellow outline
+      } else {
+        ctx.fillStyle = clearFill;
+        ctx.strokeStyle = '#dc2626'; // red outline
+        ctx.setLineDash([4, 4]);
+      }
+      for (const { coord } of entries) {
+        const [px, py] = coord.split(',').map(Number);
+        const x0 = Math.floor((px - camX) * zoom + halfW);
+        const y0 = Math.floor((py - camY) * zoom + halfH);
+        const x1 = Math.floor((px + 1 - camX) * zoom + halfW);
+        const y1 = Math.floor((py + 1 - camY) * zoom + halfH);
+        const w = Math.max(0, x1 - x0), h = Math.max(0, y1 - y0);
+        if (t === 'add') {
+          ctx.fillRect(x0, y0, w, h);
+        }
+        ctx.strokeRect(x0 + 0.5, y0 + 0.5, Math.max(0, w - 1), Math.max(0, h - 1));
+      }
+      ctx.setLineDash([]);
     }
   }
 
@@ -2481,8 +2646,8 @@ window.addEventListener('mousemove', e => {
         });
       }
     } else if (stencilDrag) {
-      activeStencil.x = Math.round(Math.max(0, Math.min(CANVAS_SIZE - activeStencil.width, activeStencil.x + worldDx)));
-      activeStencil.y = Math.round(Math.max(0, Math.min(CANVAS_SIZE - activeStencil.height, activeStencil.y + worldDy)));
+      activeStencil.x = Math.max(0, Math.min(CANVAS_SIZE - activeStencil.width, activeStencil.x + worldDx));
+      activeStencil.y = Math.max(0, Math.min(CANVAS_SIZE - activeStencil.height, activeStencil.y + worldDy));
       stencilCacheDirty = true;
     }
     stencilLastMouse = { x: e.clientX, y: e.clientY };
@@ -2510,8 +2675,8 @@ window.addEventListener('mousemove', e => {
     } else if (textStencilDrag) {
       const tw = Math.max(activeTextStencil.width || 100, 40);
       const th = Math.max(activeTextStencil.height || 30, 12);
-      activeTextStencil.x = Math.round(Math.max(0, Math.min(CANVAS_SIZE - tw, activeTextStencil.x + worldDx)));
-      activeTextStencil.y = Math.round(Math.max(0, Math.min(CANVAS_SIZE - th, activeTextStencil.y + worldDy)));
+      activeTextStencil.x = Math.max(0, Math.min(CANVAS_SIZE - tw, activeTextStencil.x + worldDx));
+      activeTextStencil.y = Math.max(0, Math.min(CANVAS_SIZE - th, activeTextStencil.y + worldDy));
       if (token) {
         fetch(API_URL + '/api/text/' + activeTextStencil.id, {
           method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
@@ -2742,7 +2907,7 @@ function clearDraft() {
 }
 
 function confirmDraft() {
-  if (!ws || ws.readyState !== WebSocket.OPEN || draftPixels.size === 0) return;
+  if (draftPixels.size === 0) return;
   const pixels = [];
   for (const [coord, color] of draftPixels.entries()) {
     const [x, y] = coord.split(',').map(Number);
@@ -2769,6 +2934,21 @@ function confirmDraft() {
         }
       }
     }
+  }
+  if (!ws || ws.readyState !== WebSocket.OPEN) {
+    // Queue for offline sync
+    for (const p of pixels) {
+      queueOfflinePixel(p.x, p.y, p.color);
+      const coord = p.x + ',' + p.y;
+      offlineQueuedPixels.set(coord, { color: p.color, type: p.color === 'CLEAR' ? 'remove' : 'add', ts: Date.now() });
+    }
+    draftPixels.clear();
+    undoStack.length = 0;
+    redoStack.length = 0;
+    if (activeStencil || activeTextStencil) stencilCacheDirty = true;
+    updateDraftUI();
+    toast('Queued ' + pixels.length + ' pixel(s) for sync when server is back online.');
+    return;
   }
   ws.send(JSON.stringify({ type: 'PLACE_BATCH', token, pixels }));
   draftPixels.clear();
@@ -2939,6 +3119,11 @@ function connectWS() {
   const wsUrl = API_URL.replace(/^http/, 'ws');
   ws = new WebSocket(wsUrl);
   ws.onopen = () => {
+    isOffline = false;
+    showOfflineBanner(false);
+    document.getElementById('server-status-hint').textContent = '🟢 Server: Online';
+    if (offlineReconnectTimer) { clearTimeout(offlineReconnectTimer); offlineReconnectTimer = null; }
+    syncOfflinePixels();
     if (currentUser && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify({ type: 'CHAT_HISTORY', token, roomId: currentRoom }));
     }
@@ -3003,6 +3188,12 @@ function connectWS() {
       alert(msg.error);
     } else if (msg.type === 'ONLINE_COUNT') {
       document.getElementById('online-counter').textContent = '🟢 Online: ' + msg.count;
+    } else if (msg.type === 'ONLINE_USERS') {
+      window._onlineUsers = msg.users || [];
+      document.getElementById('online-counter').textContent = '🟢 Online: ' + msg.users.length;
+      if (onlineUsersModal && document.body.contains(onlineUsersModal) && onlineUsersModal.style.display !== 'none') {
+        renderOnlineUsersList();
+      }
     } else if (msg.type === 'CURSOR_POSITION' && msg.userId && showOtherCursors && currentUser) {
       // Live cursor position broadcast from another user
       if (msg.userId === currentUser.id) return;
@@ -3048,6 +3239,17 @@ function connectWS() {
         const thud = document.getElementById('stencil-text-hud');
         if (thud) thud.style.display = 'none';
       }
+    } else if (msg.type === 'STENCIL_DELETED') {
+      savedStencils = savedStencils.filter(s => String(s.id) !== String(msg.id));
+      if (activeStencil && String(activeStencil.id) === String(msg.id)) {
+        activeStencil = null;
+        stencilPlacing = false;
+        const hudEl = document.getElementById('stencil-top-hud');
+        if (hudEl) hudEl.style.display = 'none';
+        const badgeEl = document.getElementById('stencil-badge');
+        if (badgeEl) badgeEl.style.display = 'none';
+      }
+      renderStencilList();
     } else if (msg.type === 'CLAN_STENCIL_UPDATED') {
       if (!currentUser || String(msg.clanId) !== String(currentUser.clanId)) return;
       const d = msg.stencil;
@@ -3124,7 +3326,12 @@ function connectWS() {
       }
     }
   };
-  ws.onclose = () => setTimeout(connectWS, 3000);
+  ws.onclose = () => {
+    isOffline = true;
+    showOfflineBanner(true);
+    document.getElementById('server-status-hint').textContent = '🔴 Server: Offline';
+    setTimeout(connectWS, 3000);
+  };
 }
 
 async function fetchConfig() {
@@ -3148,14 +3355,14 @@ async function checkServerHealth() {
     consecutiveHealthFails = 0;
     const wasOnline = serverOnline;
     serverOnline = res.ok;
-    const overlay = document.getElementById('offline-overlay');
     const status = document.getElementById('offline-status');
+    const hint = document.getElementById('server-status-hint');
     if (!serverOnline) {
-      overlay.style.display = 'flex';
       status.textContent = 'Server unreachable — retrying in 5s…';
+      hint.textContent = '🔴 Server: Offline';
     } else {
-      overlay.style.display = 'none';
       status.textContent = 'Server online.';
+      hint.textContent = '🟢 Server: Online';
       if (!wasOnline && !wsReconnectScheduled) {
         wsReconnectScheduled = true;
         setTimeout(() => {
@@ -3168,8 +3375,8 @@ async function checkServerHealth() {
     consecutiveHealthFails++;
     if (consecutiveHealthFails >= 3) {
       serverOnline = false;
-      document.getElementById('offline-overlay').style.display = 'flex';
       document.getElementById('offline-status').textContent = 'Server unreachable — retrying in 5s…';
+      document.getElementById('server-status-hint').textContent = '🔴 Server: Offline';
     }
   }
 }
@@ -3441,8 +3648,8 @@ function renderStencilList() {
     const div = document.createElement('div');
     div.className = 'stencil-item' + (activeStencil && activeStencil.id === s.id ? ' selected' : '');
     div.onclick = () => { selectStencil(idx); };
-    const dotColor = s.sampledPixels && s.sampledPixels[0] ? s.sampledPixels[0].color : '#fff';
-    div.innerHTML = `<span class="stencil-dot-preview" style="background:${dotColor}"></span>${s.name} (${s.width}x${s.height}) ${s.fileName ? '<span style="color:#64748b;font-size:10px;margin-left:6px;">[server]</span>' : ''}`;
+    const     dotColor = s.sampledPixels && s.sampledPixels[0] ? s.sampledPixels[0].color : '#fff';
+    div.innerHTML = `<span class="stencil-dot-preview" style="background:${dotColor}"></span>${s.name} (${s.width}x${s.height}) ${s.fileName ? '<span style="color:#64748b;font-size:10px;margin-left:6px;">[server]</span>' : ''}<button class="secondary small" style="float:right;margin-left:6px;" onclick="event.stopPropagation(); deleteStencil('${s.id}')">×</button>`;
     cont.appendChild(div);
   });
   // Render text stencils below image stencils
@@ -3457,7 +3664,7 @@ function renderStencilList() {
       div.style.fontSize = '11px';
       div.onclick = () => { selectTextStencil(ts); };
       const preview = (ts.text_content || '').slice(0, 20) + (ts.text_content.length > 20 ? '...' : '');
-      div.innerHTML = `<span class="stencil-dot-preview" style="background:${ts.color || '#fff'}"></span>📝 "${preview}" (${ts.x},${ts.y})`;
+      div.innerHTML = `<span class="stencil-dot-preview" style="background:${ts.color || '#fff'}"></span>📝 "${preview}" (${ts.x},${ts.y})<button class="secondary small" style="float:right;margin-left:6px;" onclick="event.stopPropagation(); deleteTextStencil('${ts.id}')">×</button>`;
       cont.appendChild(div);
     });
   }
@@ -3736,30 +3943,18 @@ function canvasToDataURL(img, w, h) {
   octx.drawImage(img, 0, 0, w, h);
   return off.toDataURL();
 }
-function deleteStencil() {
-  if (!activeStencil && !activeTextStencil) return;
-  if (activeTextStencil) {
+function deleteStencil(id) {
+  if (!id && !activeStencil && !activeTextStencil) return;
+  if (activeTextStencil && (!id || String(activeTextStencil.id) === String(id))) {
     deleteActiveTextStencil();
     return;
   }
+  const targetId = id || activeStencil.id;
+  const target = savedStencils.find(s => String(s.id) === String(targetId));
   // Clan stencil is a read-only guide: just hide it, never delete from server
-  if (activeStencil.isClanStencil) {
-    activeStencil = null;
-    stencilPlacing = false;
-    stencilPlacedPixels.clear();
-    lastActiveStencilId = null;
-    try { localStorage.removeItem('last_active_stencil'); } catch (e) {}
-    document.getElementById('stencil-top-hud').style.display = 'none';
-    document.getElementById('stencil-badge').style.display = 'none';
-    renderStencilList();
-    return;
-  }
-  if (activeStencil.id && activeStencil.fileName) {
-    fetch(API_URL + '/api/stencils/' + activeStencil.id, {
-      method: 'DELETE',
-      headers: { 'Authorization': 'Bearer ' + token }
-    }).then(r => r.json()).then(() => {
-      savedStencils = savedStencils.filter(s => s.id !== activeStencil.id);
+  if (target && target.isClanStencil) {
+    savedStencils = savedStencils.filter(s => String(s.id) !== String(targetId));
+    if (activeStencil && String(activeStencil.id) === String(targetId)) {
       activeStencil = null;
       stencilPlacing = false;
       stencilPlacedPixels.clear();
@@ -3767,19 +3962,27 @@ function deleteStencil() {
       try { localStorage.removeItem('last_active_stencil'); } catch (e) {}
       document.getElementById('stencil-top-hud').style.display = 'none';
       document.getElementById('stencil-badge').style.display = 'none';
-      renderStencilList();
-    });
-  } else {
-    savedStencils = savedStencils.filter(s => s.id !== activeStencil.id);
-    saveStencilsToLocal();
-    activeStencil = null;
-    stencilPlacing = false;
-    stencilPlacedPixels.clear();
-    lastActiveStencilId = null;
-    try { localStorage.removeItem('last_active_stencil'); } catch (e) {}
-    document.getElementById('stencil-top-hud').style.display = 'none';
-    document.getElementById('stencil-badge').style.display = 'none';
+    }
     renderStencilList();
+    return;
+  }
+  if (targetId) {
+    fetch(API_URL + '/api/stencils/' + targetId, {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer ' + token }
+    }).then(r => r.json()).then(() => {
+      savedStencils = savedStencils.filter(s => String(s.id) !== String(targetId));
+      if (activeStencil && String(activeStencil.id) === String(targetId)) {
+        activeStencil = null;
+        stencilPlacing = false;
+        stencilPlacedPixels.clear();
+        lastActiveStencilId = null;
+        try { localStorage.removeItem('last_active_stencil'); } catch (e) {}
+        document.getElementById('stencil-top-hud').style.display = 'none';
+        document.getElementById('stencil-badge').style.display = 'none';
+      }
+      renderStencilList();
+    }).catch(() => {});
   }
 }
 // ================= TEXT TOOL =================
@@ -4020,8 +4223,16 @@ function fetchTextStencils() {
     }).catch(() => {});
 }
 function deleteTextStencil(id) {
+  if (!confirm('Delete this text stencil?')) return;
+  try {
+    fetch(API_URL + '/api/text/' + id, {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer ' + token }
+    }).catch(() => {});
+  } catch (e) {}
   textStencils = textStencils.filter(s => s.id !== id);
   if (activeTextStencil && activeTextStencil.id === id) activeTextStencil = null;
+  renderStencilList();
 }
 async function deleteActiveTextStencil() {
   if (!activeTextStencil) return;
@@ -5315,6 +5526,39 @@ function createBadgeToastContainer() {
   return div;
 }
 
+let onlineUsersModal = null;
+
+function showOnlineUsers() {
+  if (onlineUsersModal && document.body.contains(onlineUsersModal)) {
+    onlineUsersModal.style.display = 'flex';
+    renderOnlineUsersList();
+    return;
+  }
+  onlineUsersModal = document.createElement('div');
+  onlineUsersModal.className = 'modal-bg';
+  onlineUsersModal.style.display = 'flex';
+  onlineUsersModal.innerHTML = '<div class="modal" style="width:340px;max-width:90vw;"><h2 id="online-users-title" style="margin-top:0;">🟢 Online Users (0)</h2><div id="online-users-list" style="max-height:300px;overflow-y:auto;"></div><button class="secondary" style="width:100%;margin-top:10px;" onclick="closeOnlineUsersModal()">Close</button></div>';
+  onlineUsersModal.onclick = (e) => { if (e.target === onlineUsersModal) closeOnlineUsersModal(); };
+  document.body.appendChild(onlineUsersModal);
+  renderOnlineUsersList();
+}
+
+function closeOnlineUsersModal() {
+  if (onlineUsersModal) onlineUsersModal.style.display = 'none';
+}
+
+function renderOnlineUsersList() {
+  const users = window._onlineUsers || [];
+  const title = document.getElementById('online-users-title');
+  const list = document.getElementById('online-users-list');
+  if (title) title.textContent = '🟢 Online Users (' + users.length + ')';
+  if (!list) return;
+  list.innerHTML = users.map(u => {
+    const me = currentUser && u.id === currentUser.id ? ' (you)' : '';
+    return '<div style="padding:6px 10px;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center;"><span>' + escapeHtml(u.username) + '</span><span style="font-size:10px;color:#64748b;">ID ' + u.id + me + '</span></div>';
+  }).join('');
+}
+
 function loadChatRooms() {
   fetch(API_URL + '/api/chat/rooms', { headers: { Authorization: 'Bearer ' + token } })
     .then(r => r.json()).then(d => {
@@ -5456,6 +5700,7 @@ let unreadMessageCount = 0;
 // ================= CURSOR SYSTEM (other users) =================
 let showOtherCursors = localStorage.getItem('showOtherCursors') !== 'false';
 let onlyFriendsCursors = localStorage.getItem('onlyFriendsCursors') === 'true';
+let showOfflineQueuePixels = localStorage.getItem('showOfflineQueuePixels') !== 'false';
 let remoteCursors = new Map(); // userId -> {id, username, x, y, avatarData, role}
 let cursorAvatarCache = new Map(); // url -> {img, loaded}
 let cursorRefreshTimer = null;
@@ -6049,6 +6294,14 @@ function initCursorSettings() {
       refreshRemoteCursors();
     };
   }
+  const queueToggle = document.getElementById('offline-queue-toggle');
+  if (queueToggle) {
+    queueToggle.checked = showOfflineQueuePixels;
+    queueToggle.onchange = () => {
+      showOfflineQueuePixels = queueToggle.checked;
+      localStorage.setItem('showOfflineQueuePixels', showOfflineQueuePixels);
+    };
+  }
 }
 
 // Refresh friends list periodically so pings update positions
@@ -6308,6 +6561,7 @@ function initStampTool() {
 }
 
 function initApp() {
+  try { initOfflineDb(); } catch (e) { console.error('initOfflineDb error:', e); }
   try { renderPalette(); } catch (e) { console.error('renderPalette error:', e); }
   try { resize(); } catch (e) { console.error('resize error:', e); }
   try { initSession(); } catch (e) { console.error('initSession error:', e); }
@@ -6342,6 +6596,7 @@ function initApp() {
   setInterval(() => {
     try {
       if (!currentUser) return;
+      if (isOffline) return;
       const timerEl = document.getElementById('regen-timer');
     if (currentUser.pixels >= currentUser.maxCap) {
       timerEl.textContent = currentUser.pixels > currentUser.maxCap ? 'Bonus pixels active!' : 'Tank Full';
