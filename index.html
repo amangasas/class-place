@@ -663,21 +663,93 @@
     body:not(.phone-mode) .phone-only { display: none !important; }
     body.phone-mode .pc-only { display: none !important; }
 
-    /* Phone Mode: compact profile modal */
-    body.phone-mode #profile-modal .modal { width: 92vw !important; max-width: 92vw !important; padding: 10px !important; }
-    body.phone-mode #profile-modal h2 { font-size: 14px !important; margin: 0 0 8px 0 !important; }
-    body.phone-mode #profile-avatar { width: 48px !important; height: 48px !important; margin: 0 auto 6px !important; }
-    body.phone-mode #profile-modal .profile-stat { font-size: 11px !important; margin: 2px 0 !important; padding: 2px 0 !important; }
-    body.phone-mode #profile-modal .profile-stat span { font-size: 11px !important; }
-    body.phone-mode #profile-modal .profile-stat .val { font-size: 10px !important; }
-    body.phone-mode #profile-modal .profile-stat:not(:first-child) { margin-top: 1px !important; }
-    body.phone-mode #profile-modal #profile-invite-section { margin-top: 8px !important; padding-top: 6px !important; }
-    body.phone-mode #profile-modal #profile-invite-section p { font-size: 10px !important; margin: 2px 0 !important; }
-    body.phone-mode #profile-modal button { font-size: 11px !important; padding: 6px !important; margin: 4px 0 !important; width: 100% !important; }
-    body.phone-mode #profile-modal #profile-badges-section { margin-top: 8px !important; }
-    body.phone-mode #profile-modal #profile-badges-section > div { font-size: 11px !important; margin-bottom: 4px !important; }
-    body.phone-mode #profile-modal #profile-badges-grid { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 4px !important; }
-    body.phone-mode #profile-badges-grid .badge { font-size: 10px !important; padding: 4px !important; }
+    /* Phone Mode: top-left coords */
+    body.phone-mode #top-left-phone {
+      position: fixed !important; top: 8px !important; left: 8px !important; right: 8px !important;
+      padding: 6px 10px !important; font-size: 11px !important; border-radius: 8px !important;
+      z-index: 50 !important; background: rgba(15,23,42,0.85) !important;
+    }
+    body.phone-mode #top-left-phone .coords-row { flex-direction: column !important; gap: 2px !important; align-items: flex-start !important; }
+
+    /* Phone Mode: top-right panel */
+    body.phone-mode #top-right-phone {
+      position: fixed !important; top: 52px !important; left: 8px !important; right: 8px !important;
+      padding: 6px 10px !important; font-size: 10px !important; border-radius: 8px !important;
+      z-index: 50 !important; flex-direction: column !important; gap: 3px !important;
+      align-items: flex-start !important; background: rgba(15,23,42,0.85) !important;
+    }
+    body.phone-mode #top-right-phone > div:first-child { width: 100%; }
+    body.phone-mode #user-info-phone { font-size: 11px !important; font-weight: 700; width: 100%; margin-bottom: 4px; align-self: flex-start !important; }
+    body.phone-mode #tank-bar-phone, body.phone-mode #level-row-phone, body.phone-mode #regen-timer-phone { font-size: 10px !important; margin: 1px 0; width: 100%; align-self: flex-start !important; }
+    body.phone-mode #online-counter-phone { font-size: 9px !important; margin-left: 6px; display: inline; vertical-align: middle; }
+    body.phone-mode #top-right-phone .top-right-btns-phone { width: auto !important; max-width: none !important; flex-direction: column !important; gap: 3px !important; justify-content: flex-start !important; overflow-y: auto !important; max-height: 70px; align-self: flex-start !important; }
+    body.phone-mode #top-right-phone .top-right-btns-phone .secondary { padding: 3px 6px !important; font-size: 9px !important; min-width: auto; text-align: center; white-space: nowrap; width: auto !important; }
+
+    /* Phone Mode: bottom dock */
+    body.phone-mode #mode-bar-phone {
+      position: fixed !important; bottom: 8px !important; left: 8px !important; right: 8px !important;
+      transform: none !important; gap: 4px !important; padding: 6px 8px !important; z-index: 45 !important;
+      display: flex !important; justify-content: center !important; background: rgba(15,23,42,0.85) !important; border-radius: 8px !important;
+    }
+    body.phone-mode #mode-bar-phone .mode-btn { padding: 8px 12px !important; font-size: 11px !important; flex: 1; text-align: center; border: 2px solid #374151; }
+
+    body.phone-mode #tool-bar-phone {
+      position: fixed !important; bottom: 62px !important; left: 8px !important; right: 8px !important;
+      transform: none !important; gap: 4px !important; padding: 5px 8px !important; z-index: 45 !important;
+      flex-wrap: wrap !important; justify-content: center !important; background: rgba(15,23,42,0.85) !important; border-radius: 8px !important;
+    }
+    body.phone-mode #tool-bar-phone .tool-btn { min-width: 60px; padding: 6px 3px !important; font-size: 10px !important; text-align: center; }
+    body.phone-mode #tool-bar-phone label { font-size: 9px !important; margin-right: 4px !important; }
+    body.phone-mode #tool-bar-phone input { width: auto; margin: 0 3px; }
+
+    body.phone-mode #draft-controls-phone {
+      position: fixed !important; bottom: 118px !important; left: 8px !important; right: 8px !important;
+      transform: none !important; gap: 4px !important; padding: 5px 8px !important; z-index: 45 !important;
+      flex-wrap: wrap !important; justify-content: center !important; background: rgba(15,23,42,0.85) !important; border-radius: 8px !important;
+    }
+    body.phone-mode #draft-controls-phone.active { display: flex !important; }
+    body.phone-mode #draft-controls-phone .secondary { padding: 5px 10px !important; font-size: 10px !important; min-width: 80px; text-align: center; }
+
+    /* Phone Mode: mobile dpad */
+    body.phone-mode #mobile-dpad {
+      position: fixed !important; right: 8px !important; bottom: 148px !important; transform: none !important;
+      left: auto !important; top: auto !important; display: flex !important; z-index: 35 !important;
+      flex-direction: column !important; align-items: center !important; gap: 3px !important;
+      background: rgba(15,23,42,0.85) !important; padding: 6px !important; border-radius: 8px !important;
+    }
+    body.phone-mode #mobile-dpad > div { display: flex !important; gap: 3px !important; }
+    body.phone-mode .dpad-btn { width: 30px !important; height: 30px !important; font-size: 14px !important; }
+
+    /* Phone Mode: palette on left edge below top-left */
+    body.phone-mode #palette-panel-phone {
+      position: fixed !important; left: 8px !important; top: 130px !important; transform: none !important;
+      right: auto !important; bottom: auto !important; width: auto !important; max-width: none !important;
+      height: auto !important; padding: 6px !important; display: flex !important; flex-direction: column !important;
+      align-items: center !important; gap: 4px !important; z-index: 30 !important; background: rgba(15,23,42,0.85) !important; border-radius: 8px !important;
+    }
+    body.phone-mode #palette-panel-phone .palette-header { display: none !important; }
+    body.phone-mode #palette-swatches-wrap-phone { display: flex !important; flex-direction: column !important; gap: 4px !important; }
+    body.phone-mode #row-builtin-phone, body.phone-mode #row-custom-phone {
+      display: flex !important; flex-direction: column !important; flex-wrap: nowrap !important;
+      width: 30px !important; height: auto !important; overflow-y: auto !important; overflow-x: hidden !important; gap: 3px !important;
+    }
+    body.phone-mode #row-builtin-phone .swatch, body.phone-mode #row-custom-phone .swatch {
+      width: 28px !important; height: 28px !important; min-width: 28px !important; min-height: 28px !important;
+      flex-shrink: 0 !important;
+    }
+
+    /* Phone Mode: hide desktop-only elements */
+    body.phone-mode #stencil-top-hud { display: none !important; }
+    body.phone-mode #stencil-dim-label { display: none !important; }
+    body.phone-mode #stencil-text-hud { display: none !important; }
+    body.phone-mode #show-ui-btn { bottom: 12px !important; padding: 10px 18px !important; font-size: 13px !important; }
+
+    /* Phone Mode: modals fit screen */
+    body.phone-mode .modal-bg.open { align-items: flex-start !important; padding-top: 20px !important; padding-bottom: 20px !important; overflow-y: auto !important; }
+    body.phone-mode .modal { width: 94vw !important; max-width: 94vw !important; max-height: 88vh !important; overflow-y: auto !important; margin: 0 auto !important; }
+
+    /* Phone Mode: canvas fills available space behind UI */
+    body.phone-mode #canvas { width: 100vw !important; height: 100vh !important; display: block !important; }
 
     @media (max-width: 768px) {
       #palette-panel {
@@ -1776,6 +1848,14 @@ let viewingOwnProfile = false; // whether current modal shows own profile
 
 // Mobile detection
 let isMobile = localStorage.getItem('phoneMode') === 'true';
+// Auto-detect mobile on first visit
+if (!localStorage.getItem('phoneMode') && /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+  isMobile = true;
+  localStorage.setItem('phoneMode', 'true');
+}
+if (isMobile) {
+  location.href = '/phone-index.html';
+}
 
 // Chat dedup
 let seenChatIds = new Set();
@@ -1861,29 +1941,39 @@ function toggleEraser(forceState) {
 function renderPalette() {
   const r0 = document.getElementById('row-builtin');
   const r1 = document.getElementById('row-custom');
-  r0.innerHTML = '';
-  r1.innerHTML = '';
-  r0.className = 'swatch-row' + (!eraserMode && activeRow === 0 ? ' row-active' : '');
-  r1.className = 'swatch-row' + (!eraserMode && activeRow === 1 ? ' row-active' : '');
-  document.getElementById('active-row-label').textContent = eraserMode ? 'Eraser Active' : (activeRow === 0 ? 'Built-in' : 'Custom');
+  const r0p = document.getElementById('row-builtin-phone');
+  const r1p = document.getElementById('row-custom-phone');
+  if (r0) r0.innerHTML = '';
+  if (r1) r1.innerHTML = '';
+  if (r0p) r0p.innerHTML = '';
+  if (r1p) r1p.innerHTML = '';
+  if (r0) r0.className = 'swatch-row' + (!eraserMode && activeRow === 0 ? ' row-active' : '');
+  if (r1) r1.className = 'swatch-row' + (!eraserMode && activeRow === 1 ? ' row-active' : '');
+  if (r0p) r0p.className = 'swatch-row' + (!eraserMode && activeRow === 0 ? ' row-active' : '');
+  if (r1p) r1p.className = 'swatch-row' + (!eraserMode && activeRow === 1 ? ' row-active' : '');
+  const al = document.getElementById('active-row-label');
+  if (al) al.textContent = eraserMode ? 'Eraser Active' : (activeRow === 0 ? 'Built-in' : 'Custom');
   // On mobile show fewer default colors (5 instead of 16)
   const builtinLimit = isMobile ? 5 : BUILTIN_COLORS.length;
   const customLimit = isMobile ? 5 : customColors.length;
-  for (let i = 0; i < builtinLimit; i++) {
-    let color = BUILTIN_COLORS[i];
-    if (i === builtinLimit - 1) color = 'transparent'; // last slot is blank/transparent
-    r0.appendChild(createSwatch(color, i, 0));
-  }
-  for (let i = 0; i < customLimit; i++) {
-    const el = createSwatch(customColors[i], i, 1);
-    el.oncontextmenu = (e) => {
-      e.preventDefault();
-      editingCustomIndex = i;
-      const picker = document.getElementById('hidden-picker');
-      picker.value = customColors[i];
-      picker.click();
-    };
-    r1.appendChild(el);
+  const targets = isMobile ? [[r0p, 0], [r1p, 1]] : [[r0, 0], [r1, 1]];
+  for (const [target, row] of targets) {
+    if (!target) continue;
+    for (let i = 0; i < (row === 0 ? builtinLimit : customLimit); i++) {
+      let color = row === 0 ? BUILTIN_COLORS[i] : customColors[i];
+      if (i === (row === 0 ? builtinLimit : customLimit) - 1) color = 'transparent';
+      const el = createSwatch(color, i, row);
+      if (row === 1) {
+        el.oncontextmenu = (e) => {
+          e.preventDefault();
+          editingCustomIndex = i;
+          const picker = document.getElementById('hidden-picker');
+          picker.value = customColors[i];
+          picker.click();
+        };
+      }
+      target.appendChild(el);
+    }
   }
 }
 function createSwatch(color, index, row) {
@@ -1959,21 +2049,46 @@ function zoomCamera(delta) {
 }
 
 // Show mobile D-pad on touch-capable devices
+function setOnlineCountText(count) {
+  const t = '🟢 Online: ' + count;
+  const c1 = document.getElementById('online-counter');
+  const c2 = document.getElementById('online-counter-phone');
+  if (c1) c1.textContent = t;
+  if (c2) c2.textContent = t;
+}
+function setOnlineCounterStyle(style) {
+  const c1 = document.getElementById('online-counter');
+  const c2 = document.getElementById('online-counter-phone');
+  if (c1) c1.style.display = style;
+  if (c2) c2.style.display = style;
+}
+function setElText(id, text) {
+  const e1 = document.getElementById(id);
+  const e2 = document.getElementById(id + '-phone');
+  if (e1) e1.textContent = text;
+  if (e2) e2.textContent = text;
+}
+function setElHtml(id, html) {
+  const e1 = document.getElementById(id);
+  const e2 = document.getElementById(id + '-phone');
+  if (e1) e1.innerHTML = html;
+  if (e2) e2.innerHTML = html;
+}
+function setElStyle(id, style) {
+  const e1 = document.getElementById(id);
+  const e2 = document.getElementById(id + '-phone');
+  if (e1) e1.style.display = style;
+  if (e2) e2.style.display = style;
+}
+
 function detectMobile() {
   const dpad = document.getElementById('mobile-dpad');
   if (isMobile) {
     document.body.classList.add('phone-mode');
     if (dpad) dpad.style.display = 'flex';
-    // Remove PC-only elements, rename phone-only IDs to match PC IDs
-    document.querySelectorAll('.pc-only').forEach(el => el.remove());
-    document.querySelectorAll('.phone-only').forEach(el => {
-      const newId = el.id.replace('-phone', '');
-      if (newId !== el.id) el.id = newId;
-    });
   } else {
     document.body.classList.remove('phone-mode');
-    // Remove phone-only elements
-    document.querySelectorAll('.phone-only').forEach(el => el.remove());
+    if (dpad) dpad.style.display = 'none';
   }
 }
 
@@ -3086,15 +3201,18 @@ function applyToolAtMouse(clientX, clientY) {
 
 function updateDraftUI() {
   const bar = document.getElementById('draft-controls');
+  const barp = document.getElementById('draft-controls-phone');
   if (draftPixels.size > 0) {
-    bar.classList.add('active');
-    document.getElementById('draft-label').textContent = 'Draft: ' + draftPixels.size + ' pixel(s)';
+    if (bar) bar.classList.add('active');
+    if (barp) barp.classList.add('active');
+    setElText('draft-label', 'Draft: ' + draftPixels.size + ' pixel(s)');
   } else {
-    bar.classList.remove('active');
+    if (bar) bar.classList.remove('active');
+    if (barp) barp.classList.remove('active');
     if (eraserMode) toggleEraser(false);
   }
   if (currentUser) {
-    document.getElementById('pixel-count').textContent = remainingAvailablePixels();
+    setElText('pixel-count', remainingAvailablePixels());
   }
 }
 
@@ -3239,24 +3357,24 @@ function updateHUD() {
     document.getElementById('btn-leaderboard').style.display = 'none';
     document.getElementById('btn-contests').style.display = 'none';
     const ct = document.getElementById('chat-toggle'); if (ct) ct.style.display = 'none';
-    document.getElementById('online-counter').style.display = 'none';
+    setElStyle('online-counter', 'none');
     return;
   }
   const vipChip = currentUser.role === 'vip' || currentUser.role === 'premium' || currentUser.role === 'admin' || currentUser.role === 'owner' ? '<span class="vip-chip">' + (currentUser.role === 'owner' ? 'OWNER' : currentUser.role === 'admin' ? 'ADMIN' : currentUser.role === 'premium' ? 'PREMIUM' : 'VIP') + '</span>' : '';
-  document.getElementById('user-info').innerHTML = 'Logged in as: <strong style="color:' + (currentUser.nameColor || '#fff') + ';">' + currentUser.username + '</strong> (#' + currentUser.id + ')' + vipChip;
-  document.getElementById('pixel-count').textContent = remainingAvailablePixels();
-  document.getElementById('pixel-cap').textContent = currentUser.maxCap;
-  document.getElementById('level-row').style.display = 'block';
-  document.getElementById('level-disp').textContent = currentUser.level;
-  document.getElementById('xp-disp').textContent = currentUser.xp;
-  document.getElementById('xp-next').textContent = currentUser.level * CFG.XP_PER_LEVEL;
-  document.getElementById('coins-disp').textContent = currentUser.coins;
+  setElHtml('user-info', 'Logged in as: <strong style="color:' + (currentUser.nameColor || '#fff') + ';">' + currentUser.username + '</strong> (#' + currentUser.id + ')' + vipChip);
+  setElText('pixel-count', remainingAvailablePixels());
+  setElText('pixel-cap', currentUser.maxCap);
+  setElStyle('level-row', 'block');
+  setElText('level-disp', currentUser.level);
+  setElText('xp-disp', currentUser.xp);
+  setElText('xp-next', currentUser.level * CFG.XP_PER_LEVEL);
+  setElText('coins-disp', currentUser.coins);
   document.getElementById('btn-auth').style.display = 'none';
   document.getElementById('btn-blik').style.display = 'inline-block';
   document.getElementById('btn-shop').style.display = 'inline-block';
   document.getElementById('btn-clans').style.display = 'inline-block';
-    document.getElementById('btn-stencil').style.display = 'inline-block';
-    document.getElementById('btn-leaderboard').style.display = 'inline-block';
+  document.getElementById('btn-stencil').style.display = 'inline-block';
+  document.getElementById('btn-leaderboard').style.display = 'inline-block';
     const ct2 = document.getElementById('chat-toggle'); if (ct2) ct2.style.display = 'inline-block';
     document.getElementById('btn-profile').style.display = 'inline-block';
     document.getElementById('btn-friends').style.display = 'inline-block';
@@ -3396,14 +3514,10 @@ function connectWS() {
     } else if (msg.type === 'ERROR') {
       alert(msg.error);
     } else if (msg.type === 'ONLINE_COUNT') {
-      document.getElementById('online-counter').textContent = '🟢 Online: ' + msg.count;
-      const timerEl = document.getElementById('regen-timer');
-      if (timerEl && !timerEl.textContent.includes('Online')) {
-        timerEl.textContent = (timerEl.textContent || '') + '  🟢 Online: ' + msg.count;
-      }
+      setOnlineCountText(msg.count);
     } else if (msg.type === 'ONLINE_USERS') {
       window._onlineUsers = msg.users || [];
-      document.getElementById('online-counter').textContent = '🟢 Online: ' + msg.users.length;
+      setOnlineCountText(msg.users.length);
       const timerEl = document.getElementById('regen-timer');
       if (timerEl && !timerEl.textContent.includes('Online')) {
         timerEl.textContent = (timerEl.textContent || '') + '  🟢 Online: ' + msg.users.length;
@@ -6831,9 +6945,6 @@ function initApp() {
           currentUser.nextRegenIn = currentUser.pixels < currentUser.maxCap ? roleRegen : 0;
           updateDraftUI();
         }
-        const onlineTxt = document.getElementById('online-counter').textContent || '';
-        timerEl.textContent = currentUser.pixels < currentUser.maxCap ? 'Next pixel in ' + currentUser.nextRegenIn + 's (' + regenText + ')' : 'Tank Full';
-        if (onlineTxt) timerEl.textContent += '  ' + onlineTxt;
       }
     } catch (e) { console.error('regen timer error:', e); }
   }, 1000);
