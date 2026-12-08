@@ -588,9 +588,11 @@
     body.phone-mode #top-right > div:first-child { width: 100%; }
     body.phone-mode #user-info { font-size: 11px !important; font-weight: 700; width: 100%; margin-bottom: 4px; }
     body.phone-mode #tank-bar, body.phone-mode #level-row, body.phone-mode #regen-timer { font-size: 10px !important; margin: 1px 0; width: 100%; }
-    body.phone-mode #online-counter { font-size: 10px !important; width: 100%; margin-top: 3px; }
-    body.phone-mode #top-right > div:last-child { width: 100%; flex-wrap: wrap !important; gap: 5px !important; justify-content: flex-start !important; }
-    body.phone-mode #top-right .secondary { padding: 4px 8px !important; font-size: 10px !important; min-width: 70px; text-align: center; }
+    body.phone-mode #tank-bar { display: inline; width: auto; }
+    body.phone-mode #online-counter { font-size: 9px !important; margin-left: 6px; display: inline; vertical-align: middle; }
+    body.phone-mode #online-counter::before { content: ' • '; }
+    body.phone-mode #top-right > div:last-child { width: 100%; flex-wrap: nowrap !important; gap: 4px !important; justify-content: flex-start !important; overflow-x: auto !important; }
+    body.phone-mode #top-right .secondary { padding: 3px 6px !important; font-size: 9px !important; min-width: auto; text-align: center; white-space: nowrap; }
 
     /* Phone Mode: bottom dock - order: mode-bar, tool-bar, draft-controls */
     body.phone-mode #mode-bar {
@@ -617,10 +619,10 @@
     body.phone-mode #draft-controls.active { display: flex !important; }
     body.phone-mode #draft-controls .secondary { padding: 5px 10px !important; font-size: 10px !important; min-width: 80px; text-align: center; }
 
-    /* Phone Mode: mobile dpad - right side, below top-right, above canvas */
+    /* Phone Mode: mobile dpad - right side, just above tool bar */
     body.phone-mode #mobile-dpad {
-      position: fixed !important; right: 8px !important; top: 150px !important; transform: none !important;
-      left: auto !important; bottom: auto !important; display: flex !important; z-index: 35 !important;
+      position: fixed !important; right: 8px !important; bottom: 148px !important; transform: none !important;
+      left: auto !important; top: auto !important; display: flex !important; z-index: 35 !important;
       flex-direction: column !important; align-items: center !important; gap: 3px !important;
     }
     body.phone-mode #mobile-dpad > div { display: flex !important; gap: 3px !important; }
@@ -656,6 +658,22 @@
 
     /* Phone Mode: canvas fills available space behind UI */
     body.phone-mode #canvas { width: 100vw !important; height: 100vh !important; display: block !important; }
+
+    /* Phone Mode: compact profile modal */
+    body.phone-mode #profile-modal .modal { width: 92vw !important; max-width: 92vw !important; padding: 10px !important; }
+    body.phone-mode #profile-modal h2 { font-size: 14px !important; margin: 0 0 8px 0 !important; }
+    body.phone-mode #profile-avatar { width: 48px !important; height: 48px !important; margin: 0 auto 6px !important; }
+    body.phone-mode #profile-modal .profile-stat { font-size: 11px !important; margin: 2px 0 !important; padding: 2px 0 !important; }
+    body.phone-mode #profile-modal .profile-stat span { font-size: 11px !important; }
+    body.phone-mode #profile-modal .profile-stat .val { font-size: 10px !important; }
+    body.phone-mode #profile-modal .profile-stat:not(:first-child) { margin-top: 1px !important; }
+    body.phone-mode #profile-modal #profile-invite-section { margin-top: 8px !important; padding-top: 6px !important; }
+    body.phone-mode #profile-modal #profile-invite-section p { font-size: 10px !important; margin: 2px 0 !important; }
+    body.phone-mode #profile-modal button { font-size: 11px !important; padding: 6px !important; margin: 4px 0 !important; width: 100% !important; }
+    body.phone-mode #profile-modal #profile-badges-section { margin-top: 8px !important; }
+    body.phone-mode #profile-modal #profile-badges-section > div { font-size: 11px !important; margin-bottom: 4px !important; }
+    body.phone-mode #profile-modal #profile-badges-grid { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 4px !important; }
+    body.phone-mode #profile-badges-grid .badge { font-size: 10px !important; padding: 4px !important; }
 
     @media (max-width: 768px) {
       #palette-panel {
@@ -809,25 +827,25 @@
     <div id="server-status-hint" class="hint" style="color:#22c556;">🟢 Server: Online</div>
   </div>
 
-  <div id="top-right" class="panel">
+    <div id="top-right" class="panel">
     <div id="user-info" onclick="openProfile()">Not logged in</div>
     <div id="tank-bar">Pixels: <span id="pixel-count">0</span> / <span id="pixel-cap">100</span></div>
     <div id="level-row">Level: <span id="level-disp">1</span> &bull; XP: <span id="xp-disp">0</span>/<span id="xp-next">50</span> &bull; Coins: <span id="coins-disp">0</span></div>
     <div id="regen-timer"></div>
-    <div id="online-counter" style="font-size:11px;color:#22c556;margin-top:3px;cursor:pointer;" onclick="showOnlineUsers()">🟢 Online: 0</div>
-    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+    <div id="online-counter" style="font-size:10px;color:#22c556;cursor:pointer;" onclick="showOnlineUsers()">🟢 Online: 0</div>
+    <div class="top-right-btns" style="display:flex; gap:4px; overflow-x:auto; flex-wrap:nowrap;">
       <button id="btn-auth" onclick="openModal('auth-modal')">Login / Register</button>
       <button id="btn-blik" class="success" style="display:none;" onclick="openModal('blik-modal')">+ Buy Pixels (BLIK)</button>
       <button id="btn-shop" class="secondary" style="display:none;" onclick="loadShop(); openModal('shop-modal')">Shop</button>
       <button id="btn-clans" class="secondary" style="display:none;" onclick="renderClansModal()">Clans</button>
       <button id="btn-stencil" class="secondary" style="display:none;" onclick="openModal('stencil-modal')">Stencils</button>
-  <button id="btn-leaderboard" class="secondary" style="display:none;" onclick="openModal('leaderboard-modal')">Ranking</button>
-  <button id="btn-chat-mobile" class="secondary" onclick="toggleChat()" style="display:none;">Chat</button>
-  <button id="btn-friends" class="secondary" style="display:none;" onclick="openFriendsModal()">👥 Friends <span id="friends-unread-badge" style="background:#ef4444;border-radius:50%;padding:0 4px;font-size:10px;margin-left:4px;display:none;">0</span></button>
-  <button id="btn-profile" class="secondary" style="display:none;" onclick="openProfile()">Profile</button>
-  <button id="btn-settings" class="secondary" style="display:none;" onclick="openModal('settings-modal')">⚙️ Settings</button>
-  <button id="btn-contests" class="secondary" style="display:none;" onclick="openContestsModal()">Contests</button>
-  <button class="secondary" onclick="toggleHud()">Hide UI (Tab)</button>
+      <button id="btn-leaderboard" class="secondary" style="display:none;" onclick="openModal('leaderboard-modal')">Ranking</button>
+      <button id="btn-chat-mobile" class="secondary" onclick="toggleChat()" style="display:none;">Chat</button>
+      <button id="btn-friends" class="secondary" style="display:none;" onclick="openFriendsModal()">👥 Friends <span id="friends-unread-badge" style="background:#ef4444;border-radius:50%;padding:0 4px;font-size:10px;margin-left:4px;display:none;">0</span></button>
+      <button id="btn-profile" class="secondary" style="display:none;" onclick="openProfile()">Profile</button>
+      <button id="btn-settings" class="secondary" style="display:none;" onclick="openModal('settings-modal')">⚙️ Settings</button>
+      <button id="btn-contests" class="secondary" style="display:none;" onclick="openContestsModal()">Contests</button>
+      <button class="secondary" onclick="toggleHud()">Hide UI (Tab)</button>
     </div>
   </div>
 
@@ -3154,7 +3172,7 @@ function updateHUD() {
   document.getElementById('btn-stencil').style.display = 'inline-block';
   document.getElementById('btn-leaderboard').style.display = 'inline-block';
     document.getElementById('chat-toggle').style.display = 'inline-block';
-    document.getElementById('online-counter').style.display = 'block';
+    document.getElementById('online-counter').style.display = document.body.classList.contains('phone-mode') ? 'none' : 'block';
     document.getElementById('btn-profile').style.display = 'inline-block';
     document.getElementById('btn-friends').style.display = 'inline-block';
     document.getElementById('btn-settings').style.display = 'inline-block';
@@ -3294,9 +3312,17 @@ function connectWS() {
       alert(msg.error);
     } else if (msg.type === 'ONLINE_COUNT') {
       document.getElementById('online-counter').textContent = '🟢 Online: ' + msg.count;
+      const timerEl = document.getElementById('regen-timer');
+      if (timerEl && !timerEl.textContent.includes('Online')) {
+        timerEl.textContent = (timerEl.textContent || '') + '  🟢 Online: ' + msg.count;
+      }
     } else if (msg.type === 'ONLINE_USERS') {
       window._onlineUsers = msg.users || [];
       document.getElementById('online-counter').textContent = '🟢 Online: ' + msg.users.length;
+      const timerEl = document.getElementById('regen-timer');
+      if (timerEl && !timerEl.textContent.includes('Online')) {
+        timerEl.textContent = (timerEl.textContent || '') + '  🟢 Online: ' + msg.users.length;
+      }
       if (onlineUsersModal && document.body.contains(onlineUsersModal) && onlineUsersModal.style.display !== 'none') {
         renderOnlineUsersList();
       }
@@ -6708,19 +6734,21 @@ function initApp() {
       if (!currentUser) return;
       if (isOffline) return;
       const timerEl = document.getElementById('regen-timer');
-    if (currentUser.pixels >= currentUser.maxCap) {
-      timerEl.textContent = currentUser.pixels > currentUser.maxCap ? 'Bonus pixels active!' : 'Tank Full';
-    } else {
-      const roleRegen = currentUser.role === 'premium' || currentUser.role === 'admin' || currentUser.role === 'owner' ? CFG.PREMIUM_REGEN_SECONDS : (currentUser.role === 'vip' ? CFG.VIP_REGEN_SECONDS : CFG.REGEN_SECONDS);
-      const regenText = currentUser.role === 'premium' || currentUser.role === 'admin' || currentUser.role === 'owner' ? '1s ' + currentUser.role.toUpperCase() : (currentUser.role === 'vip' ? '15s VIP' : '30s');
-      if (currentUser.nextRegenIn > 0) currentUser.nextRegenIn--;
-      if (currentUser.nextRegenIn <= 0) {
-        currentUser.pixels++;
-        currentUser.nextRegenIn = currentUser.pixels < currentUser.maxCap ? roleRegen : 0;
-        updateDraftUI();
+      if (currentUser.pixels >= currentUser.maxCap) {
+        timerEl.textContent = currentUser.pixels > currentUser.maxCap ? 'Bonus pixels active!' : 'Tank Full';
+      } else {
+        const roleRegen = currentUser.role === 'premium' || currentUser.role === 'admin' || currentUser.role === 'owner' ? CFG.PREMIUM_REGEN_SECONDS : (currentUser.role === 'vip' ? CFG.VIP_REGEN_SECONDS : CFG.REGEN_SECONDS);
+        const regenText = currentUser.role === 'premium' || currentUser.role === 'admin' || currentUser.role === 'owner' ? '1s ' + currentUser.role.toUpperCase() : (currentUser.role === 'vip' ? '15s VIP' : '30s');
+        if (currentUser.nextRegenIn > 0) currentUser.nextRegenIn--;
+        if (currentUser.nextRegenIn <= 0) {
+          currentUser.pixels++;
+          currentUser.nextRegenIn = currentUser.pixels < currentUser.maxCap ? roleRegen : 0;
+          updateDraftUI();
+        }
+        const onlineTxt = document.getElementById('online-counter').textContent || '';
+        timerEl.textContent = currentUser.pixels < currentUser.maxCap ? 'Next pixel in ' + currentUser.nextRegenIn + 's (' + regenText + ')' : 'Tank Full';
+        if (onlineTxt) timerEl.textContent += '  ' + onlineTxt;
       }
-      timerEl.textContent = currentUser.pixels < currentUser.maxCap ? 'Next pixel in ' + currentUser.nextRegenIn + 's (' + regenText + ')' : 'Tank Full';
-    }
     } catch (e) { console.error('regen timer error:', e); }
   }, 1000);
 
