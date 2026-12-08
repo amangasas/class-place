@@ -569,6 +569,70 @@
       flex-shrink: 0 !important;
     }
 
+    /* Phone Mode: compact all HUD panels for 1080x2000 */
+    body.phone-mode #top-left,
+    body.phone-mode #top-right {
+      position: fixed !important;
+      left: 6px !important;
+      right: 6px !important;
+      padding: 5px 8px !important;
+      font-size: 11px !important;
+      border-radius: 6px !important;
+      z-index: 40 !important;
+    }
+    body.phone-mode #top-left { top: 6px !important; }
+    body.phone-mode #top-right { top: 38px !important; }
+    body.phone-mode #top-left .coords-row { flex-direction: column !important; gap: 4px !important; align-items: flex-start !important; }
+    body.phone-mode #coords { font-size: 11px !important; }
+    body.phone-mode #btn-share { font-size: 10px !important; padding: 2px 6px !important; }
+    body.phone-mode #top-right { flex-direction: column !important; gap: 3px !important; align-items: flex-start !important; }
+    body.phone-mode #user-info { font-size: 11px !important; font-weight: 700; width: 100%; }
+    body.phone-mode #tank-bar, body.phone-mode #level-row, body.phone-mode #regen-timer { font-size: 10px !important; margin: 2px 0; }
+    body.phone-mode #online-counter { font-size: 10px !important; }
+    body.phone-mode #top-right > div:last-child { flex-wrap: wrap !important; gap: 4px !important; }
+    body.phone-mode #top-right .secondary { padding: 3px 6px !important; font-size: 10px !important; }
+
+    /* Phone Mode: bottom dock compact */
+    body.phone-mode #mode-bar {
+      bottom: 8px !important; left: 6px !important; right: 6px !important; transform: none !important;
+      gap: 3px !important; padding: 4px 6px !important; z-index: 45 !important;
+    }
+    body.phone-mode #mode-bar .mode-btn { padding: 5px 8px !important; font-size: 10px !important; flex: 1; text-align: center; border: 2px solid #374151; }
+    body.phone-mode #tool-bar {
+      bottom: 46px !important; left: 6px !important; right: 6px !important; transform: none !important;
+      flex-wrap: wrap !important; gap: 3px !important; padding: 4px 6px !important; z-index: 45 !important;
+    }
+    body.phone-mode #tool-bar .tool-btn { flex: 1; min-width: 40px; padding: 4px 2px !important; font-size: 10px !important; text-align: center; }
+    body.phone-mode #tool-bar label { font-size: 9px !important; margin-right: 3px !important; }
+    body.phone-mode #tool-bar input { width: auto; margin: 0 3px; }
+
+    body.phone-mode #draft-controls {
+      bottom: 84px !important; left: 6px !important; right: 6px !important; transform: none !important;
+      flex-direction: row !important; gap: 4px !important; padding: 4px 8px !important; z-index: 45 !important;
+    }
+    body.phone-mode #draft-controls.active { display: flex !important; }
+    body.phone-mode #draft-controls .secondary { padding: 3px 6px !important; font-size: 10px !important; }
+
+    /* Phone Mode: mobile dpad */
+    body.phone-mode #mobile-dpad {
+      right: 8px !important; top: 80px !important; transform: none !important; left: auto !important; bottom: auto !important;
+      display: flex !important; z-index: 35 !important;
+    }
+    body.phone-mode .dpad-btn { width: 28px !important; height: 28px !important; font-size: 14px !important; }
+
+    /* Phone Mode: hide desktop-only elements */
+    body.phone-mode #stencil-top-hud { display: none !important; }
+    body.phone-mode #stencil-dim-label { display: none !important; }
+    body.phone-mode #stencil-text-hud { display: none !important; }
+    body.phone-mode #show-ui-btn { bottom: 12px !important; padding: 10px 18px !important; font-size: 13px !important; }
+
+    /* Phone Mode: modals fit screen */
+    body.phone-mode .modal-bg.open { align-items: flex-start !important; padding-top: 20px !important; padding-bottom: 20px !important; overflow-y: auto !important; }
+    body.phone-mode .modal { width: 94vw !important; max-width: 94vw !important; max-height: 85vh !important; overflow-y: auto !important; margin: 0 auto !important; }
+
+    /* Phone Mode: canvas fills available space */
+    body.phone-mode #canvas { width: 100vw !important; height: 100vh !important; display: block !important; }
+
     @media (max-width: 768px) {
       #palette-panel {
         position: fixed !important;
@@ -985,6 +1049,7 @@
     <p style="font-size:11px;color:#94a3b8;margin-top:6px;">VIPs can set a custom chat name color.</p>
     <button id="profile-avatar-btn" class="success" onclick="openAvatarEditor()" style="width:100%;margin-top:10px;">Edit 128x128 Avatar</button>
     <button id="profile-save-btn" class="success" onclick="saveProfileSettings()" style="width:100%;margin-top:10px;">Save Settings</button>
+    <button class="danger" onclick="logout()" style="width:100%;margin-top:8px;background:#dc2626;color:#fff;border:none;">Logout</button>
     <div id="profile-badges-section" style="margin-top:14px;">
       <div style="font-weight:700; margin-bottom:6px; font-size:12px;">Achievements</div>
       <div id="profile-badges-grid" class="badges-grid"></div>
@@ -1776,7 +1841,12 @@ function zoomCamera(delta) {
 // Show mobile D-pad on touch-capable devices
 function detectMobile() {
   const dpad = document.getElementById('mobile-dpad');
-  if (isMobile && dpad) dpad.style.display = 'flex';
+  if (isMobile) {
+    document.body.classList.add('phone-mode');
+    if (dpad) dpad.style.display = 'flex';
+  } else {
+    document.body.classList.remove('phone-mode');
+  }
 }
 
 function setTool(tool) {
@@ -1797,7 +1867,7 @@ function setTool(tool) {
 
 // Count all draft entries (both color placements and transparent wipes consume pixels)
 function placementCount() {
-  return draftPixels.size + (showOfflineQueuePixels ? offlineQueuedPixels.size : 0);
+  return draftPixels.size;
 }
 
 
@@ -2239,14 +2309,13 @@ function render() {
     ctx.setLineDash([]);
     for (const [t, entries] of byType) {
       if (t === 'add') {
-        ctx.fillStyle = '#fbbf24'; // yellow fill
         ctx.strokeStyle = '#a16207'; // dark yellow outline
       } else {
         ctx.fillStyle = clearFill;
         ctx.strokeStyle = '#dc2626'; // red outline
         ctx.setLineDash([4, 4]);
       }
-      for (const { coord } of entries) {
+      for (const { coord, q } of entries) {
         const [px, py] = coord.split(',').map(Number);
         const x0 = Math.floor((px - camX) * zoom + halfW);
         const y0 = Math.floor((py - camY) * zoom + halfH);
@@ -2254,6 +2323,9 @@ function render() {
         const y1 = Math.floor((py + 1 - camY) * zoom + halfH);
         const w = Math.max(0, x1 - x0), h = Math.max(0, y1 - y0);
         if (t === 'add') {
+          ctx.fillStyle = String(q.color).toUpperCase();
+          ctx.fillRect(x0, y0, w, h);
+        } else {
           ctx.fillRect(x0, y0, w, h);
         }
         ctx.strokeRect(x0 + 0.5, y0 + 0.5, Math.max(0, w - 1), Math.max(0, h - 1));
@@ -2868,7 +2940,6 @@ function applyToolAtMouse(clientX, clientY) {
   const selectedColor = getSelectedColor();
   if (mode === 'ERASE' || eraserMode || selectedColor === 'transparent') {
     if (selectedColor === 'transparent') {
-      // Clear Pixel: only store if coordinate currently has a painted pixel
       if (getEffectivePixelColor(w.x, w.y) === 'BLANK') return;
       if (!draftPixels.has(key) && draftPixels.size >= currentUser.pixels) return;
       draftPixels.set(key, 'CLEAR');
@@ -3012,6 +3083,17 @@ function toggleHud() {
 }
 function openModal(id) { document.getElementById(id).classList.add('open'); }
 function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open')); }
+
+function logout() {
+  token = null;
+  currentUser = null;
+  unlockedBadges = [];
+  equippedBadge = null;
+  localStorage.removeItem('place_token');
+  closeModals();
+  updateHUD();
+  openModal('auth-modal');
+}
 
 // ================= HUD DISPLAY =================
 function updateHUD() {
@@ -6330,9 +6412,13 @@ function initTheme() {
   const phoneToggle = document.getElementById('phone-mode-toggle');
   if (phoneToggle) {
     phoneToggle.checked = isMobile;
+    if (isMobile) document.body.classList.add('phone-mode');
     phoneToggle.onchange = () => {
       isMobile = phoneToggle.checked;
       localStorage.setItem('phoneMode', isMobile);
+      if (isMobile) document.body.classList.add('phone-mode');
+      else document.body.classList.remove('phone-mode');
+      detectMobile();
     };
   }
   try { initCursorSettings(); } catch (e) { console.error('initCursorSettings error:', e); }
