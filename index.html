@@ -590,7 +590,7 @@
     body.phone-mode #tank-bar { display: inline; width: auto; }
     body.phone-mode #online-counter { font-size: 9px !important; margin-left: 6px; display: inline; vertical-align: middle; }
     body.phone-mode #online-counter::before { content: ' • '; }
-    body.phone-mode #top-right > div:last-child { width: auto !important; max-width: none !important; flex-direction: column !important; gap: 3px !important; justify-content: flex-start !important; overflow-y: auto !important; max-height: 160px; align-self: flex-end !important; }
+    body.phone-mode #top-right > div:last-child { width: auto !important; max-width: none !important; flex-direction: column !important; gap: 3px !important; justify-content: flex-start !important; overflow-y: auto !important; max-height: 95px; align-self: flex-end !important; }
     body.phone-mode #top-right .secondary { padding: 3px 6px !important; font-size: 9px !important; min-width: auto; text-align: center; white-space: nowrap; width: auto !important; }
 
     /* Phone Mode: bottom dock - order: mode-bar, tool-bar, draft-controls */
@@ -3151,6 +3151,7 @@ function updateHUD() {
     document.getElementById('btn-leaderboard').style.display = 'none';
     document.getElementById('btn-contests').style.display = 'none';
     document.getElementById('chat-toggle').style.display = 'none';
+    document.getElementById('online-counter').style.display = 'none';
     return;
   }
   const vipChip = currentUser.role === 'vip' || currentUser.role === 'premium' || currentUser.role === 'admin' || currentUser.role === 'owner' ? '<span class="vip-chip">' + (currentUser.role === 'owner' ? 'OWNER' : currentUser.role === 'admin' ? 'ADMIN' : currentUser.role === 'premium' ? 'PREMIUM' : 'VIP') + '</span>' : '';
