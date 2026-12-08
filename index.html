@@ -574,13 +574,13 @@
       padding: 6px 10px !important; font-size: 11px !important; border-radius: 8px !important;
       z-index: 50 !important; flex-direction: column !important; gap: 3px !important;
     }
-    body.phone-mode #top-left .coords-row { flex-direction: column !important; gap: 2px !important; align-items: flex-start !important; width: 100%; }
-    body.phone-mode #top-left .coords-row > * { width: 100%; }
-    body.phone-mode #coords { font-size: 12px !important; width: 100%; }
+    body.phone-mode #top-left .coords-row { flex-direction: row !important; gap: 8px !important; align-items: center !important; width: auto !important; }
+    body.phone-mode #top-left .coords-row > * { width: auto !important; }
+    body.phone-mode #coords { font-size: 12px !important; width: auto !important; }
     body.phone-mode #btn-share { font-size: 10px !important; padding: 3px 8px !important; align-self: flex-start !important; }
 
     body.phone-mode #top-right {
-      position: fixed !important; top: 64px !important; left: 8px !important; right: 8px !important;
+      position: fixed !important; top: 52px !important; left: 8px !important; right: 8px !important;
       padding: 6px 10px !important; font-size: 10px !important; border-radius: 8px !important;
       z-index: 50 !important; flex-direction: column !important; gap: 3px !important;
       align-items: flex-start !important;
@@ -821,10 +821,10 @@
   <div id="top-left" class="panel">
     <div class="coords-row">
       <div id="coords" title="Click to jump to coordinates" onclick="promptJump()">X: 5000, Y: 5000 (12.0x)</div>
+      <div id="server-status-hint" class="hint" style="color:#22c556;margin-left:10px;">🟢 Server: Online</div>
       <button class="secondary small" id="btn-share" onclick="copyShareLink()">Copy Link</button>
     </div>
     <div id="inspect-line" class="hint" style="display:none;"></div>
-    <div id="server-status-hint" class="hint" style="color:#22c556;">🟢 Server: Online</div>
   </div>
 
     <div id="top-right" class="panel">
