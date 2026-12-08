@@ -569,56 +569,80 @@
       flex-shrink: 0 !important;
     }
 
-    /* Phone Mode: compact all HUD panels for 1080x2000 */
-    body.phone-mode #top-left,
-    body.phone-mode #top-right {
-      position: fixed !important;
-      left: 6px !important;
-      right: 6px !important;
-      padding: 5px 8px !important;
-      font-size: 11px !important;
-      border-radius: 6px !important;
-      z-index: 40 !important;
+    /* Phone Mode: completely separate UI layout for 1080x2000 */
+    body.phone-mode #top-left {
+      position: fixed !important; top: 8px !important; left: 8px !important; right: 8px !important;
+      padding: 6px 10px !important; font-size: 11px !important; border-radius: 8px !important;
+      z-index: 50 !important; flex-direction: column !important; gap: 3px !important;
     }
-    body.phone-mode #top-left { top: 6px !important; }
-    body.phone-mode #top-right { top: 38px !important; }
-    body.phone-mode #top-left .coords-row { flex-direction: column !important; gap: 4px !important; align-items: flex-start !important; }
-    body.phone-mode #coords { font-size: 11px !important; }
-    body.phone-mode #btn-share { font-size: 10px !important; padding: 2px 6px !important; }
-    body.phone-mode #top-right { flex-direction: column !important; gap: 3px !important; align-items: flex-start !important; }
-    body.phone-mode #user-info { font-size: 11px !important; font-weight: 700; width: 100%; }
-    body.phone-mode #tank-bar, body.phone-mode #level-row, body.phone-mode #regen-timer { font-size: 10px !important; margin: 2px 0; }
-    body.phone-mode #online-counter { font-size: 10px !important; }
-    body.phone-mode #top-right > div:last-child { flex-wrap: wrap !important; gap: 4px !important; }
-    body.phone-mode #top-right .secondary { padding: 3px 6px !important; font-size: 10px !important; }
+    body.phone-mode #top-left .coords-row { flex-direction: column !important; gap: 2px !important; align-items: flex-start !important; width: 100%; }
+    body.phone-mode #top-left .coords-row > * { width: 100%; }
+    body.phone-mode #coords { font-size: 12px !important; width: 100%; }
+    body.phone-mode #btn-share { font-size: 10px !important; padding: 3px 8px !important; align-self: flex-start !important; }
 
-    /* Phone Mode: bottom dock compact */
+    body.phone-mode #top-right {
+      position: fixed !important; top: 64px !important; left: 8px !important; right: 8px !important;
+      padding: 6px 10px !important; font-size: 10px !important; border-radius: 8px !important;
+      z-index: 50 !important; flex-direction: column !important; gap: 3px !important;
+    }
+    body.phone-mode #top-right > div:first-child { width: 100%; }
+    body.phone-mode #user-info { font-size: 11px !important; font-weight: 700; width: 100%; margin-bottom: 4px; }
+    body.phone-mode #tank-bar, body.phone-mode #level-row, body.phone-mode #regen-timer { font-size: 10px !important; margin: 1px 0; width: 100%; }
+    body.phone-mode #online-counter { font-size: 10px !important; width: 100%; margin-top: 3px; }
+    body.phone-mode #top-right > div:last-child { width: 100%; flex-wrap: wrap !important; gap: 5px !important; justify-content: flex-start !important; }
+    body.phone-mode #top-right .secondary { padding: 4px 8px !important; font-size: 10px !important; min-width: 70px; text-align: center; }
+
+    /* Phone Mode: bottom dock - order: mode-bar, tool-bar, draft-controls */
     body.phone-mode #mode-bar {
-      bottom: 8px !important; left: 6px !important; right: 6px !important; transform: none !important;
-      gap: 3px !important; padding: 4px 6px !important; z-index: 45 !important;
+      position: fixed !important; bottom: 8px !important; left: 8px !important; right: 8px !important;
+      transform: none !important; gap: 4px !important; padding: 6px 8px !important; z-index: 45 !important;
+      display: flex !important; justify-content: center !important;
     }
-    body.phone-mode #mode-bar .mode-btn { padding: 5px 8px !important; font-size: 10px !important; flex: 1; text-align: center; border: 2px solid #374151; }
+    body.phone-mode #mode-bar .mode-btn { padding: 8px 12px !important; font-size: 11px !important; flex: 1; text-align: center; border: 2px solid #374151; }
+
     body.phone-mode #tool-bar {
-      bottom: 46px !important; left: 6px !important; right: 6px !important; transform: none !important;
-      flex-wrap: wrap !important; gap: 3px !important; padding: 4px 6px !important; z-index: 45 !important;
+      position: fixed !important; bottom: 62px !important; left: 8px !important; right: 8px !important;
+      transform: none !important; gap: 4px !important; padding: 5px 8px !important; z-index: 45 !important;
+      flex-wrap: wrap !important; justify-content: center !important;
     }
-    body.phone-mode #tool-bar .tool-btn { flex: 1; min-width: 40px; padding: 4px 2px !important; font-size: 10px !important; text-align: center; }
-    body.phone-mode #tool-bar label { font-size: 9px !important; margin-right: 3px !important; }
+    body.phone-mode #tool-bar .tool-btn { min-width: 60px; padding: 6px 3px !important; font-size: 10px !important; text-align: center; }
+    body.phone-mode #tool-bar label { font-size: 9px !important; margin-right: 4px !important; }
     body.phone-mode #tool-bar input { width: auto; margin: 0 3px; }
 
     body.phone-mode #draft-controls {
-      bottom: 84px !important; left: 6px !important; right: 6px !important; transform: none !important;
-      flex-direction: row !important; gap: 4px !important; padding: 4px 8px !important; z-index: 45 !important;
+      position: fixed !important; bottom: 118px !important; left: 8px !important; right: 8px !important;
+      transform: none !important; gap: 4px !important; padding: 5px 8px !important; z-index: 45 !important;
+      flex-wrap: wrap !important; justify-content: center !important;
     }
     body.phone-mode #draft-controls.active { display: flex !important; }
-    body.phone-mode #draft-controls .secondary { padding: 3px 6px !important; font-size: 10px !important; }
+    body.phone-mode #draft-controls .secondary { padding: 5px 10px !important; font-size: 10px !important; min-width: 80px; text-align: center; }
 
-    /* Phone Mode: mobile dpad */
+    /* Phone Mode: mobile dpad - right side, below top-right, above canvas */
     body.phone-mode #mobile-dpad {
-      right: 8px !important; top: 80px !important; transform: none !important; left: auto !important; bottom: auto !important;
-      display: flex !important; z-index: 35 !important;
+      position: fixed !important; right: 8px !important; top: 150px !important; transform: none !important;
+      left: auto !important; bottom: auto !important; display: flex !important; z-index: 35 !important;
+      flex-direction: column !important; align-items: center !important; gap: 3px !important;
     }
-    body.phone-mode .dpad-btn { width: 28px !important; height: 28px !important; font-size: 14px !important; }
+    body.phone-mode #mobile-dpad > div { display: flex !important; gap: 3px !important; }
+    body.phone-mode .dpad-btn { width: 30px !important; height: 30px !important; font-size: 14px !important; }
+
+    /* Phone Mode: palette on left edge below top-left */
+    body.phone-mode #palette-panel {
+      position: fixed !important; left: 8px !important; top: 130px !important; transform: none !important;
+      right: auto !important; bottom: auto !important; width: auto !important; max-width: none !important;
+      height: auto !important; padding: 6px !important; display: flex !important; flex-direction: column !important;
+      align-items: center !important; gap: 4px !important; z-index: 30 !important;
+    }
+    body.phone-mode #palette-panel .palette-header { display: none !important; }
+    body.phone-mode #palette-swatches-wrap { display: flex !important; flex-direction: column !important; gap: 4px !important; }
+    body.phone-mode #row-builtin, body.phone-mode #row-custom {
+      display: flex !important; flex-direction: column !important; flex-wrap: nowrap !important;
+      width: 30px !important; height: auto !important; overflow-y: auto !important; overflow-x: hidden !important; gap: 3px !important;
+    }
+    body.phone-mode .swatch {
+      width: 28px !important; height: 28px !important; min-width: 28px !important; min-height: 28px !important;
+      flex-shrink: 0 !important;
+    }
 
     /* Phone Mode: hide desktop-only elements */
     body.phone-mode #stencil-top-hud { display: none !important; }
@@ -628,9 +652,9 @@
 
     /* Phone Mode: modals fit screen */
     body.phone-mode .modal-bg.open { align-items: flex-start !important; padding-top: 20px !important; padding-bottom: 20px !important; overflow-y: auto !important; }
-    body.phone-mode .modal { width: 94vw !important; max-width: 94vw !important; max-height: 85vh !important; overflow-y: auto !important; margin: 0 auto !important; }
+    body.phone-mode .modal { width: 94vw !important; max-width: 94vw !important; max-height: 88vh !important; overflow-y: auto !important; margin: 0 auto !important; }
 
-    /* Phone Mode: canvas fills available space */
+    /* Phone Mode: canvas fills available space behind UI */
     body.phone-mode #canvas { width: 100vw !important; height: 100vh !important; display: block !important; }
 
     @media (max-width: 768px) {
