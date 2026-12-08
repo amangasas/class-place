@@ -583,14 +583,15 @@
       position: fixed !important; top: 64px !important; left: 8px !important; right: 8px !important;
       padding: 6px 10px !important; font-size: 10px !important; border-radius: 8px !important;
       z-index: 50 !important; flex-direction: column !important; gap: 3px !important;
+      align-items: flex-start !important;
     }
-    body.phone-mode #top-right > div:first-child { width: 100%; }
-    body.phone-mode #user-info { font-size: 11px !important; font-weight: 700; width: 100%; margin-bottom: 4px; }
-    body.phone-mode #tank-bar, body.phone-mode #level-row, body.phone-mode #regen-timer { font-size: 10px !important; margin: 1px 0; width: 100%; }
+    body.phone-mode #top-right > div:first-child { width: 100%; align-self: flex-start !important; }
+    body.phone-mode #user-info { font-size: 11px !important; font-weight: 700; width: 100%; margin-bottom: 4px; align-self: flex-start !important; }
+    body.phone-mode #tank-bar, body.phone-mode #level-row, body.phone-mode #regen-timer { font-size: 10px !important; margin: 1px 0; width: 100%; align-self: flex-start !important; }
     body.phone-mode #tank-bar { display: inline; width: auto; }
     body.phone-mode #online-counter { font-size: 9px !important; margin-left: 6px; display: inline; vertical-align: middle; }
     body.phone-mode #online-counter::before { content: ' • '; }
-    body.phone-mode #top-right > div:last-child { width: auto !important; max-width: none !important; flex-direction: column !important; gap: 3px !important; justify-content: flex-start !important; overflow-y: auto !important; max-height: 70px; align-self: flex-end !important; }
+    body.phone-mode #top-right > div:last-child { width: auto !important; max-width: none !important; flex-direction: column !important; gap: 3px !important; justify-content: flex-start !important; overflow-y: auto !important; max-height: 70px; align-self: flex-start !important; }
     body.phone-mode #top-right .secondary { padding: 3px 6px !important; font-size: 9px !important; min-width: auto; text-align: center; white-space: nowrap; width: auto !important; }
 
     /* Phone Mode: bottom dock - order: mode-bar, tool-bar, draft-controls */
@@ -827,25 +828,24 @@
   </div>
 
     <div id="top-right" class="panel">
-    <div id="user-info" onclick="openProfile()">Not logged in</div>
-    <div id="tank-bar">Pixels: <span id="pixel-count">0</span> / <span id="pixel-cap">100</span></div>
+    <div class="top-right-btns" style="display:flex; gap:4px; overflow-x:auto; flex-wrap:nowrap;">
+      <button id="btn-auth" onclick="openModal('auth-modal')" style="display: none;">Login / Register</button>
+      <button id="btn-blik" class="success" style="display: inline-block;" onclick="openModal('blik-modal')">+ Buy Pixels (BLIK)</button>
+      <button id="btn-shop" class="secondary" style="display: inline-block;" onclick="loadShop(); openModal('shop-modal')">Shop</button>
+      <button id="btn-clans" class="secondary" style="display: inline-block;" onclick="renderClansModal()">Clans</button>
+      <button id="btn-stencil" class="secondary" style="display: inline-block;" onclick="openModal('stencil-modal')">Stencils</button>
+      <button id="btn-leaderboard" class="secondary" style="display: inline-block;" onclick="openModal('leaderboard-modal')">Ranking</button>
+      <button id="btn-chat-mobile" class="secondary" onclick="toggleChat()" style="display:none;">Chat</button>
+      <button id="btn-friends" class="secondary" style="display: inline-block;" onclick="openFriendsModal()">👥 Friends <span id="friends-unread-badge" style="background:#ef4444;border-radius:50%;padding:0 4px;font-size:10px;margin-left:4px;display:none;">0</span></button>
+      <button id="btn-profile" class="secondary" style="display: inline-block;" onclick="openProfile()">Profile</button>
+      <button id="btn-settings" class="secondary" style="display: inline-block;" onclick="openModal('settings-modal')">⚙️ Settings</button>
+      <button id="btn-contests" class="secondary" style="display: inline-block;" onclick="openContestsModal()">Contests</button>
+      <button class="secondary" onclick="toggleHud()">Hide UI (Tab)</button>
+    </div><div id="user-info" onclick="openProfile()">Not logged in</div>
+    <div id="tank-bar">Pixels: <span id="pixel-count">0</span> / <span id="pixel-cap">100</span><div id="online-counter" style="font-size:9px;color:#22c556;cursor:pointer;margin-top:2px;" onclick="showOnlineUsers()">🟢 Online: 0</div></div>
     <div id="level-row">Level: <span id="level-disp">1</span> &bull; XP: <span id="xp-disp">0</span>/<span id="xp-next">50</span> &bull; Coins: <span id="coins-disp">0</span></div>
     <div id="regen-timer"></div>
-    <div id="online-counter" style="font-size:9px;color:#22c556;cursor:pointer;margin-top:2px;" onclick="showOnlineUsers()">🟢 Online: 0</div>
-    <div class="top-right-btns" style="display:flex; gap:4px; overflow-x:auto; flex-wrap:nowrap;">
-      <button id="btn-auth" onclick="openModal('auth-modal')">Login / Register</button>
-      <button id="btn-blik" class="success" style="display:none;" onclick="openModal('blik-modal')">+ Buy Pixels (BLIK)</button>
-      <button id="btn-shop" class="secondary" style="display:none;" onclick="loadShop(); openModal('shop-modal')">Shop</button>
-      <button id="btn-clans" class="secondary" style="display:none;" onclick="renderClansModal()">Clans</button>
-      <button id="btn-stencil" class="secondary" style="display:none;" onclick="openModal('stencil-modal')">Stencils</button>
-      <button id="btn-leaderboard" class="secondary" style="display:none;" onclick="openModal('leaderboard-modal')">Ranking</button>
-      <button id="btn-chat-mobile" class="secondary" onclick="toggleChat()" style="display:none;">Chat</button>
-      <button id="btn-friends" class="secondary" style="display:none;" onclick="openFriendsModal()">👥 Friends <span id="friends-unread-badge" style="background:#ef4444;border-radius:50%;padding:0 4px;font-size:10px;margin-left:4px;display:none;">0</span></button>
-      <button id="btn-profile" class="secondary" style="display:none;" onclick="openProfile()">Profile</button>
-      <button id="btn-settings" class="secondary" style="display:none;" onclick="openModal('settings-modal')">⚙️ Settings</button>
-      <button id="btn-contests" class="secondary" style="display:none;" onclick="openContestsModal()">Contests</button>
-      <button class="secondary" onclick="toggleHud()">Hide UI (Tab)</button>
-    </div>
+    
   </div>
 
   <div id="mode-bar">
