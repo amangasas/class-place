@@ -1853,9 +1853,6 @@ if (!localStorage.getItem('phoneMode') && /Android|webOS|iPhone|iPad|iPod|BlackB
   isMobile = true;
   localStorage.setItem('phoneMode', 'true');
 }
-if (isMobile) {
-  location.href = '/phone-index.html';
-}
 
 // Chat dedup
 let seenChatIds = new Set();
@@ -1961,7 +1958,7 @@ function renderPalette() {
     if (!target) continue;
     for (let i = 0; i < (row === 0 ? builtinLimit : customLimit); i++) {
       let color = row === 0 ? BUILTIN_COLORS[i] : customColors[i];
-      if (i === (row === 0 ? builtinLimit : customLimit) - 1) color = 'transparent';
+      if (row === 0 && i === builtinLimit - 1) color = 'transparent';
       const el = createSwatch(color, i, row);
       if (row === 1) {
         el.oncontextmenu = (e) => {
@@ -2961,8 +2958,8 @@ window.addEventListener('mousemove', e => {
         });
       }
     } else if (stencilDrag) {
-      activeStencil.x = Math.max(0, Math.min(CANVAS_SIZE - activeStencil.width, activeStencil.x + worldDx));
-      activeStencil.y = Math.max(0, Math.min(CANVAS_SIZE - activeStencil.height, activeStencil.y + worldDy));
+      activeStencil.x = Math.round(Math.max(0, Math.min(CANVAS_SIZE - activeStencil.width, activeStencil.x + worldDx)));
+      activeStencil.y = Math.round(Math.max(0, Math.min(CANVAS_SIZE - activeStencil.height, activeStencil.y + worldDy)));
       stencilCacheDirty = true;
     }
     stencilLastMouse = { x: e.clientX, y: e.clientY };
@@ -3518,10 +3515,6 @@ function connectWS() {
     } else if (msg.type === 'ONLINE_USERS') {
       window._onlineUsers = msg.users || [];
       setOnlineCountText(msg.users.length);
-      const timerEl = document.getElementById('regen-timer');
-      if (timerEl && !timerEl.textContent.includes('Online')) {
-        timerEl.textContent = (timerEl.textContent || '') + '  🟢 Online: ' + msg.users.length;
-      }
       if (onlineUsersModal && document.body.contains(onlineUsersModal) && onlineUsersModal.style.display !== 'none') {
         renderOnlineUsersList();
       }
@@ -4086,6 +4079,8 @@ function restoreActiveStencil() {
 function selectStencil(idx) {
   const src = savedStencils[idx];
   activeStencil = { ...src, id: src.id, isEditing: true };
+  activeStencil.x = Math.round(activeStencil.x || 0);
+  activeStencil.y = Math.round(activeStencil.y || 0);
   // Carry over natural resolution for aspect-ratio lock
   activeStencil.naturalWidth = src.naturalWidth || activeStencil.width;
   activeStencil.naturalHeight = src.naturalHeight || activeStencil.height;
@@ -4297,23 +4292,19 @@ function deleteStencil(id) {
     renderStencilList();
     return;
   }
+  // Personal stencil: hide from renderer only, keep on server
   if (targetId) {
-    fetch(API_URL + '/api/stencils/' + targetId, {
-      method: 'DELETE',
-      headers: { 'Authorization': 'Bearer ' + token }
-    }).then(r => r.json()).then(() => {
-      savedStencils = savedStencils.filter(s => String(s.id) !== String(targetId));
-      if (activeStencil && String(activeStencil.id) === String(targetId)) {
-        activeStencil = null;
-        stencilPlacing = false;
-        stencilPlacedPixels.clear();
-        lastActiveStencilId = null;
-        try { localStorage.removeItem('last_active_stencil'); } catch (e) {}
-        document.getElementById('stencil-top-hud').style.display = 'none';
-        document.getElementById('stencil-badge').style.display = 'none';
-      }
-      renderStencilList();
-    }).catch(() => {});
+    if (activeStencil && String(activeStencil.id) === String(targetId)) {
+      activeStencil = null;
+      stencilPlacing = false;
+      stencilPlacedPixels.clear();
+      lastActiveStencilId = null;
+      try { localStorage.removeItem('last_active_stencil'); } catch (e) {}
+      document.getElementById('stencil-top-hud').style.display = 'none';
+      document.getElementById('stencil-badge').style.display = 'none';
+    }
+    renderStencilList();
+    return;
   }
 }
 // ================= TEXT TOOL =================
