@@ -492,312 +492,6 @@
     }
   </style>
   <style>
-    /* Phone Mode palette positioning handled by combined @media/phone-mode block at bottom of <style> */
-    body.phone-mode #avatar-editor-modal {
-      align-items: flex-start !important;
-      overflow-y: auto !important;
-      padding: 12px 0 !important;
-    }
-    body.phone-mode #avatar-editor-modal > div,
-    body.phone-mode #avatar-editor-modal .modal {
-      width: 94vw !important;
-      max-width: 94vw !important;
-      max-height: none !important;
-      overflow-y: visible !important;
-      overflow-x: hidden !important;
-      padding: 14px !important;
-      box-sizing: border-box !important;
-      margin: auto !important;
-      touch-action: pan-y !important;
-    }
-    body.phone-mode #avatar-editor-modal canvas {
-      width: 100% !important;
-      max-width: 260px !important;
-      height: auto !important;
-      aspect-ratio: 1 / 1 !important;
-      display: block !important;
-      margin: 0 auto !important;
-      touch-action: none !important;
-    }
-    body.phone-mode #avatar-editor-modal div {
-      max-width: 100% !important;
-      box-sizing: border-box !important;
-    }
-  </style>
-  <style>
-    body.phone-mode #palette-panel {
-      position: fixed !important;
-      left: 8px !important;
-      top: 182px !important;
-      right: auto !important;
-      bottom: auto !important;
-      width: auto !important;
-      max-width: none !important;
-      height: auto !important;
-      padding: 8px 6px !important;
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: center !important;
-      gap: 6px !important;
-      z-index: 25 !important;
-    }
-    body.phone-mode #palette-panel .palette-header {
-      display: none !important;
-    }
-    body.phone-mode #palette-swatches-wrap {
-      display: flex !important;
-      flex-direction: row !important;
-      gap: 6px !important;
-    }
-    body.phone-mode #row-builtin,
-    body.phone-mode #row-custom {
-      display: flex !important;
-      flex-direction: column !important;
-      flex-wrap: nowrap !important;
-      width: 28px !important;
-      height: 132px !important;
-      overflow-y: auto !important;
-      overflow-x: hidden !important;
-      gap: 4px !important;
-    }
-    body.phone-mode .swatch {
-      width: 26px !important;
-      height: 26px !important;
-      min-width: 26px !important;
-      min-height: 26px !important;
-      flex-shrink: 0 !important;
-    }
-
-    /* Phone Mode: completely separate UI layout for 1080x2000 */
-    body.phone-mode #top-left {
-      position: fixed !important; top: 8px !important; left: 8px !important; right: 8px !important;
-      padding: 6px 10px !important; font-size: 11px !important; border-radius: 8px !important;
-      z-index: 50 !important; flex-direction: column !important; gap: 3px !important;
-    }
-    body.phone-mode #top-left .coords-row { flex-direction: row !important; gap: 8px !important; align-items: center !important; width: auto !important; }
-    body.phone-mode #top-left .coords-row > * { width: auto !important; }
-    body.phone-mode #coords { font-size: 12px !important; width: auto !important; }
-    body.phone-mode #btn-share { font-size: 10px !important; padding: 3px 8px !important; align-self: flex-start !important; }
-
-    body.phone-mode #top-right {
-      position: fixed !important; top: 52px !important; left: 8px !important; right: 8px !important;
-      padding: 6px 10px !important; font-size: 10px !important; border-radius: 8px !important;
-      z-index: 50 !important; flex-direction: column !important; gap: 3px !important;
-      align-items: flex-start !important;
-    }
-    body.phone-mode #top-right > div:first-child { width: 100%; align-self: flex-start !important; }
-    body.phone-mode #user-info { font-size: 11px !important; font-weight: 700; width: 100%; margin-bottom: 4px; align-self: flex-start !important; }
-    body.phone-mode #tank-bar, body.phone-mode #level-row, body.phone-mode #regen-timer { font-size: 10px !important; margin: 1px 0; width: 100%; align-self: flex-start !important; }
-    body.phone-mode #tank-bar { display: inline; width: auto; }
-    body.phone-mode #online-counter { font-size: 9px !important; margin-left: 6px; display: inline; vertical-align: middle; }
-    body.phone-mode #online-counter::before { content: ' • '; }
-    body.phone-mode #top-right > div:last-child { width: auto !important; max-width: none !important; flex-direction: column !important; gap: 3px !important; justify-content: flex-start !important; overflow-y: auto !important; max-height: 70px; align-self: flex-start !important; }
-    body.phone-mode #top-right .secondary { padding: 3px 6px !important; font-size: 9px !important; min-width: auto; text-align: center; white-space: nowrap; width: auto !important; }
-
-    /* Phone Mode: bottom dock - order: mode-bar, tool-bar, draft-controls */
-    body.phone-mode #mode-bar {
-      position: fixed !important; bottom: 8px !important; left: 8px !important; right: 8px !important;
-      transform: none !important; gap: 4px !important; padding: 6px 8px !important; z-index: 45 !important;
-      display: flex !important; justify-content: center !important;
-    }
-    body.phone-mode #mode-bar .mode-btn { padding: 8px 12px !important; font-size: 11px !important; flex: 1; text-align: center; border: 2px solid #374151; }
-
-    body.phone-mode #tool-bar {
-      position: fixed !important; bottom: 62px !important; left: 8px !important; right: 8px !important;
-      transform: none !important; gap: 4px !important; padding: 5px 8px !important; z-index: 45 !important;
-      flex-wrap: wrap !important; justify-content: center !important;
-    }
-    body.phone-mode #tool-bar .tool-btn { min-width: 60px; padding: 6px 3px !important; font-size: 10px !important; text-align: center; }
-    body.phone-mode #tool-bar label { font-size: 9px !important; margin-right: 4px !important; }
-    body.phone-mode #tool-bar input { width: auto; margin: 0 3px; }
-
-    body.phone-mode #draft-controls {
-      position: fixed !important; bottom: 118px !important; left: 8px !important; right: 8px !important;
-      transform: none !important; gap: 4px !important; padding: 5px 8px !important; z-index: 45 !important;
-      flex-wrap: wrap !important; justify-content: center !important;
-    }
-    body.phone-mode #draft-controls.active { display: flex !important; }
-    body.phone-mode #draft-controls .secondary { padding: 5px 10px !important; font-size: 10px !important; min-width: 80px; text-align: center; }
-
-    /* Phone Mode: mobile dpad - right side, just above tool bar */
-    body.phone-mode #mobile-dpad {
-      position: fixed !important; right: 8px !important; bottom: 148px !important; transform: none !important;
-      left: auto !important; top: auto !important; display: flex !important; z-index: 35 !important;
-      flex-direction: column !important; align-items: center !important; gap: 3px !important;
-    }
-    body.phone-mode #mobile-dpad > div { display: flex !important; gap: 3px !important; }
-    body.phone-mode .dpad-btn { width: 30px !important; height: 30px !important; font-size: 14px !important; }
-
-    /* Phone Mode: palette on left edge below top-left */
-    body.phone-mode #palette-panel {
-      position: fixed !important; left: 8px !important; top: 182px !important; transform: none !important;
-      right: auto !important; bottom: auto !important; width: auto !important; max-width: none !important;
-      height: auto !important; padding: 6px !important; display: flex !important; flex-direction: column !important;
-      align-items: center !important; gap: 4px !important; z-index: 30 !important;
-    }
-    body.phone-mode #palette-panel .palette-header { display: none !important; }
-    body.phone-mode #palette-swatches-wrap { display: flex !important; flex-direction: column !important; gap: 4px !important; }
-    body.phone-mode #row-builtin, body.phone-mode #row-custom {
-      display: flex !important; flex-direction: column !important; flex-wrap: nowrap !important;
-      width: 30px !important; height: auto !important; overflow-y: auto !important; overflow-x: hidden !important; gap: 3px !important;
-    }
-    body.phone-mode .swatch {
-      width: 28px !important; height: 28px !important; min-width: 28px !important; min-height: 28px !important;
-      flex-shrink: 0 !important;
-    }
-
-    /* Phone Mode: hide desktop-only elements */
-    body.phone-mode #stencil-top-hud { display: none !important; }
-    body.phone-mode #stencil-dim-label { display: none !important; }
-    body.phone-mode #stencil-text-hud { display: none !important; }
-    body.phone-mode #show-ui-btn { bottom: 12px !important; padding: 10px 18px !important; font-size: 13px !important; }
-
-    /* Phone Mode: modals fit screen */
-    body.phone-mode .modal-bg.open { align-items: flex-start !important; padding-top: 20px !important; padding-bottom: 20px !important; overflow-y: auto !important; }
-    body.phone-mode .modal { width: 94vw !important; max-width: 94vw !important; max-height: 88vh !important; overflow-y: auto !important; margin: 0 auto !important; }
-
-    /* Phone Mode: canvas fills available space behind UI */
-    body.phone-mode #canvas { width: 100vw !important; height: 100vh !important; display: block !important; }
-
-    /* PC vs Phone UI separation */
-    body:not(.phone-mode) .phone-only { display: none !important; }
-    body.phone-mode .pc-only { display: none !important; }
-
-    /* Phone Mode: top-left coords */
-    body.phone-mode #top-left-phone {
-      position: fixed !important; top: 8px !important; left: 8px !important; right: 8px !important;
-      padding: 6px 10px !important; font-size: 11px !important; border-radius: 8px !important;
-      z-index: 50 !important; background: rgba(15,23,42,0.85) !important;
-    }
-    body.phone-mode #top-left-phone .coords-row { flex-direction: column !important; gap: 2px !important; align-items: flex-start !important; }
-
-    /* Phone Mode: top-right panel */
-    body.phone-mode #top-right-phone {
-      position: fixed !important; top: 52px !important; left: 8px !important; right: 8px !important;
-      padding: 6px 10px !important; font-size: 10px !important; border-radius: 8px !important;
-      z-index: 50 !important; flex-direction: column !important; gap: 3px !important;
-      align-items: flex-start !important; background: rgba(15,23,42,0.85) !important;
-    }
-    body.phone-mode #top-right-phone > div:first-child { width: 100%; }
-    body.phone-mode #user-info-phone { font-size: 11px !important; font-weight: 700; width: 100%; margin-bottom: 4px; align-self: flex-start !important; }
-    body.phone-mode #tank-bar-phone, body.phone-mode #level-row-phone, body.phone-mode #regen-timer-phone { font-size: 10px !important; margin: 1px 0; width: 100%; align-self: flex-start !important; }
-    body.phone-mode #online-counter-phone { font-size: 9px !important; margin-left: 6px; display: inline; vertical-align: middle; }
-    body.phone-mode #top-right-phone .top-right-btns-phone { width: auto !important; max-width: none !important; flex-direction: column !important; gap: 3px !important; justify-content: flex-start !important; overflow-y: auto !important; max-height: 70px; align-self: flex-start !important; }
-    body.phone-mode #top-right-phone .top-right-btns-phone .secondary { padding: 3px 6px !important; font-size: 9px !important; min-width: auto; text-align: center; white-space: nowrap; width: auto !important; }
-
-    /* Phone Mode: bottom dock */
-    body.phone-mode #mode-bar-phone {
-      position: fixed !important; bottom: 8px !important; left: 8px !important; right: 8px !important;
-      transform: none !important; gap: 4px !important; padding: 6px 8px !important; z-index: 45 !important;
-      display: flex !important; justify-content: center !important; background: rgba(15,23,42,0.85) !important; border-radius: 8px !important;
-    }
-    body.phone-mode #mode-bar-phone .mode-btn { padding: 8px 12px !important; font-size: 11px !important; flex: 1; text-align: center; border: 2px solid #374151; }
-
-    body.phone-mode #tool-bar-phone {
-      position: fixed !important; bottom: 62px !important; left: 8px !important; right: 8px !important;
-      transform: none !important; gap: 4px !important; padding: 5px 8px !important; z-index: 45 !important;
-      flex-wrap: wrap !important; justify-content: center !important; background: rgba(15,23,42,0.85) !important; border-radius: 8px !important;
-    }
-    body.phone-mode #tool-bar-phone .tool-btn { min-width: 60px; padding: 6px 3px !important; font-size: 10px !important; text-align: center; }
-    body.phone-mode #tool-bar-phone label { font-size: 9px !important; margin-right: 4px !important; }
-    body.phone-mode #tool-bar-phone input { width: auto; margin: 0 3px; }
-
-    body.phone-mode #draft-controls-phone {
-      position: fixed !important; bottom: 118px !important; left: 8px !important; right: 8px !important;
-      transform: none !important; gap: 4px !important; padding: 5px 8px !important; z-index: 45 !important;
-      flex-wrap: wrap !important; justify-content: center !important; background: rgba(15,23,42,0.85) !important; border-radius: 8px !important;
-    }
-    body.phone-mode #draft-controls-phone.active { display: flex !important; }
-    body.phone-mode #draft-controls-phone .secondary { padding: 5px 10px !important; font-size: 10px !important; min-width: 80px; text-align: center; }
-
-    /* Phone Mode: mobile dpad */
-    body.phone-mode #mobile-dpad {
-      position: fixed !important; right: 8px !important; bottom: 148px !important; transform: none !important;
-      left: auto !important; top: auto !important; display: flex !important; z-index: 35 !important;
-      flex-direction: column !important; align-items: center !important; gap: 3px !important;
-      background: rgba(15,23,42,0.85) !important; padding: 6px !important; border-radius: 8px !important;
-    }
-    body.phone-mode #mobile-dpad > div { display: flex !important; gap: 3px !important; }
-    body.phone-mode .dpad-btn { width: 30px !important; height: 30px !important; font-size: 14px !important; }
-
-    /* Phone Mode: palette on left edge below top-left */
-    body.phone-mode #palette-panel-phone {
-      position: fixed !important; left: 8px !important; top: 130px !important; transform: none !important;
-      right: auto !important; bottom: auto !important; width: auto !important; max-width: none !important;
-      height: auto !important; padding: 6px !important; display: flex !important; flex-direction: column !important;
-      align-items: center !important; gap: 4px !important; z-index: 30 !important; background: rgba(15,23,42,0.85) !important; border-radius: 8px !important;
-    }
-    body.phone-mode #palette-panel-phone .palette-header { display: none !important; }
-    body.phone-mode #palette-swatches-wrap-phone { display: flex !important; flex-direction: column !important; gap: 4px !important; }
-    body.phone-mode #row-builtin-phone, body.phone-mode #row-custom-phone {
-      display: flex !important; flex-direction: column !important; flex-wrap: nowrap !important;
-      width: 30px !important; height: auto !important; overflow-y: auto !important; overflow-x: hidden !important; gap: 3px !important;
-    }
-    body.phone-mode #row-builtin-phone .swatch, body.phone-mode #row-custom-phone .swatch {
-      width: 28px !important; height: 28px !important; min-width: 28px !important; min-height: 28px !important;
-      flex-shrink: 0 !important;
-    }
-
-    /* Phone Mode: hide desktop-only elements */
-    body.phone-mode #stencil-top-hud { display: none !important; }
-    body.phone-mode #stencil-dim-label { display: none !important; }
-    body.phone-mode #stencil-text-hud { display: none !important; }
-    body.phone-mode #show-ui-btn { bottom: 12px !important; padding: 10px 18px !important; font-size: 13px !important; }
-
-    /* Phone Mode: modals fit screen */
-    body.phone-mode .modal-bg.open { align-items: flex-start !important; padding-top: 20px !important; padding-bottom: 20px !important; overflow-y: auto !important; }
-    body.phone-mode .modal { width: 94vw !important; max-width: 94vw !important; max-height: 88vh !important; overflow-y: auto !important; margin: 0 auto !important; }
-
-    /* Phone Mode: canvas fills available space behind UI */
-    body.phone-mode #canvas { width: 100vw !important; height: 100vh !important; display: block !important; }
-
-    @media (max-width: 768px) {
-      #palette-panel {
-        position: fixed !important;
-        left: 8px !important;
-        top: 52% !important;
-        transform: translateY(-50%) !important;
-        right: auto !important;
-        bottom: auto !important;
-        width: auto !important;
-        max-width: none !important;
-        height: auto !important;
-        padding: 8px 6px !important;
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: center !important;
-        gap: 6px !important;
-        z-index: 25 !important;
-      }
-      #palette-panel .palette-header {
-        display: none !important;
-      }
-      #palette-swatches-wrap {
-        display: flex !important;
-        flex-direction: row !important;
-        gap: 6px !important;
-      }
-      #row-builtin,
-      #row-custom {
-        display: flex !important;
-        flex-direction: column !important;
-        flex-wrap: nowrap !important;
-        width: 28px !important;
-        height: 132px !important;
-        overflow-y: auto !important;
-        overflow-x: hidden !important;
-        gap: 4px !important;
-      }
-      .swatch {
-        width: 26px !important;
-        height: 26px !important;
-        min-width: 26px !important;
-        min-height: 26px !important;
-        flex-shrink: 0 !important;
-      }
-    }
-  </style>
-  <style>
     /* Friends modal */
     #friends-modal { z-index: 55; }
     #friends-modal .modal { width: 520px; max-width: 94vw; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; }
@@ -1541,12 +1235,9 @@
       </label>
     </div>
     <p style="font-size:11px;color:#94a3b8;">Choose your canvas background theme. Preference is saved locally.</p>
-    <div style="margin-bottom:12px;"><strong>Phone Mode</strong></div>
-    <label style="font-size:13px; cursor:pointer; display:flex; align-items:center; gap:8px;">
-      <input type="checkbox" id="phone-mode-toggle" />
-      Use phone layout (left vertical color columns, compact controls)
-    </label>
-    <p style="font-size:11px;color:#94a3b8;">When on, palette shows 5 colors per row instead of 16. Preference is saved locally.</p>
+    <div style="margin-bottom:12px;"><strong>Switch to PC Desktop</strong></div>
+    <button class="secondary" style="width:100%; background:#2563eb;" onclick="location.href='https://amangasas.github.io/class-place/'">Open PC Desktop Version</button>
+    <p style="font-size:11px;color:#94a3b8;">Switch to the desktop version of Class Place.</p>
     <div style="margin-bottom:12px;"><strong>Show Other Users' Cursors</strong></div>
     <label style="font-size:13px; cursor:pointer; display:flex; align-items:center; gap:8px;">
       <input type="checkbox" id="cursor-toggle" />
@@ -1948,9 +1639,9 @@ function renderPalette() {
   const al = document.getElementById('active-row-label');
   if (al) al.textContent = eraserMode ? 'Eraser Active' : (activeRow === 0 ? 'Built-in' : 'Custom');
   // On mobile show fewer default colors (5 instead of 16)
-  const builtinLimit = isMobile ? 5 : BUILTIN_COLORS.length;
-  const customLimit = isMobile ? 5 : customColors.length;
-  const targets = isMobile ? [[r0p, 0], [r1p, 1]] : [[r0, 0], [r1, 1]];
+  const builtinLimit = BUILTIN_COLORS.length;
+  const customLimit = customColors.length;
+  const targets = [[r0, 0], [r1, 1]];
   for (const [target, row] of targets) {
     if (!target) continue;
     for (let i = 0; i < (row === 0 ? builtinLimit : customLimit); i++) {
@@ -2075,16 +1766,7 @@ function setElStyle(id, style) {
   if (e2) e2.style.display = style;
 }
 
-function detectMobile() {
-  const dpad = document.getElementById('mobile-dpad');
-  if (isMobile) {
-    document.body.classList.add('phone-mode');
-    if (dpad) dpad.style.display = 'flex';
-  } else {
-    document.body.classList.remove('phone-mode');
-    if (dpad) dpad.style.display = 'none';
-  }
-}
+function detectMobile() {}
 
 function setTool(tool) {
   activeTool = tool;
@@ -3319,7 +3001,7 @@ function toggleHud() {
   const showBtn = document.getElementById('show-ui-btn');
   hud.classList.toggle('hidden');
   const isHidden = hud.classList.contains('hidden');
-  if (showBtn) showBtn.style.display = isHidden && isMobile ? 'block' : 'none';
+  if (showBtn) showBtn.style.display = isHidden ? 'block' : 'none';
 }
 function openModal(id) { document.getElementById(id).classList.add('open'); }
 function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open')); }
@@ -6647,18 +6329,6 @@ function initTheme() {
     darkRadio.onchange = () => { canvasTheme = 'dark'; localStorage.setItem('canvasTheme', 'dark'); };
     lightRadio.onchange = () => { canvasTheme = 'light'; localStorage.setItem('canvasTheme', 'light'); };
   }
-  const phoneToggle = document.getElementById('phone-mode-toggle');
-  if (phoneToggle) {
-    phoneToggle.checked = isMobile;
-    if (isMobile) document.body.classList.add('phone-mode');
-    phoneToggle.onchange = () => {
-      isMobile = phoneToggle.checked;
-      localStorage.setItem('phoneMode', isMobile);
-      if (isMobile) document.body.classList.add('phone-mode');
-      else document.body.classList.remove('phone-mode');
-      detectMobile();
-    };
-  }
   try { initCursorSettings(); } catch (e) { console.error('initCursorSettings error:', e); }
   // Stencil ghost settings wiring
   const sOp = document.getElementById('stencil-opacity');
@@ -6885,7 +6555,6 @@ function initStampTool() {
 }
 
 function initApp() {
-  try { detectMobile(); } catch (e) { console.error('detectMobile error:', e); }
   try { initOfflineDb(); } catch (e) { console.error('initOfflineDb error:', e); }
   try { renderPalette(); } catch (e) { console.error('renderPalette error:', e); }
   try { resize(); } catch (e) { console.error('resize error:', e); }
